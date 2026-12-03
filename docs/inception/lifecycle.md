@@ -74,8 +74,9 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D17 | **One repository for app and server (owner: "as you propose", 3 Dec 2026):** `GymTracker` holds `app/` (Expo) and `server/` (Python) side by side. The mocks need no changes for now (owner, 3 Dec 2026). |
 | D18 | **Delegation (owner, 3 Dec 2026):** the owner only aligns on the inception (design, mocks, unit briefs). After "Looks good" Claude commits the mock; after "please implement" Claude does the rest: approves the brief, builds, tests, merges to `main` and pushes. Deploy to the Pi, anything outside GitHub, deleting data, spending money and changes to the hard rules stay with the owner. `CLAUDE.md` step 5 and `design-session.md` updated; replaces the "owner merges" rule. |
 | D19 | **Build record U0 Foundation (owner: "please implement U0", 3 Dec 2026; built 3 Dec 2026 on `unit/u0-foundation`).** App in `app/` (Expo SDK 58, Expo Router, four empty tabs in the mock theme), local store over `expo-sqlite` on Android and web (five tables with UUID, `updated_at`, `deleted_at`; migrations by `PRAGMA user_version`), server in `server/` (Python standard library, SQLite, scrypt, session tokens, empty sync pull and push), Pi scripts in `deploy/`, GitHub Actions `ci.yml` and `android.yml`. Open: the Pi port (U0 open question 2). Not verified: the app on an Android device. |
+| D20 | **Pi deployment of the sync server (owner ran the install, 3 Dec 2026).** `GT_PORT` is 9999 on the Pi (closes U0 open question 2; 8765 belongs to the owner's Mimika backup server and must stay untouched). Published on the tailnet only at HTTPS port 8446 (`tailscale serve --https=8446`); the account exists, the database is at schema 1 and the daily backup timer is on. One mishap: the first `tailscale serve` command pointed :8443 at the Mimika port and replaced its public (Funnel) entry; the owner restored it the same day with `tailscale funnel --https=8443`. Rule for later: before any `tailscale serve` or `funnel` command, run `tailscale serve status` and use a port that is not listed. |
 
-Next free ID: D19.
+Next free ID: D21.
 
 ## 7. Open questions
 
