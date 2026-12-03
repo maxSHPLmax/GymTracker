@@ -19,3 +19,9 @@ Week plan (owner "PC mock looks good", 3 Dec 2026, D23). A normal web page: open
 | File | Screen | Decision |
 |---|---|---|
 | `v2/Plan.html` | Plan tab (Mon to Sun), edit a planned day, Home on a planned day, today's workout before Start | D23 |
+
+Rest timer (owner, 3 Dec 2026, D26):
+
+| File | Screen | Decision |
+|---|---|---|
+| `v2/RestTimer.html` | Resting, rest over, locked phone, rest time per exercise | D26 |

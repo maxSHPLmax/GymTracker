@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rest timer mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped app's design review sheet, calm and exact.
+   IDEA: four phone screens laid on the table, the flow read left to right.
+   PICTURE: the phones themselves, app dark theme (D15 tokens).
+   COLOUR and TYPE: app tokens #0F1115 / #C8F25A; Inter + Space Grotesk.
+   LAYOUT: short brief on top, then a horizontal row of 390px screens with captions. */
+:root{color-scheme:dark;--bg:#0B0D10;--ink:#F2F4F7;--soft:#C3C9D2;--muted:#9AA3AF;--faint:#6B7380;--sur:#171A20;--rai:#1D2129;--bd:#262B33;--bds:#343A44;--acc:#C8F25A;--tint:rgba(200,242,90,.10);--on:#0F1115}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:'Space Grotesk',Inter,sans-serif}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.intro{max-width:980px}
+.intro h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+.intro p{margin:0 0 14px;color:var(--soft);max-width:70ch}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.rules li{background:var(--sur);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;color:var(--soft);font-size:15px}
+.rules b{color:var(--ink);display:block;margin-bottom:2px}
+.q{margin-top:16px;border:1px solid var(--acc);background:var(--tint);border-radius:14px;padding:14px 16px;max-width:980px}
+.q b{color:var(--acc)}
+.row{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px max(5vw,16px) 40px}
+figure{margin:0;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;width:390px}
+figcaption{color:var(--muted);font-size:14px;max-width:390px}
+figcaption b{color:var(--ink);font-size:15px;display:block}
+.ph{width:390px;height:844px;background:#0F1115;border:1px solid var(--bd);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{padding:22px 20px 8px}
+.cap{font-size:13px;color:var(--muted)}
+.ttl{font-size:28px;font-weight:700;margin:0;line-height:1.15}
+.body{padding:8px 20px 20px;display:flex;flex-direction:column;gap:12px;flex:1;overflow:hidden}
+.sec{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:6px}
+.card{background:var(--sur);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+.day{display:grid;grid-template-columns:44px 1fr 18px;gap:10px;align-items:center;padding:11px 14px}
+.day .d{font-weight:600;color:var(--muted);font-size:14px}
+.day .n{font-weight:600;font-size:15px}
+.day .m{font-size:12px;color:var(--muted)}
+.day.rest .n{color:var(--faint);font-weight:500}
+.day.today{border-color:var(--acc)}
+.day.today .d{color:var(--acc)}
+.chev{color:var(--faint)}
+.btn{height:56px;border-radius:16px;background:var(--acc);color:var(--on);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;border:0}
+.btn2{height:48px;border-radius:12px;border:1px solid var(--bd);background:var(--sur);color:var(--ink);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.link{color:var(--acc);font-size:14px;font-weight:600}
+.ex h3{margin:0;font-size:16px;display:flex;justify-content:space-between}
+.ex h3 span{color:var(--faint);font-weight:400}
+.grid{display:grid;grid-template-columns:34px 1fr 1fr 40px;gap:8px;align-items:center;font-size:14px}
+.grid.h{color:var(--faint);font-size:12px;margin:8px 0 2px}
+.cell{height:36px;border-radius:10px;background:var(--rai);display:flex;align-items:center;justify-content:center;font-weight:600}
+.cell.w{color:var(--muted)}
+.lbl{color:var(--muted);font-weight:600;text-align:center}
+.lbl.wu{color:#F5B84B}
+.chk{width:36px;height:36px;border-radius:10px;border:1px solid var(--bds);display:flex;align-items:center;justify-content:center;color:var(--faint)}
+.chk.off{opacity:.35}
+.addset{color:var(--muted);font-size:13px;font-weight:600;text-align:center;padding-top:8px}
+.week{display:flex;justify-content:space-between;padding:4px 2px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:5px;background:#2A2F37}
+.dot.on{background:var(--acc)}.dot.pl{background:transparent;border:2px solid var(--faint)}.dot.td{background:transparent;border:2px solid var(--acc)}
+.stats{display:flex;gap:10px}.st{flex:1}.st .num{font-size:24px;font-weight:700}.st .m{font-size:12px;color:var(--muted)}
+.plan{border-color:var(--bds);display:flex;flex-direction:column;gap:6px}
+.plan .n{font-size:18px;font-weight:700}
+.plan .m{font-size:13px;color:var(--soft)}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 10px;border-bottom:1px solid var(--bd)}
+.icb{width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--sur);display:flex;align-items:center;justify-content:center;color:var(--soft)}
+.pill{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--bds);border-radius:999px;padding:3px 10px}
+.note{font-size:13px;color:var(--muted);text-align:center}
+.foot{padding:12px 16px 20px;border-top:1px solid var(--bd);background:#0F1115;display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--bd);padding:10px 0 16px;font-size:11px;color:var(--faint)}
+.tabs span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tabs i{width:20px;height:20px;border-radius:6px;border:2px solid currentColor;display:block}
+.tabs .on{color:var(--acc)}
+.seg{display:flex;background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:3px}
+.seg span{flex:1;text-align:center;font-size:14px;padding:8px 0;border-radius:9px;color:var(--muted)}
+.seg .on{background:var(--rai);color:var(--ink);font-weight:600}
+.sample{font-size:13px;color:var(--faint);margin-top:12px}
+@media(max-width:600px){.row{gap:18px}}
+.rest{position:absolute;left:12px;right:12px;bottom:16px;background:var(--rai);border:1px solid var(--bds);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+.rest .top2{display:flex;justify-content:space-between;align-items:center}
+.rest .lab{font-size:12px;color:var(--muted)}
+.rest .t{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;line-height:1.1}
+.rb{width:52px;height:44px;border-radius:12px;border:1px solid var(--bds);background:var(--sur);color:var(--ink);font-weight:600;display:flex;align-items:center;justify-content:center;font-size:15px}
+.rb.go{width:64px;border:0;background:var(--acc);color:var(--on);font-weight:700}
+.bar{height:6px;border-radius:3px;background:#2A2F37;overflow:hidden}.bar i{display:block;height:6px;background:var(--acc)}
+.rest.over{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.rest.over .lab{color:#2B3410}
+.rest.over .rb{background:rgba(15,17,21,.12);border-color:rgba(15,17,21,.25);color:var(--on)}
+.chip{font-size:12px;font-weight:600;color:var(--soft);border:1px solid var(--bds);border-radius:999px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center}
+.chip b{color:var(--acc)}
+.row5{display:grid;grid-template-columns:30px 70px 1fr 1fr 40px;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.row5.h{color:var(--faint);font-size:12px;margin:8px 0 2px}
+.done{background:var(--tint);border-radius:10px}
+.chk.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.lock{background:linear-gradient(180deg,#1B2230,#0F1115 70%);align-items:center}
+.lock .clock{font-family:'Space Grotesk',sans-serif;font-size:72px;font-weight:600;margin-top:70px;line-height:1}
+.lock .date{color:var(--soft);font-size:15px;margin-top:6px}
+.notif{width:350px;background:rgba(40,44,52,.92);border-radius:22px;padding:14px 16px;margin-top:40px;display:flex;flex-direction:column;gap:6px}
+.notif .app{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.notif .app i{width:16px;height:16px;border-radius:4px;background:var(--acc);display:block}
+.notif .h1{font-weight:700;font-size:15px}
+.notif .b1{font-size:14px;color:var(--soft)}
+.notif .acts{display:flex;gap:18px;margin-top:4px;font-size:14px;font-weight:600;color:var(--acc)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rai);border-top-left-radius:22px;border-top-right-radius:22px;padding:18px 20px 28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 -12px 30px rgba(0,0,0,.5)}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--bds);align-self:center}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.opt{height:48px;border-radius:12px;border:1px solid var(--bds);display:flex;align-items:center;justify-content:center;font-weight:600}
+.opt.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.step{display:flex;align-items:center;justify-content:space-between;background:var(--sur);border:1px solid var(--bd);border-radius:14px;padding:8px}
+.step .v{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700}
+.tog{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.tog i{width:44px;height:26px;border-radius:13px;background:var(--acc);position:relative;display:block}
+.tog i::after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:10px;background:var(--on)}
+</style>
+</head>
+<body>
+<section class="band intro">
+  <h1>Rest timer: starts when you tick a set, tells you when to go</h1>
+  <p>Mock for U2. It follows the rest bar in the approved Workout mock (D15) and the V1 feature list: starts when a set is marked done, 90 s by default, ±15 s while it runs, Skip, and sound and vibration at the end, also when the screen is off.</p>
+  <ul class="rules">
+    <li><b>1. ✓ starts it</b>Ticking a set done starts the rest. Ticking the next set restarts it. Unticking a set stops it.</li>
+    <li><b>2. Rest time per exercise</b>Each exercise remembers its rest time (default 1:30). Change it from the chip on the exercise card; it is used for that exercise everywhere, plan included.</li>
+    <li><b>3. While it runs</b>−15 and +15 change this rest only. Skip ends it. The bar stays at the bottom of the workout screen and on Home's Resume button.</li>
+    <li><b>4. At the end</b>Sound and vibration, and the bar turns green with "Go: Squat set 3". It counts the extra time (+0:08) until you tick the next set or tap Dismiss.</li>
+    <li><b>5. Screen off or app closed</b>On Android a notification fires at the end, with sound and vibration, even when the phone is locked. Phone silent mode is respected.</li>
+    <li><b>6. Web</b>Sound and vibration only while the tab is open. Background alerts are Android only.</li>
+  </ul>
+  <div class="q"><b>One question:</b> should warm-up sets start the rest timer too? Recommended: yes, with a short fixed rest of 0:45, because the step from warm-up to working weight needs less rest.</div>
+</section>
+
+<div class="row" aria-label="Screens, scroll sideways">
+
+<figure>
+<div class="ph">
+  <div class="hdr"><span class="icb">⌄</span><div style="text-align:center"><div style="font-weight:700">Legs and back</div><div class="num" style="color:var(--acc);font-size:15px">00:34:12</div></div><span class="pill" style="background:var(--acc);color:var(--on);border:0;padding:8px 14px;font-size:14px">Finish</span></div>
+  <div class="body">
+    <div class="card ex">
+      <h3>Squat <span class="chip">Rest <b>1:30</b></span></h3>
+      <div class="row5 h"><span>Set</span><span>Previous</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="row5 done"><span class="lbl wu">W</span><span class="cap">40 × 10</span><span class="cell w">40</span><span class="cell w">10</span><span class="chk on">✓</span></div>
+      <div class="row5 done"><span class="lbl">1</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk on">✓</span></div>
+      <div class="row5 done"><span class="lbl">2</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk on">✓</span></div>
+      <div class="row5"><span class="lbl">3</span><span class="cap">77.5 × 7</span><span class="cell">80</span><span class="cell">8</span><span class="chk">✓</span></div>
+    </div>
+    <div class="card ex">
+      <h3>Pull-up <span class="chip">Rest <b>2:00</b></span></h3>
+      <div class="row5 h"><span>Set</span><span>Previous</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="row5"><span class="lbl">1</span><span class="cap">-25 × 8</span><span class="cell">-20</span><span class="cell">8</span><span class="chk">✓</span></div>
+    </div>
+  </div>
+  <div class="rest">
+    <div class="top2">
+      <div><div class="lab">Rest · after Squat set 2</div><div class="t">01:12</div></div>
+      <div style="display:flex;gap:8px"><span class="rb">−15</span><span class="rb">+15</span><span class="rb go">Skip</span></div>
+    </div>
+    <div class="bar"><i style="width:20%"></i></div>
+  </div>
+</div>
+<figcaption><b>A. Resting</b>Set 2 ticked, so the rest runs: 1:12 left of Squat's 1:30. The bar shows time used. −15 / +15 change this rest only.</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+  <div class="hdr"><span class="icb">⌄</span><div style="text-align:center"><div style="font-weight:700">Legs and back</div><div class="num" style="color:var(--acc);font-size:15px">00:35:38</div></div><span class="pill" style="background:var(--acc);color:var(--on);border:0;padding:8px 14px;font-size:14px">Finish</span></div>
+  <div class="body">
+    <div class="card ex">
+      <h3>Squat <span class="chip">Rest <b>1:30</b></span></h3>
+      <div class="row5 h"><span>Set</span><span>Previous</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="row5 done"><span class="lbl wu">W</span><span class="cap">40 × 10</span><span class="cell w">40</span><span class="cell w">10</span><span class="chk on">✓</span></div>
+      <div class="row5 done"><span class="lbl">1</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk on">✓</span></div>
+      <div class="row5 done"><span class="lbl">2</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk on">✓</span></div>
+      <div class="row5" style="outline:2px solid var(--acc);border-radius:10px"><span class="lbl">3</span><span class="cap">77.5 × 7</span><span class="cell">80</span><span class="cell">8</span><span class="chk">✓</span></div>
+    </div>
+    <div class="card ex">
+      <h3>Pull-up <span class="chip">Rest <b>2:00</b></span></h3>
+      <div class="row5 h"><span>Set</span><span>Previous</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="row5"><span class="lbl">1</span><span class="cap">-25 × 8</span><span class="cell">-20</span><span class="cell">8</span><span class="chk">✓</span></div>
+    </div>
+  </div>
+  <div class="rest over">
+    <div class="top2">
+      <div><div class="lab">Rest over · 1:30 done</div><div class="t">Go: Squat set 3</div></div>
+    </div>
+    <div class="top2"><span class="num" style="font-size:18px;font-weight:700">+00:08</span><span class="rb" style="width:auto;padding:0 16px">Dismiss</span></div>
+  </div>
+</div>
+<figcaption><b>B. Rest over</b>Sound and vibration, the bar turns green and names the next set (outlined). It counts the extra time until you tick it or tap Dismiss.</figcaption>
+</figure>
+
+<figure>
+<div class="ph lock">
+  <div class="clock">14:36</div>
+  <div class="date">Thursday, 3 December</div>
+  <div class="notif">
+    <div class="app"><i></i>GymTracker · now</div>
+    <div class="h1">Rest over: Squat set 3</div>
+    <div class="b1">80 kg × 8 · rested 1:30</div>
+  </div>
+  <div class="notif" style="margin-top:10px;opacity:.75">
+    <div class="app"><i></i>GymTracker · 1 min ago</div>
+    <div class="h1">Resting · back at 14:36</div>
+    <div class="b1">Legs and back · Squat set 2 done</div>
+    <div class="acts"><span>+15 s</span><span>Skip</span></div>
+  </div>
+</div>
+<figcaption><b>C. Phone locked (Android)</b>While resting, a quiet notification shows when the rest ends, with +15 s and Skip. At the end a second one rings and vibrates.</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+  <div class="hdr"><span class="icb">⌄</span><div style="text-align:center"><div style="font-weight:700">Legs and back</div><div class="num" style="color:var(--acc);font-size:15px">00:31:05</div></div><span class="pill" style="background:var(--acc);color:var(--on);border:0;padding:8px 14px;font-size:14px">Finish</span></div>
+  <div class="body">
+    <div class="card ex">
+      <h3>Squat <span class="chip">Rest <b>1:30</b></span></h3>
+      <div class="row5 h"><span>Set</span><span>Previous</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="row5"><span class="lbl">1</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk">✓</span></div>
+    </div>
+  </div>
+  <div class="shade"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="font-weight:700;font-size:18px">Rest time · Squat</div>
+    <div class="opts"><span class="opt">1:00</span><span class="opt on">1:30</span><span class="opt">2:00</span><span class="opt">3:00</span></div>
+    <div class="step"><span class="rb">−15</span><span class="v">1:30</span><span class="rb">+15</span></div>
+    <div class="note" style="text-align:left">Used for Squat in every workout and in the plan. Other exercises keep their own time.</div>
+    <div class="tog"><span>Sound at the end</span><i></i></div>
+    <div class="tog"><span>Vibrate at the end</span><i></i></div>
+    <div class="btn" style="height:52px">Done</div>
+  </div>
+</div>
+<figcaption><b>D. Set the rest time</b>Tap the "Rest 1:30" chip on an exercise. Presets, ±15, and the two switches (they apply to all exercises).</figcaption>
+</figure>
+
+</div>
+<p class="band sample" style="padding-top:0">Sample data only. Dark theme and tokens as in the approved V1 mocks (D15).</p>
+</body>
+</html>
