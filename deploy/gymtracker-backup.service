@@ -1,0 +1,21 @@
+[Unit]
+Description=GymTracker backup to the external drive
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=gymtracker
+Group=gymtracker
+EnvironmentFile=/etc/gymtracker/gymtracker.env
+Environment=PYTHONPATH=/opt/gymtracker/server
+ExecStart=/usr/bin/python3 -m gymtracker.backup run
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/gymtracker
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
