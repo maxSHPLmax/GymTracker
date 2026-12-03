@@ -1,8 +1,8 @@
 # Unit U3: Exercise library
 
-**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U3", the open questions are answered and this line is changed.**
+**Status: proposed (design session, 3 Dec 2026); mock approved in D32. Build only after the owner says "please implement U3" and this line is changed. Open questions 2 and 3 are proposals the builder uses unless the owner changes them.**
 
-Decisions: D15 (mocks approved as direction), D22 (set types, body weight, negative weights), D26 (rest time per exercise), D28 (timed exercises show best time). Mocks: `mocks/v1/Library.dc.html` (Add exercise: search, group chips, Recent, All A to Z, multi-select "Add 2 exercises"); the Exercises tab and the exercise form are new **[see open question 1]**. Depends on U1.
+Decisions: D15 (mocks approved as direction), D22 (set types, body weight, negative weights), D26 (rest time per exercise), D28 (timed exercises show best time). Mocks: `mocks/v1/Library.dc.html` (Add exercise: search, group chips, Recent, All A to Z, multi-select "Add 2 exercises"); `mocks/v2/Library.html` (Exercises tab and exercise form; approved, D32). Depends on U1.
 
 ## Goal
 Manage the exercises: browse and search the library, create your own, edit and remove them, and pick several at once when building a workout or a plan. Timed exercises (plank) can be logged.
@@ -37,6 +37,6 @@ Exercise images or videos, exercise instructions, merging duplicates, import fro
 Build record: D31. Answers to the open questions: D32. Next free after this: D33.
 
 ## Open questions
-1. The Exercises tab, exercise page and form have no mock. Proposed: the design session draws them and the owner approves ("Looks good") before "please implement U3". **[TBD, owner]**
+1. The Exercises tab and the form: drawn and approved as `mocks/v2/Library.html` (owner "looks good", 3 Dec 2026, D32).
 2. Hiding built-in exercises: proposed as written (hide, not delete) so history stays whole. **[TBD, owner]**
 3. Equipment values: proposed barbell, dumbbell, machine, cable, body weight, other. **[TBD, owner]**
