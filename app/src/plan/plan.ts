@@ -38,6 +38,8 @@ export interface PlanSet extends SyncedRow {
   set_type: SetType;
   weight_kg: number | null;
   reps: number | null;
+  /** U3: target time of a timed exercise. */
+  duration_s: number | null;
 }
 
 export interface PlanBlock {
@@ -178,7 +180,7 @@ export async function addPlanExercise(store: Store, weekday: Weekday, exerciseId
   await store.transaction(async () => {
     const position = await nextPosition(store, 'plan_exercise', 'plan_day_id', day.id);
     item = await store.insert<PlanExercise>('plan_exercise', { plan_day_id: day.id, exercise_id: exerciseId, position });
-    const sets = previous.length ? previous : [{ set_type: 'normal' as SetType, weight_kg: null, reps: null }];
+    const sets = previous.length ? previous : [{ set_type: 'normal' as SetType, weight_kg: null, reps: null, duration_s: null }];
     let p = 1;
     for (const s of sets) {
       await store.insert('plan_set', {
@@ -187,6 +189,7 @@ export async function addPlanExercise(store: Store, weekday: Weekday, exerciseId
         set_type: s.set_type,
         weight_kg: s.weight_kg,
         reps: s.reps,
+        duration_s: s.duration_s,
       });
     }
   });
@@ -204,12 +207,14 @@ export async function addPlanSet(store: Store, planExerciseId: string): Promise<
     set_type: 'normal',
     weight_kg: last ? last.weight_kg : null,
     reps: last ? last.reps : null,
+    duration_s: last ? last.duration_s : null,
   });
 }
 
 export interface PlanSetPatch {
   weight_kg?: number | null;
   reps?: number | null;
+  duration_s?: number | null;
   set_type?: SetType;
 }
 
@@ -217,6 +222,7 @@ export async function updatePlanSet(store: Store, planSetId: string, patch: Plan
   const values: Record<string, string | number | null> = {};
   if ('weight_kg' in patch) values.weight_kg = patch.weight_kg ?? null;
   if ('reps' in patch) values.reps = patch.reps ?? null;
+  if ('duration_s' in patch) values.duration_s = patch.duration_s ?? null;
   if (patch.set_type) values.set_type = patch.set_type;
   if (Object.keys(values).length) await store.update('plan_set', planSetId, values);
 }
@@ -284,6 +290,7 @@ export async function openTodaysWorkout(store: Store): Promise<Workout | null> {
           set_type: s.set_type,
           weight_kg: s.weight_kg,
           reps: s.reps,
+          duration_s: s.duration_s,
           done: 0,
         });
       }
@@ -323,6 +330,7 @@ export async function saveWorkoutToPlan(store: Store, workoutId: string): Promis
           set_type: s.set_type,
           weight_kg: s.weight_kg,
           reps: s.reps,
+          duration_s: s.duration_s,
         });
       }
     }

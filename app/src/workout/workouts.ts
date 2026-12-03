@@ -50,6 +50,8 @@ export interface WorkoutSet extends SyncedRow {
 export interface PreviousValue {
   weight_kg: number | null;
   reps: number | null;
+  /** U3: timed exercises (plank). */
+  duration_s?: number | null;
 }
 
 export interface SetView extends WorkoutSet {
@@ -142,7 +144,7 @@ export function attachPrevious(sets: WorkoutSet[], previous: WorkoutSet[]): SetV
   return sets.map((s) => {
     const type: SetType = s.set_type === 'warm_up' ? 'warm_up' : 'normal';
     const p = byType[type][seen[type]++];
-    return { ...s, previous: p ? { weight_kg: p.weight_kg, reps: p.reps } : null };
+    return { ...s, previous: p ? { weight_kg: p.weight_kg, reps: p.reps, duration_s: p.duration_s } : null };
   });
 }
 
@@ -223,6 +225,7 @@ export async function addSet(store: Store, workoutExerciseId: string, setType: S
 export interface SetPatch {
   weight_kg?: number | null;
   reps?: number | null;
+  duration_s?: number | null;
   done?: boolean;
   set_type?: SetType;
 }
@@ -231,6 +234,7 @@ export async function updateSet(store: Store, setId: string, patch: SetPatch): P
   const values: Record<string, string | number | null> = {};
   if ('weight_kg' in patch) values.weight_kg = patch.weight_kg ?? null;
   if ('reps' in patch) values.reps = patch.reps ?? null;
+  if ('duration_s' in patch) values.duration_s = patch.duration_s ?? null;
   if (patch.done !== undefined) values.done = patch.done ? 1 : 0;
   if (patch.set_type) values.set_type = patch.set_type;
   if (Object.keys(values).length) await store.update('set', setId, values);

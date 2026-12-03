@@ -155,6 +155,59 @@ ALTER TABLE workout ADD COLUMN plan_day_id TEXT;
 ALTER TABLE exercise ADD COLUMN rest_s INTEGER CHECK (rest_s IS NULL OR rest_s BETWEEN 15 AND 300);
 `,
   },
+  {
+    // U3 (D32): a built-in exercise can be hidden (not deleted, so history stays whole); planned
+    // sets of timed exercises keep a duration; the built-in exercises get their equipment, Push-up
+    // becomes reps only and Plank (time) is added, only if no exercise has that name yet. Every
+    // device makes the same change with the same fixed time (one second after the seed rows, or
+    // the row's own later edit), so a row from the server never undoes it and nothing doubles.
+    version: 6,
+    name: 'exercise library',
+    sql: `
+ALTER TABLE exercise ADD COLUMN hidden_at TEXT;
+ALTER TABLE plan_set ADD COLUMN duration_s INTEGER;
+UPDATE exercise SET
+  equipment = CASE name
+    WHEN 'Bench press' THEN 'barbell'
+    WHEN 'Incline bench press' THEN 'barbell'
+    WHEN 'Barbell row' THEN 'barbell'
+    WHEN 'Deadlift' THEN 'barbell'
+    WHEN 'Overhead press' THEN 'barbell'
+    WHEN 'Barbell curl' THEN 'barbell'
+    WHEN 'Skull crusher' THEN 'barbell'
+    WHEN 'Squat' THEN 'barbell'
+    WHEN 'Front squat' THEN 'barbell'
+    WHEN 'Romanian deadlift' THEN 'barbell'
+    WHEN 'Dumbbell bench press' THEN 'dumbbell'
+    WHEN 'Chest fly' THEN 'dumbbell'
+    WHEN 'Dumbbell row' THEN 'dumbbell'
+    WHEN 'Dumbbell shoulder press' THEN 'dumbbell'
+    WHEN 'Lateral raise' THEN 'dumbbell'
+    WHEN 'Dumbbell curl' THEN 'dumbbell'
+    WHEN 'Hammer curl' THEN 'dumbbell'
+    WHEN 'Lat pulldown' THEN 'cable'
+    WHEN 'Seated cable row' THEN 'cable'
+    WHEN 'Face pull' THEN 'cable'
+    WHEN 'Triceps pushdown' THEN 'cable'
+    WHEN 'Leg press' THEN 'machine'
+    WHEN 'Leg curl' THEN 'machine'
+    WHEN 'Leg extension' THEN 'machine'
+    WHEN 'Calf raise' THEN 'machine'
+    WHEN 'Dips' THEN 'body_weight'
+    WHEN 'Push-up' THEN 'body_weight'
+    WHEN 'Pull-up' THEN 'body_weight'
+    WHEN 'Chin-up' THEN 'body_weight'
+    WHEN 'Hanging leg raise' THEN 'body_weight'
+  END,
+  kind = CASE WHEN name = 'Push-up' THEN 'reps' ELSE kind END,
+  updated_at = max(updated_at, '2026-12-03T00:00:01.000Z')
+WHERE is_custom = 0 AND equipment IS NULL AND name IN ('Bench press', 'Incline bench press', 'Barbell row', 'Deadlift', 'Overhead press', 'Barbell curl', 'Skull crusher', 'Squat', 'Front squat', 'Romanian deadlift', 'Dumbbell bench press', 'Chest fly', 'Dumbbell row', 'Dumbbell shoulder press', 'Lateral raise', 'Dumbbell curl', 'Hammer curl', 'Lat pulldown', 'Seated cable row', 'Face pull', 'Triceps pushdown', 'Leg press', 'Leg curl', 'Leg extension', 'Calf raise', 'Dips', 'Push-up', 'Pull-up', 'Chin-up', 'Hanging leg raise');
+INSERT INTO exercise (id, name, muscle_group, equipment, kind, is_custom, created_at, updated_at)
+SELECT '05837910-cad9-4556-903b-e65bf122bdaf', 'Plank', 'Core', 'body_weight', 'time', 0, '2026-12-03T00:00:00.000Z', '2026-12-03T00:00:00.000Z'
+WHERE NOT EXISTS (SELECT 1 FROM exercise WHERE lower(name) = 'plank' AND deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM exercise WHERE id = '05837910-cad9-4556-903b-e65bf122bdaf');
+`,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

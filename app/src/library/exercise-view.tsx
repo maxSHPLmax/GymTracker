@@ -1,0 +1,369 @@
+/**
+ * Exercise page and form (mock v2/Library.html, screen 2). New exercise: name, muscle group,
+ * equipment and type, then Save. Own exercise: the same fields plus rest time, last result and
+ * Remove. Built-in exercise: fields are read-only; only the rest time changes, and it can be
+ * hidden instead of removed (D32), so old visits stay whole.
+ */
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { confirm } from '@/components/confirm';
+import { ChevronDownIcon, ChevronLeftIcon } from '@/components/icons';
+import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
+import { DEFAULT_REST_S, formatRestChip } from '@/rest/rest';
+import { RestSheet } from '@/rest/rest-sheet';
+import { notifyChange, useStore, useStoreQuery } from '@/store/context';
+import { formatDay, formatMinSec, formatWeight } from '@/workout/format';
+import type { WorkoutSet } from '@/workout/workouts';
+
+import {
+  EQUIPMENT,
+  ExerciseNameError,
+  KINDS,
+  MUSCLE_GROUPS,
+  createOwnExercise,
+  equipmentLabel,
+  getExercise,
+  kindLabel,
+  kindOf,
+  lastResult,
+  removeOwnExercise,
+  setHidden,
+  updateOwnExercise,
+  type ExerciseKind,
+  type LibraryExercise,
+} from './library';
+
+export interface ExerciseViewProps {
+  /** Missing for a new exercise. */
+  exerciseId?: string;
+  onBack: () => void;
+  /** After Save of a new exercise. */
+  onCreated: (id: string) => void;
+}
+
+/** "18 kg × 12", "BW × 10", "12" (reps only), "1:15" (time). */
+export function formatResultSet(s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s'>, kind: ExerciseKind): string {
+  if (kind === 'time') return s.duration_s ? formatMinSec(s.duration_s) : '—';
+  if (kind === 'reps') return s.reps === null ? '—' : String(s.reps);
+  const kg = s.weight_kg === null ? 'BW' : `${formatWeight(s.weight_kg)} kg`;
+  return `${kg} × ${s.reps ?? '—'}`;
+}
+
+export function ExerciseView({ exerciseId, onBack, onCreated }: ExerciseViewProps) {
+  const exercise = useStoreQuery((s) => (exerciseId ? getExercise(s, exerciseId) : Promise.resolve(null)), exerciseId ?? 'new');
+  if (exerciseId && exercise === undefined) return <SafeAreaView style={styles.screen} />;
+  if (exerciseId && !exercise) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <Header title="Exercise" onBack={onBack} />
+        <Text style={styles.empty}>This exercise was not found.</Text>
+      </SafeAreaView>
+    );
+  }
+  return <ExerciseForm key={exercise?.id ?? 'new'} exercise={exercise ?? null} onBack={onBack} onCreated={onCreated} />;
+}
+
+function Header({ title, onBack, action }: { title: string; onBack: () => void; action?: { label: string; onPress: () => void } }) {
+  return (
+    <View style={styles.header}>
+      <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+        <ChevronLeftIcon color={Colors.textSoft} />
+      </Pressable>
+      <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+        {title}
+      </Text>
+      {action ? (
+        <Pressable onPress={action.onPress} style={styles.action} accessibilityRole="button">
+          <Text style={styles.actionText}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function ExerciseForm({
+  exercise,
+  onBack,
+  onCreated,
+}: {
+  exercise: LibraryExercise | null;
+  onBack: () => void;
+  onCreated: (id: string) => void;
+}) {
+  const store = useStore();
+  const isNew = !exercise;
+  const editable = isNew || !!exercise.is_custom;
+  const [name, setName] = useState(exercise?.name ?? '');
+  const [group, setGroup] = useState<string | null>(exercise?.muscle_group ?? null);
+  const [equipment, setEquipment] = useState<string | null>(exercise?.equipment ?? null);
+  const [kind, setKind] = useState<ExerciseKind>(exercise ? kindOf(exercise) : 'weight_reps');
+  const [error, setError] = useState<string | null>(null);
+  const [restSheet, setRestSheet] = useState(false);
+  const last = useStoreQuery((s) => (exercise ? lastResult(s, exercise.id) : Promise.resolve(null)), exercise?.id ?? 'new');
+
+  const save = async () => {
+    const input = { name, muscle_group: group, equipment, kind };
+    try {
+      if (isNew) {
+        const created = await createOwnExercise(store, input);
+        notifyChange();
+        onCreated(created.id);
+      } else {
+        await updateOwnExercise(store, exercise.id, input);
+        notifyChange();
+        onBack();
+      }
+    } catch (e) {
+      if (e instanceof ExerciseNameError) setError(e.message);
+      else throw e;
+    }
+  };
+
+  const remove = async () => {
+    if (!exercise) return;
+    const ok = await confirm(
+      `Remove ${exercise.name}?`,
+      'Old visits keep their sets. It leaves the library and the plan.',
+      'Remove',
+      true,
+    );
+    if (!ok) return;
+    await removeOwnExercise(store, exercise.id);
+    notifyChange();
+    onBack();
+  };
+
+  const toggleHidden = async () => {
+    if (!exercise) return;
+    await setHidden(store, exercise.id, !exercise.hidden_at);
+    notifyChange();
+  };
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <Header
+        title={isNew ? 'New exercise' : exercise.name}
+        onBack={onBack}
+        action={editable ? { label: 'Save', onPress: save } : undefined}
+      />
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <Field label="Name">
+          {editable ? (
+            <TextInput
+              value={name}
+              onChangeText={(t) => {
+                setName(t);
+                setError(null);
+              }}
+              placeholder="For example: Cable face pull"
+              placeholderTextColor={Colors.textFaint}
+              style={styles.input}
+              accessibilityLabel="Name"
+              autoFocus={isNew}
+              returnKeyType="done"
+            />
+          ) : (
+            <Text style={[styles.input, styles.readOnly]}>{name}</Text>
+          )}
+          {error ? (
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+        </Field>
+        <Choice
+          label="Muscle group"
+          value={group}
+          options={MUSCLE_GROUPS.map((g) => ({ value: g, label: g }))}
+          onChange={setGroup}
+          editable={editable}
+        />
+        <Choice
+          label="Equipment"
+          value={equipment}
+          options={EQUIPMENT.map((e) => ({ value: e, label: capitalize(equipmentLabel(e) ?? e) }))}
+          onChange={setEquipment}
+          editable={editable}
+        />
+        <Field label="Type">
+          <View style={styles.segment} accessibilityRole="radiogroup">
+            {KINDS.map((k) => {
+              const on = k === kind;
+              return (
+                <Pressable
+                  key={k}
+                  onPress={() => editable && setKind(k)}
+                  disabled={!editable}
+                  style={[styles.segmentItem, on && styles.segmentOn]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on, disabled: !editable }}>
+                  <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{kindLabel(k)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Field>
+        {exercise ? (
+          <Field label="Rest time">
+            <Pressable onPress={() => setRestSheet(true)} style={[styles.input, styles.inputRow]} accessibilityRole="button" accessibilityLabel="Change rest time">
+              <Text style={styles.inputText}>{formatRestChip(exercise.rest_s ?? DEFAULT_REST_S)}</Text>
+              <Text style={styles.link}>Change</Text>
+            </Pressable>
+          </Field>
+        ) : (
+          <Text style={styles.note}>Rest time starts at {formatRestChip(DEFAULT_REST_S)}; change it after saving.</Text>
+        )}
+        {exercise ? (
+          <View style={styles.card}>
+            <Text style={styles.cardText}>
+              {last
+                ? `Last: ${last.sets.map((s) => formatResultSet(s, kindOf(exercise))).join(', ')} on ${formatDay(last.date)}`
+                : 'Not done yet.'}
+            </Text>
+          </View>
+        ) : null}
+        {exercise && exercise.is_custom ? (
+          <Pressable onPress={remove} style={[styles.ghost, styles.danger]} accessibilityRole="button">
+            <Text style={styles.dangerText}>Remove exercise</Text>
+          </Pressable>
+        ) : null}
+        {exercise && !exercise.is_custom ? (
+          <Pressable onPress={toggleHidden} style={styles.ghost} accessibilityRole="button">
+            <Text style={styles.ghostText}>{exercise.hidden_at ? 'Show in the picker again' : 'Hide exercise'}</Text>
+          </Pressable>
+        ) : null}
+        {exercise ? (
+          <Text style={styles.warn}>
+            {exercise.is_custom
+              ? 'Old visits keep their sets.'
+              : 'Built-in exercises can only change the rest time and be hidden instead of removed. Old visits keep their sets.'}
+          </Text>
+        ) : null}
+      </ScrollView>
+      {restSheet && exercise ? <RestSheet exercise={exercise} onClose={() => setRestSheet(false)} /> : null}
+    </SafeAreaView>
+  );
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** A field that opens its options below it (the mock's drop-down). */
+function Choice({
+  label,
+  value,
+  options,
+  onChange,
+  editable,
+}: {
+  label: string;
+  value: string | null;
+  options: { value: string; label: string }[];
+  onChange: (v: string | null) => void;
+  editable: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value)?.label ?? value ?? 'None';
+  return (
+    <Field label={label}>
+      <Pressable
+        onPress={() => editable && setOpen(!open)}
+        disabled={!editable}
+        style={[styles.input, styles.inputRow, !editable && styles.readOnly]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${current}`}
+        accessibilityState={{ expanded: open, disabled: !editable }}>
+        <Text style={[styles.inputText, !value && styles.placeholder]}>{current}</Text>
+        {editable ? <ChevronDownIcon color={Colors.textFaint} /> : null}
+      </Pressable>
+      {open ? (
+        <View style={styles.options}>
+          {[{ value: '', label: 'None' }, ...options].map((o) => {
+            const on = (value ?? '') === o.value;
+            return (
+              <Pressable
+                key={o.value || 'none'}
+                onPress={() => {
+                  onChange(o.value || null);
+                  setOpen(false);
+                }}
+                style={[styles.option, on && styles.optionOn]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}>
+                <Text style={[styles.optionText, on && styles.optionTextOn]}>{o.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </Field>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg },
+  back: { width: 44, height: 44, borderRadius: Radius.sm, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, color: Colors.text, fontSize: 22, fontWeight: '700', fontFamily: Fonts.display },
+  action: { paddingVertical: Spacing.sm, paddingLeft: Spacing.md },
+  actionText: { color: Colors.accent, fontSize: 16, fontWeight: '600', fontFamily: Fonts.text },
+  empty: { ...Type.body, color: Colors.textMuted, paddingHorizontal: Spacing.xl },
+  body: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.md },
+  field: { gap: 6 },
+  label: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.text },
+  input: {
+    minHeight: 44,
+    borderRadius: 10,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: Spacing.md,
+    color: Colors.text,
+    fontSize: 15,
+    fontFamily: Fonts.text,
+  },
+  readOnly: { color: Colors.textSoft, textAlignVertical: 'center', lineHeight: 42, opacity: 0.8 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  inputText: { color: Colors.text, fontSize: 15, fontFamily: Fonts.text },
+  placeholder: { color: Colors.textFaint },
+  link: { color: Colors.accent, fontSize: 14, fontWeight: '500', fontFamily: Fonts.text },
+  error: { color: '#F2766A', fontSize: 13, fontFamily: Fonts.text },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  option: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    justifyContent: 'center',
+  },
+  optionOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  optionText: { color: Colors.textSoft, fontSize: 13, fontFamily: Fonts.text },
+  optionTextOn: { color: Colors.onAccent, fontWeight: '600' },
+  segment: { flexDirection: 'row', backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.sm, padding: 3 },
+  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 9 },
+  segmentOn: { backgroundColor: Colors.surfaceRaised },
+  segmentText: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
+  segmentTextOn: { color: Colors.text, fontWeight: '600' },
+  note: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
+  card: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: 14 },
+  cardText: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
+  ghost: { height: 44, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: Colors.text, fontSize: 14, fontFamily: Fonts.text },
+  danger: { borderColor: '#5a2f2b' },
+  dangerText: { color: '#F2766A', fontSize: 14, fontFamily: Fonts.text },
+  warn: { color: '#F2B35A', fontSize: 12, fontFamily: Fonts.text },
+});
