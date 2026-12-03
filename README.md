@@ -40,7 +40,7 @@ cd app; npx expo start --web
 Android: `npx expo run:android` (needs Android Studio), or install the newest APK from GitHub. `android.yml` builds it on every push that touches `app/` and publishes from `main`; the fixed release `android` always holds the newest file:
 https://github.com/maxSHPLmax/GymTracker/releases/download/android/gymtracker.apk
 
-The APK is a debug build (D16: no signing). Expo's prebuild template carries the same debug key every time, so a new APK installs over the old one.
+The APK is a release build signed with Expo's template debug key (D16: no signing of our own). The JavaScript is bundled inside, so it runs without a dev server, and the key is the same every time, so a new APK installs over the old one.
 
 Local data: SQLite through `expo-sqlite` on Android and in the browser (WebAssembly, stored in the browser's private file system). The web build needs the headers `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin`; the dev server sets them in `app/metro.config.js`, and any web host must set them too.
 
