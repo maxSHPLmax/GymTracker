@@ -67,6 +67,21 @@ export function isOver(state: RestState, now: number): boolean {
   return now >= state.endAt;
 }
 
+/** The in-app alert counts as on time this long after the end; later, the rest ended unseen. */
+export const IN_APP_ALERT_GRACE_MS = 3000;
+
+/**
+ * Whether the rest bar plays the end alert. On Android the end notification already rang when the
+ * rest ended with the screen off or the app in the background, so returning to the app must not
+ * ring a second time: the bar plays only when it sees the end itself (app active, end just now).
+ * On web there is no notification, so the open tab always plays.
+ */
+export function shouldPlayInApp(state: RestState, now: number, web: boolean, appActive: boolean): boolean {
+  if (!isOver(state, now)) return false;
+  if (web) return true;
+  return appActive && overtimeMs(state, now) <= IN_APP_ALERT_GRACE_MS;
+}
+
 /** Time since the rest ended. */
 export function overtimeMs(state: RestState, now: number): number {
   return Math.max(0, now - state.endAt);

@@ -1,15 +1,27 @@
 /**
  * Rest bar at the bottom of the workout screen (mock v2/RestTimer.html): screen A while resting
  * (time left, bar of time used, −15, +15, Skip) and screen B when the rest is over (green, names the
- * next set, counts the extra time, Dismiss). Plays the end alert when the rest runs out on screen.
+ * next set, counts the extra time, Dismiss). Plays the end alert when the rest runs out on screen,
+ * not again on return to the app after the Android notification rang.
  */
 import { useEffect, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
 import { playRestEnd } from './alert';
-import { NextSet, RestState, RestSwitches, formatRest, formatRestChip, isOver, overtimeMs, progress, remainingMs } from './rest';
+import {
+  NextSet,
+  RestState,
+  RestSwitches,
+  formatRest,
+  formatRestChip,
+  isOver,
+  overtimeMs,
+  progress,
+  remainingMs,
+  shouldPlayInApp,
+} from './rest';
 
 export interface RestBarProps {
   state: RestState;
@@ -27,9 +39,11 @@ export function RestBar({ state, now, next, switches, alertsOff, onAdjust, onSki
   const wasOver = useRef(over);
 
   useEffect(() => {
-    if (over && !wasOver.current) playRestEnd(switches);
+    if (over && !wasOver.current && shouldPlayInApp(state, Date.now(), Platform.OS === 'web', AppState.currentState === 'active')) {
+      playRestEnd(switches);
+    }
     wasOver.current = over;
-  }, [over, switches]);
+  }, [over, switches, state]);
 
   const left = remainingMs(state, now);
   useEffect(() => {

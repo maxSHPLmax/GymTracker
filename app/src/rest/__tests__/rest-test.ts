@@ -25,6 +25,7 @@ import {
   restSecondsFor,
   setExerciseRest,
   setRestSwitch,
+  shouldPlayInApp,
   skipRest,
   startRest,
 } from '../rest';
@@ -111,6 +112,18 @@ async function newStore() {
 async function exercise(store: Store, name: string): Promise<Exercise> {
   return (await searchExercises(store, name)).find((e) => e.name === name)!;
 }
+
+describe('in-app end alert', () => {
+  test('plays when the app sees the end; not again on return after the Android notification rang', () => {
+    const r = rest(90);
+    const end = T0 + 90000;
+    expect(shouldPlayInApp(r, end - 1, false, true)).toBe(false);
+    expect(shouldPlayInApp(r, end + 1000, false, true)).toBe(true);
+    expect(shouldPlayInApp(r, end + 1000, false, false)).toBe(false);
+    expect(shouldPlayInApp(r, end + 60000, false, true)).toBe(false);
+    expect(shouldPlayInApp(r, end + 60000, true, true)).toBe(true);
+  });
+});
 
 describe('rest time per exercise and switches in the store', () => {
   test('the time belongs to the exercise: same in a later workout and in the plan', async () => {
