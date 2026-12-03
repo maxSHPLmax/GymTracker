@@ -9,6 +9,7 @@ import { installRestNotifications, platformNotifier } from '@/rest/notifier';
 import { refreshRestNotifications, setRestNotifier } from '@/rest/service';
 import { openStore, Store } from '@/store';
 import { StoreContext } from '@/store/context';
+import { startSync, syncNow } from '@/sync/service';
 
 const theme = {
   ...DarkTheme,
@@ -39,11 +40,17 @@ export default function RootLayout() {
     if (platformNotifier) setRestNotifier(platformNotifier);
     const uninstall = installRestNotifications(store, (id) => router.push({ pathname: '/workout', params: { id } }));
     refreshRestNotifications(store);
+    // U5: sync in the background; the app never waits for it.
+    const stopSync = startSync(store);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') refreshRestNotifications(store);
+      if (s === 'active') {
+        refreshRestNotifications(store);
+        void syncNow(store);
+      }
     });
     return () => {
       uninstall();
+      stopSync();
       sub.remove();
     };
   }, [store]);
@@ -65,6 +72,7 @@ export default function RootLayout() {
               <Stack.Screen name="plan-day" />
               <Stack.Screen name="visit" />
               <Stack.Screen name="exercise-progress" />
+              <Stack.Screen name="account" />
               <Stack.Screen name="add-exercise" options={{ presentation: 'modal' }} />
             </Stack>
           </StoreContext.Provider>

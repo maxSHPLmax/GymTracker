@@ -2,7 +2,7 @@
 
 Track gym visits and exercises with workout and rest timers. Android app plus web version.
 
-**Status:** U0 Foundation, U1 Workout, U6 Week plan, U2 Rest timer and U4 History and progress are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise (sound, vibration and an Android notification), finish, repeat last, see the week and recent visits on Home, look back in History (month calendar, visit details, repeat any visit) and follow each exercise in Progress (best set, estimated 1RM, chart). Data stays on the device; sync is U5. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
+**Status:** U0 Foundation, U1 Workout, U6 Week plan, U2 Rest timer, U4 History and progress and U5 Sync are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise (sound, vibration and an Android notification), finish, repeat last, see the week and recent visits on Home, look back in History (month calendar, visit details, repeat any visit) and follow each exercise in Progress (best set, estimated 1RM, chart). Data stays on the device until you sign in (gear on Home); then it syncs with your own server on the Pi. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
 
 | Path | Content |
 |---|---|
@@ -54,7 +54,26 @@ python -m gymtracker setup
 python -m gymtracker serve
 ```
 
-API (U0): `GET /api/health`, `POST /api/signin`, `POST /api/signout`, `POST /api/sync/pull`, `POST /api/sync/push` (the sync calls need `Authorization: Bearer <token>` and return empty results until U5).
+API (the sync and sign-out calls need `Authorization: Bearer <token>`; a wrong or missing token gives 401):
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/health` | | `{"ok": true, "schema": N}` |
+| `POST /api/signin` | `{username, password}` | `{"token": ...}` or 401 (same answer for any failure) |
+| `POST /api/signout` | `{}` | `{"ok": true}` |
+| `POST /api/sync/push` | `{changes: [{table, row}]}`, at most 200 | `{"accepted": n, "rejected": [{table, id, reason}]}` |
+| `POST /api/sync/pull` | `{cursor, limit}`, cursor 0 at first | `{"changes": [{table, row}], "cursor": n, "more": bool}` |
+
+For the web build on the PC to reach a server, start the server with `GT_ALLOWED_ORIGINS=http://localhost:8081` (the dev server's address). Serving the web build from the Pi is U7.
+
+## Sync rules (U5)
+
+- Everything works offline. The app syncs on start, a few seconds after a change, every 3 minutes while open, on return to the app and on "Sync now"; after a failure it tries again after 30 s, 1, 2 and then every 5 minutes.
+- One sync pulls first, then pushes. Each row wins by its `updated_at`: the newer edit wins, an equal time keeps the stored row. A delete is a row with `deleted_at` and follows the same rule, so a later edit elsewhere brings a row back.
+- Settings match by key. Only `rest_sound` and `rest_vibrate` travel; the first start time, the running rest and the sync state stay on the device.
+- Two plan days for the same weekday: the newer one stays, the older one is deleted with its exercises and sets.
+- The first sign-in merges both sides; signing in or out never deletes data. The token is kept in Android's secure storage or the browser's storage, never in the database or logs.
+- The server keeps each row as the app sent it and never changes it; one account can never read another's rows.
 
 ## Pi deploy and backup (owner's step)
 
@@ -66,5 +85,7 @@ sudo -u gymtracker env PYTHONPATH=/opt/gymtracker/server GT_DATA_DIR=/var/lib/gy
 sudo systemctl enable --now gymtracker gymtracker-backup.timer
 sudo bash deploy/check.sh
 ```
+
+Update after a new version (for example U5, which adds the sync table): `git pull`, then `sudo bash deploy/install.sh --port <same port>` (it copies the code, migrates the database and restarts the service), then `sudo bash deploy/check.sh` (it shows the schema version and the number of synced rows).
 
 The service listens on `127.0.0.1` only. Publish it on the tailnet with `tailscale serve` (no public URL, D12). Backups are SQLite online copies to the external drive, daily at 03:30. Restore: `sudo bash deploy/restore.sh <backup file>` (on a fresh Pi run `install.sh --port <port> --no-start` first).

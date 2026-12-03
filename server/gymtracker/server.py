@@ -1,12 +1,14 @@
-"""HTTP API (JSON). U0: health, sign-in, sign-out and empty sync pull and push.
+"""HTTP API (JSON).
 
-    GET  /api/health                       -> {"ok": true, "schema": N}
-    POST /api/signin   {username,password} -> 200 {"token": ...} | 401 (same answer for any failure)
-    POST /api/signout  (Bearer token)      -> 200 {"ok": true}
-    POST /api/sync/pull {since}            -> 200 {"changes": [], "server_time": ...}   (Bearer token)
-    POST /api/sync/push {changes}          -> 200 {"accepted": 0}                       (Bearer token)
+    GET  /api/health                         -> {"ok": true, "schema": N}
+    POST /api/signin   {username,password}   -> 200 {"token": ...} | 401 (same answer for any failure)
+    POST /api/signout  (Bearer token)        -> 200 {"ok": true}
+    POST /api/sync/push {changes: [{table, row}]}  (Bearer token, at most 200 changes)
+                                             -> 200 {"accepted": n, "rejected": [{table, id, reason}]}
+    POST /api/sync/pull {cursor, limit}      (Bearer token; cursor 0 at first)
+                                             -> 200 {"changes": [{table, row}], "cursor": n, "more": bool}
 
-Real sync logic comes in U5.
+Sync rules are in sync.py (U5).
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional, Tuple
 
-from . import auth, db
+from . import auth, db, sync
 from .config import Config
 
 MAX_BODY = 1024 * 1024
@@ -55,17 +57,18 @@ class App:
         if path not in ("/api/signout", "/api/sync/pull", "/api/sync/push"):
             return 404, {"error": "Not found."}
         token = _bearer(headers)
-        if not auth.user_for_token(self.conn, token or ""):
+        user_id = auth.user_for_token(self.conn, token or "")
+        if not user_id:
             return 401, {"error": "Sign in first."}
         if path == "/api/signout":
             auth.sign_out(self.conn, token or "")
             return 200, {"ok": True}
-        if path == "/api/sync/pull":
-            return 200, {"changes": [], "server_time": db.utc_now()}
-        changes = data.get("changes", [])
-        if not isinstance(changes, list):
-            return 400, {"error": "changes must be a list."}
-        return 200, {"accepted": 0}
+        try:
+            if path == "/api/sync/pull":
+                return 200, sync.pull(self.conn, user_id, data.get("cursor", 0), data.get("limit"))
+            return 200, sync.push(self.conn, user_id, data.get("changes", []))
+        except sync.SyncError as e:
+            return 400, {"error": str(e)}
 
 
 def _bearer(headers: Dict[str, str]) -> Optional[str]:

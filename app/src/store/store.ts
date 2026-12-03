@@ -124,6 +124,28 @@ export class Store {
     return this.db.all<T>(`SELECT * FROM ${quote(table)}${live} ORDER BY created_at, id`);
   }
 
+  /** Column names of a synced table, from the schema (U5: rows from another device keep known columns only). */
+  async columnsOf(table: TableName): Promise<string[]> {
+    const info = await this.db.all<{ name: string }>(`PRAGMA table_info(${quote(table)})`);
+    return info.map((c) => c.name);
+  }
+
+  /**
+   * U5 sync only: writes a row from another device as it is, with its own timestamps, inserting
+   * it or replacing the row with the same id. Callers decide first that the row is newer.
+   */
+  async putRemote(table: TableName, row: RowInput): Promise<void> {
+    const cols = Object.keys(row);
+    for (const c of cols) if (!COLUMN.test(c)) throw new Error(`Column not allowed: ${c}`);
+    if (!cols.includes('id')) throw new Error('A row needs an id.');
+    const updates = cols.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`);
+    await this.db.run(
+      `INSERT INTO ${quote(table)} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})` +
+        (updates.length ? ` ON CONFLICT(id) DO UPDATE SET ${updates.join(', ')}` : ' ON CONFLICT(id) DO NOTHING'),
+      cols.map((c) => row[c]),
+    );
+  }
+
   async getSetting(key: string): Promise<string | null> {
     const row = await this.db.first<{ value: string | null }>(
       'SELECT value FROM settings WHERE key = ? AND deleted_at IS NULL',

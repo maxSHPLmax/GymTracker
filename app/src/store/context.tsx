@@ -19,6 +19,14 @@ export function notifyChange(): void {
   for (const l of [...listeners]) l();
 }
 
+/** U5: the sync listens for local writes. Returns the function that stops listening. */
+export function onChange(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /**
  * Runs a read against the store and runs it again after notifyChange() or when `key` changes
  * (pass the read's inputs as the key). Returns undefined until the first result arrives.

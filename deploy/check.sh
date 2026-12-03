@@ -38,6 +38,9 @@ c = sqlite3.connect("file:%s?mode=ro" % sys.argv[1], uri=True)
 v = [r[0] for r in c.execute("SELECT version FROM schema_migrations ORDER BY version")]
 print("schema version: %s" % (v[-1] if v else "none"))
 print("accounts: %d" % c.execute("SELECT COUNT(*) FROM app_user").fetchone()[0])
+tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+if "sync_row" in tables:
+    print("synced rows: %d" % c.execute("SELECT COUNT(*) FROM sync_row").fetchone()[0])
 print("integrity: %s" % c.execute("PRAGMA integrity_check").fetchone()[0])
 PY
 else

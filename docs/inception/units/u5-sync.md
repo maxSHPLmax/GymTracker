@@ -1,6 +1,6 @@
 # Unit U5: Sync
 
-**Status: proposed (design session, 3 Dec 2026); open questions answered in D30. Build only after the owner says "please implement U5" and this line is changed.**
+**Status: approved for build (owner: "please implement U5", 3 Dec 2026). Built 3 Dec 2026 on `unit/u5-sync` (D29).**
 
 Decisions: D10 (accounts and sync), D11 (own server), D12 (Pi over Tailscale), D13 (Python and SQLite), D17 (one repo), D20 (Pi port 9999, tailnet HTTPS 8446). Mock: `mocks/v2/Account.html` (account and sync screen, three states; approved, D30). Depends on U0 and the data model of U1 to U4.
 
@@ -47,3 +47,13 @@ Build record: D29. Answers to the open questions: D30. Next free after this: D31
 2. The account screen mock: drawn and approved as `mocks/v2/Account.html`. **Answered: as proposed (owner, 3 Dec 2026, D30).**
 3. Which settings sync: proposed `rest_sound` and `rest_vibrate` sync; `first_start_at` and notification permission state stay on the device. **Answered: as proposed (owner, 3 Dec 2026, D30).**
 4. The phone needs Tailscale running to reach the Pi (D12). Proposed: no change, the app only shows the plain message when the server is unreachable. **Answered: as proposed (owner, 3 Dec 2026, D30).**
+
+## Builder notes
+- Server: migration `0002_sync.sql` (`sync_row`: user, table, row id, JSON, `updated_at`, `deleted_at`, `seq`), `server/gymtracker/sync.py` (push and pull), routes in `server.py`. Settings rows are stored by key (`key:<name>`). Pull pages hold at most 500 rows (default 200). `deploy/check.sh` also prints the number of synced rows.
+- App: `app/src/sync/` (`engine.ts` pure logic, `http.ts`, `service.ts` triggers and status, `token-store.ts` for web, `token-store.native.ts` with `expo-secure-store` for Android, `account-view.tsx`), route `/account`, gear on Home. `Store.putRemote` and `Store.columnsOf` write pulled rows with their own timestamps. No app migration: the sync state lives in device-only settings keys (`sync_cursor`, `sync_push_mark`, `sync_last_at`, `sync_server`, `sync_user`, `sync_expired`).
+- A sync pulls all pages first, applies them in one transaction (parents first; a row whose parent is missing is skipped with a warning), resolves duplicate weekdays, then pushes in batches of 200. The push mark moves only after every batch went through, and never past the device's clock, so a row pulled from a device whose clock runs ahead cannot hide later local edits. Rows pulled from another device are sent back once (the server keeps its copy; harmless).
+- Settings that travel: only `rest_sound` and `rest_vibrate` (D30). The running rest (`rest_state`) also stays on the device; it was not named in question 3 and only makes sense on the device that runs it.
+- "When the connection returns" is done by retrying after a failure (30 s, 1, 2, then every 5 minutes) plus a sync every 3 minutes and on return to the app. No network-state package was added: with Tailscale a network can be up while the server is not reachable, so a retry is the honest test.
+- Signing in always merges (pull everything, send everything once). A token refused by the server (expired) is removed and the screen asks to sign in again; local data and the waiting changes stay.
+- Clock: last writer wins compares the devices' clocks. A device with a wrong clock can win or lose against the true order of edits.
+- Not verified: Android (secure storage, sync in the APK against the Pi over Tailscale), the Pi update, and the web build reaching the Pi (U7). Checked: server and app tests, and in the browser against a local test server (sign in with a wrong and a right password, sync, the server stopped, the waiting changes sent by themselves after it came back, sign out keeps data).

@@ -58,7 +58,8 @@
             "./assets/sounds/rest_end.wav"
           ]
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

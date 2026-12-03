@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirm } from '@/components/confirm';
-import { ChevronRightIcon, PlayIcon } from '@/components/icons';
+import { ChevronRightIcon, GearIcon, PlayIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { openTodaysWorkout, planDoneToday, weekPlan } from '@/plan/plan';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
@@ -39,10 +39,13 @@ function useNow(intervalMs = 1000): number {
 export function HomeView({
   onOpenWorkout,
   onOpenVisit,
+  onOpenAccount,
 }: {
   onOpenWorkout: (workoutId: string) => void;
   /** U4: a recent visit opens its details. */
   onOpenVisit?: (workoutId: string) => void;
+  /** U5: the gear opens Account and sync. */
+  onOpenAccount?: () => void;
 }) {
   const store = useStore();
   const data = useStoreQuery(async (s) => ({
@@ -85,11 +88,18 @@ export function HomeView({
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={Type.caption}>{homeDate(new Date(now))}</Text>
-          <Text style={Type.title} accessibilityRole="header">
-            Gym
-          </Text>
+        <View style={styles.headerRow}>
+          <View style={styles.header}>
+            <Text style={Type.caption}>{homeDate(new Date(now))}</Text>
+            <Text style={Type.title} accessibilityRole="header">
+              Gym
+            </Text>
+          </View>
+          {onOpenAccount ? (
+            <Pressable onPress={onOpenAccount} style={styles.gear} accessibilityRole="button" accessibilityLabel="Account and sync">
+              <GearIcon color={Colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
 
         {active ? (
@@ -210,7 +220,9 @@ function Stat({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   content: { paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xxl, gap: Spacing.lg },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   header: { paddingTop: Spacing.xxl, gap: 2 },
+  gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   primary: {
     height: 64,
     borderRadius: Radius.lg,
