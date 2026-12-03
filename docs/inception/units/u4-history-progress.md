@@ -1,6 +1,6 @@
 # Unit U4: History and progress
 
-**Status: proposed (design session, 3 Dec 2026); open questions answered in D28. Build only after the owner says "please implement U4" and this line is changed.**
+**Status: approved for build (owner: "please implement U4", 3 Dec 2026). Built 3 Dec 2026 on `unit/u4-history-progress` (D27).**
 
 Decisions: D15 (mocks approved as direction), D22 (set types, body weight, negative weights), D23 and D26 (plan and rest do not change here). Mocks: `mocks/v1/History.dc.html` (month calendar, visits, "New best" tag) and `mocks/v1/Progress.dc.html` (best set, estimated 1RM, chart, recent sessions). Visit details and the exercise picker of the Progress tab: `mocks/v2/HistoryDetails.html` (approved, D28). Depends on U1.
 
@@ -45,3 +45,14 @@ Build record: D27. Answers to the open questions: D28. Next free after this: D29
 2. "New best" tag: a visit that contains a new best estimated 1RM for any exercise (compared with all earlier visits; the first time an exercise is done does not count). **Answered: as proposed (owner, 3 Dec 2026, D28).**
 3. Chart: proposed `react-native-svg` (works on Android and web, part of the Expo ecosystem) with hand-written scales; no chart library. **Answered: as proposed (owner, 3 Dec 2026, D28).**
 4. Weight-only or time exercises (planks): the page shows the best duration and no 1RM. Proposed as stated; confirm. **Answered: as proposed (owner, 3 Dec 2026, D28).**
+
+## Builder notes
+- Code: `app/src/history/` (`stats.ts` pure calculations, `history.ts` store reads, `chart.tsx`, `history-view.tsx`, `visit-view.tsx`, `progress-view.tsx`, `exercise-progress-view.tsx`); routes `/visit` and `/exercise-progress`; `repeatWorkout` in `workouts.ts` (repeat last uses it). No migration.
+- How an exercise is measured comes from its whole history: weight (some set with positive kg), assisted (only negative kg), body weight (reps only) or time (kind `time` or only durations). Tiles and chart views follow: weight shows Best set, Est. 1RM, Heaviest and the views Est. 1RM, Volume, Best weight; assisted shows Best weight and Best reps; body weight Best reps; time Best time.
+- "Best set" is the set with the best estimated 1RM, so it can differ from Heaviest (as in the mock: 72.5 × 8 and 80 kg).
+- "New best" compares with strictly earlier visits; an equal 1RM is not a new best. Visit details tag each exercise that set it ("New best 1RM").
+- Calendar weeks start on Monday (as the mock and Home). The next-month button stops at the current month. Tapping a day with one visit opens it; with several it scrolls to them.
+- The range switch is the "3 months" link next to the views; tapping it shows 1 month, 3 months, 1 year and All. The range counts back from today.
+- Visit details show done sets only. Recent visits on Home now open their details too (long press still deletes).
+- U1 has no way to log a duration yet, so the time mode only shows once durations exist (U3 or later).
+- Not checked on an Android device: the screens were checked in the browser and the APK is built by CI.

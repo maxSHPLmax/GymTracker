@@ -63,6 +63,8 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="workout" />
               <Stack.Screen name="plan-day" />
+              <Stack.Screen name="visit" />
+              <Stack.Screen name="exercise-progress" />
               <Stack.Screen name="add-exercise" options={{ presentation: 'modal' }} />
             </Stack>
           </StoreContext.Provider>

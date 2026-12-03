@@ -36,7 +36,14 @@ function useNow(intervalMs = 1000): number {
   return now;
 }
 
-export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string) => void }) {
+export function HomeView({
+  onOpenWorkout,
+  onOpenVisit,
+}: {
+  onOpenWorkout: (workoutId: string) => void;
+  /** U4: a recent visit opens its details. */
+  onOpenVisit?: (workoutId: string) => void;
+}) {
   const store = useStore();
   const data = useStoreQuery(async (s) => ({
     active: await activeWorkout(s),
@@ -166,6 +173,7 @@ export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string)
                 <Pressable
                   key={v.id}
                   style={styles.visit}
+                  onPress={onOpenVisit ? () => onOpenVisit(v.id) : undefined}
                   onLongPress={() => remove(v.id, `${v.name} on ${formatDay(v.started_at)}`)}
                   accessibilityHint="Long press to delete">
                   <View style={styles.visitTop}>

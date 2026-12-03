@@ -1,5 +1,7 @@
-import { EmptyScreen } from '@/components/empty-screen';
+import { router } from 'expo-router';
+
+import { HistoryView } from '@/history/history-view';
 
 export default function HistoryScreen() {
-  return <EmptyScreen title="History" note="Past visits come in U4." />;
+  return <HistoryView onOpenVisit={(id) => router.push({ pathname: '/visit', params: { id } })} />;
 }
