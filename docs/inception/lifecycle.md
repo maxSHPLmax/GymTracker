@@ -12,8 +12,8 @@ One personal tool to track gym visits: what was trained, sets with weight and re
 |---|---|
 | Users | The owner. More users only if sync with accounts is chosen (O1). |
 | Platforms | Android app and web version (owner, D1). iOS not planned, kept possible. |
-| Stack | *Proposed* (O2): Expo (React Native, TypeScript), one codebase for Android and web. |
-| Data | *Proposed* (O1): on the device first, works offline. Sync between phone and web **[TBD]**. |
+| Stack | App: Expo (React Native, TypeScript) (D14). Server: Python with SQLite on the Raspberry Pi over Tailscale (D12, D13). |
+| Data | Accounts and sync from the start (D10). Backend **[TBD]** (O6). |
 | Code | *Proposed* (O3): a new private GitHub repository; local checkout under `D:\Projects\`. |
 
 ## 3. Core entities (proposed)
@@ -42,11 +42,12 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 
 | Unit | Content | Depends on |
 |---|---|---|
-| U0 Foundation | Project skeleton for Android and web, local store, navigation, theme, tests | O2, O3 |
+| U0 Foundation | Expo app skeleton for Android and web, local store, Python server skeleton on the Pi with accounts, tests (brief: `units/u0-foundation.md`, proposed) | D10 to D14 |
 | U1 Workout | Start, log exercises and sets, finish (mock 1, 2) | U0 |
 | U2 Rest timer | Rest timer with sound, vibration, notification (mock 2) | U1 |
 | U3 Library | Exercise library and own exercises (mock 3) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mock 4, 5) | U1 |
+| U5 Sync | Push and pull between app and server, conflict rule, offline queue | U0, U1 |
 
 ## 6. Decision log
 
@@ -56,21 +57,34 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D2 | The project follows the DMCockpit process: decisions with IDs in this log, every screen as a mock first, a build only after "please implement" for a unit with an approved brief, small units with tests and a short report, handovers (owner, 2 Dec 2026). |
 | D3 | The first prototype started before D2 is stopped and not used; building starts from U0 after approval (design session, 2 Dec 2026). |
 
-| D4 | **Provisional (O2).** Stack: Expo (React Native, TypeScript), one codebase for Android and web. Not confirmed by the owner (design session, 2 Dec 2026). |
-| D5 | **Provisional (O1).** V1 stores data on the device only, works offline; export and import instead of sync; the data model keeps IDs and timestamps so sync can be added later. Not confirmed (design session, 2 Dec 2026). |
+| D4 | **Superseded by D14.** Was: provisional Expo stack. |
+| D5 | **Superseded by D10.** Was: device-only V1. |
 | D6 | **Provisional (O4).** Weights in kg with a setting for lb. Not confirmed (design session, 2 Dec 2026). |
 | D7 | **Provisional (O5).** No templates in V1; "repeat last workout" instead. Not confirmed (design session, 2 Dec 2026). |
 | D8 | Repository: private GitHub repo `GymTracker` on the owner's account (O3 resolved as a new repository); local folder `D:\Projects\GymTracker` beside `D:\Projects\dmcp` (design session on the owner's instruction, 2 Dec 2026). |
 | D9 | Five draft mocks (Home, Active workout with rest timer, Add exercise, History, Exercise progress) are drawn and wait for the owner's review; none is approved yet (design session, 2 Dec 2026). |
 
-Next free ID: D10.
+| D10 | **O1 answered (owner, 2 Dec 2026): accounts and sync from the start.** Phone and web show the same data through a login and a cloud database. Backend, login method and offline behaviour are still open (O6 to O8). Replaces D5. |
+| D11 | **O6 answered (owner, 2 Dec 2026): own small server** for accounts and sync, instead of Supabase or Firebase. The owner hosts, secures and backs it up. Hosting place, server technology and API style are open (O9 to O11). |
+| D12 | **O9 answered (owner, 2 Dec 2026): the sync server runs on the Raspberry Pi, reached over Tailscale** (private, no public URL), as DMCockpit does. Consequence: the phone needs Tailscale to sync, and the web version is reachable only through it. Syncing must therefore tolerate being offline (O7). |
+| D13 | **O10 answered (owner, 2 Dec 2026): the sync server is Python with SQLite**, like DMCockpit (standard library first, third-party packages behind adapters, deploy and backup as on the Pi). The app and server share no code; the API contract is written in the unit briefs. |
+| D14 | **O2 answered (owner, 2 Dec 2026): the app is Expo (React Native, TypeScript)**, one codebase for Android and web. Replaces provisional D4. |
+| D15 | **The five draft mocks (D9) fit the owner's idea (owner: "your mocks fit my idea", 2 Dec 2026).** Approved as the direction for V1 screens, as a mock approval only: no build starts, and screen details can still change in unit briefs. Mocks: Home, Active workout with rest timer, Add exercise, History, Exercise progress. |
+| D16 | **Builds run on GitHub (owner: "build using github", 2 Dec 2026).** The repo stays on GitHub (D8) and GitHub Actions builds and tests the Android app and the web version. GitLab is not used. Release signing is not needed (owner, 2 Dec 2026): the APK is for the owner's own phone, so a debug-signed APK is enough and there is no Play Store release for now. How the APK is built in Actions (EAS or local Gradle) is **[TBD]**, see the U0 brief. |
+
+Next free ID: D17.
 
 ## 7. Open questions
 
 | ID | Question | Recommendation |
 |---|---|---|
-| O1 | Should phone and web share the same data (accounts and sync), or is each device separate for V1? | Device-only for V1, with an export and import; sync (for example Supabase with a login) as a later unit. The data model keeps IDs and timestamps so sync can be added. |
-| O2 | Stack. | Expo (React Native, TypeScript): native Android and a good web build from one codebase. Alternatives: Flutter (heavier web), a PWA (no Play Store, weaker background timers). |
+| O1 | **Closed by D10.** Should phone and web share the same data (accounts and sync), or is each device separate for V1? | Device-only for V1, with an export and import; sync (for example Supabase with a login) as a later unit. The data model keeps IDs and timestamps so sync can be added. |
+| O2 | **Closed by D14.** Stack. | Expo (React Native, TypeScript): native Android and a good web build from one codebase. Alternatives: Flutter (heavier web), a PWA (no Play Store, weaker background timers). |
 | O3 | Repository. | **Closed by D8**: new private repo `GymTracker`. Reuse of MyFit, MyFit-Android or BFit180 not asked yet. |
 | O4 | Units: kg only, or kg and lb? | kg with a setting for lb. |
 | O5 | Are templates (routines such as "Push day") needed in V1? | Not in V1; "repeat a past workout" covers most of it. |
+| O6 | **Closed by D11.** Backend and login for sync. | Supabase (Postgres, email or Google login, row-level security so each user sees only their data; free tier is enough). Alternative: Firebase. |
+| O7 | Offline use in the gym (weak signal)? | Yes: the app works offline and syncs when back online. |
+| O8 | Who uses the app: only you, or others later? | Only you for now; accounts still required for sync, no public sign-up flow in V1. |
+| O9 | **Closed by D12.** Where does the server run? | The Raspberry Pi you already use for DMCockpit, reachable over Tailscale (private, no public URL), as in DMCockpit. Alternative: a small rented VPS if you want access without Tailscale on the phone. |
+| O10 | **Closed by D13.** Server technology. | Node.js with TypeScript and SQLite: same language as the app, one process, simple backup. |
