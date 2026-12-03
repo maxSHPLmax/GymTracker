@@ -48,6 +48,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U3 Library | Exercise library and own exercises (mocks `v1/Library.dc.html`, `v2/Library.html`; brief: `units/u3-library.md`, built, D31) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mocks `v1/History.dc.html`, `v1/Progress.dc.html`, `v2/HistoryDetails.html`; brief: `units/u4-history-progress.md`, built, D27) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
+| U7 Web hosting | The Pi serves the web build at the same address as the API (brief: `units/u7-web-hosting.md`, proposed) | U5 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue, account screen (mock `mocks/v2/Account.html`; brief: `units/u5-sync.md`, built, D29) | U0, U1 |
 
 ## 6. Decision log
@@ -89,7 +90,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D31 | **Build record U3 Library (owner: "please implement U3", 3 Dec 2026; built 3 Dec 2026 on `unit/u3-library`).** Exercises tab (search, group chips, A to Z with group, equipment and rest; own exercises tagged, hidden ones dimmed), exercise page and form (name, muscle group, equipment, type, rest time, last result; own exercises edited and removed, built-in ones change only rest time and are hidden), Add exercise picker (Recent, All A to Z, multi-select added in the order picked, "+ New"), reps-only and timed set rows (m:ss, stored as seconds) in the workout and the plan. Store migration 6 (`exercise.hidden_at`, `plan_set.duration_s`, equipment for the built-in exercises, Push-up reps only, Plank added). Open questions 2 and 3 built as proposed (D32). Builder notes in `units/u3-library.md`. Checked in the browser; Android by the CI APK build. |
 | D32 | **Library mock (owner, 3 Dec 2026: "looks good").** `mocks/v2/Library.html` (Exercises tab, exercise form) approved for U3. Hiding built-in exercises instead of deleting them, and the equipment list, stay as proposed in `units/u3-library.md` until the owner changes them. |
 
-Next free ID: D33.
+Next free ID: D35 (D33 and D34 are reserved for U7; D31 is the U3 build record).
 
 ## 7. Open questions
 
