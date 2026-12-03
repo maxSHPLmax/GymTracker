@@ -1,0 +1,49 @@
+# Unit U5: Sync
+
+**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U5", the open questions are answered and this line is changed.**
+
+Decisions: D10 (accounts and sync), D11 (own server), D12 (Pi over Tailscale), D13 (Python and SQLite), D17 (one repo), D20 (Pi port 9999, tailnet HTTPS 8446). Mocks: the account screen is new and needs a mock **[see open question 2]**. Depends on U0 and the data model of U1 to U4.
+
+## Goal
+The phone and the web version show the same data. Everything keeps working offline in the gym; changes travel to the Pi and to the other device when there is a connection. One account, the owner's.
+
+## Reads first
+`CLAUDE.md`; `lifecycle.md` D10 to D13 and D20; `units/u0-foundation.md`; `server/gymtracker/` (`server.py`, `auth.py`, `db.py`, migrations) and `tests/server/`; `app/src/store/` (migrations, store, driver) and the Expo docs for the installed SDK for every API used (secure storage, network state, background).
+
+## What to build
+1. **Server storage (new migration `0002`):** a generic table for synced rows, one per user, table name and row id, holding the row as JSON, its `updated_at` and `deleted_at`, and a server sequence number that grows with every accepted write. Per-user isolation: one user can never read or write another user's rows. The daily backup already copies the whole database, so it includes this table.
+2. **Server API (replaces the empty U0 stubs; same Bearer token):**
+   - `POST /api/sync/push {changes: [{table, row}]}` returns `{accepted: n, rejected: [{table, id, reason}]}`. Batches of at most 200 rows.
+   - `POST /api/sync/pull {cursor, limit}` returns `{changes: [{table, row}], cursor, more}`; the first call sends cursor 0.
+   - Validation: only the known synced tables, rows must have `id`, `created_at`, `updated_at`; unknown fields are kept as sent; a body over the existing size limit is refused. Wrong or missing token stays 401.
+3. **Conflict rule (last writer wins per row):** an incoming row replaces the stored one only if its `updated_at` is newer (equal keeps the stored row). A soft delete is a row with `deleted_at` and wins or loses by the same rule, so a later edit on another device can bring a row back. The server never edits row contents.
+4. **App sync engine** (pure logic behind an interface, with a fake server for tests): on app start, after local changes (debounced), when the connection returns, and with a "Sync now" button. Push sends local rows with `updated_at` after the last successful push; pull applies rows with the same last-writer-wins rule inside one transaction, parents before children; pulled rows keep their own `updated_at`. Failure of any step changes nothing and is retried later; the app never blocks on the network.
+5. **Special cases:** built-in exercises have fixed ids (U1) and sync normally; `settings` rows are unique by key, so they match by key and the newer value wins, and device-only keys (`first_start_at`) never sync **[see open question 3]**; `plan_day` has one live row per weekday, and when two devices created the same weekday, the newer row stays and the older one is soft deleted together with its exercises and sets.
+6. **Account screen** (see open question 2): server address, user name, password, Sign in and Sign out, the time of the last successful sync, the number of changes waiting, and a plain message when the server cannot be reached ("Tailscale off or server down; your data is safe on this device"). The token is kept on the device only (platform secure storage on Android, browser storage on web) and never logged. Signing out keeps all local data. When the token has expired the app asks to sign in again and loses nothing.
+7. **First sign-in with data on both sides:** both sets are merged (union by id, last writer wins); nothing is deleted by signing in.
+8. **Docs:** `README.md` API section, the Pi update steps (owner's step: pull, `install.sh`, restart), and a short "sync rules" section.
+9. **Tests:** server (push and pull round trip, last-writer-wins, soft delete, per-user isolation, unauthorized, validation, batch limit); app (two simulated devices converge after offline edits on both, interrupted sync resumes, weekday conflict, settings by key, sign out keeps data); Android and web checked.
+
+## Acceptance criteria
+1. Sign in on the phone and on the web build; a workout logged on the phone appears on the web after a sync, and the other way round.
+2. Edits made offline on both devices converge to the same data after both sync; for the same row the newer edit wins.
+3. A deleted visit disappears on the other device; a row edited later elsewhere comes back.
+4. With the server unreachable the app works as before and shows the waiting changes; after the connection returns they are sent without user action.
+5. Wrong password and a missing or expired token never reveal anything and never delete local data.
+6. A second account (created by the owner with `setup`) cannot see the first account's rows (server test).
+7. Typecheck, lint, app and server tests pass in CI; the server on the Pi starts after the owner's update and `deploy/check.sh` passes.
+
+## May touch
+`server/`, `deploy/` (check script only), `tests/server/`, `app/src/` (sync engine, account screen, store additions, one new migration only if needed), `app/src/**/__tests__/`, `README.md`, the build record row in `lifecycle.md`.
+
+## Left out
+Web hosting on the Pi (open question 1), public sign-up, Google login, push notifications or real-time updates, a conflict resolution screen, export and import, sharing between accounts, end-to-end encryption.
+
+## Reserved IDs
+Build record: D29. Answers to the open questions: D30. Next free after this: D31.
+
+## Open questions
+1. Web version: where is it served from? The web build needs the headers `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin`, and the phone and browser must reach the server over the tailnet. Proposed: a separate small unit U7 (the Pi service also serves the web build on the same address, so no CORS), and U5 is tested against the development web server with `GT_ALLOWED_ORIGINS`. Until U7 the web version is not reachable outside the PC. **[TBD, owner]**
+2. The account screen has no mock. Proposed: the design session draws it (sign-in form, signed-in status, error states) and the owner approves it before "please implement U5". **[TBD, owner]**
+3. Which settings sync: proposed `rest_sound` and `rest_vibrate` sync; `first_start_at` and notification permission state stay on the device. **[TBD, owner]**
+4. The phone needs Tailscale running to reach the Pi (D12). Proposed: no change, the app only shows the plain message when the server is unreachable. **[TBD, owner]**

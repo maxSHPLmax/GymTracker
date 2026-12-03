@@ -48,7 +48,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U3 Library | Exercise library and own exercises (mock 3) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mocks `v1/History.dc.html`, `v1/Progress.dc.html`, `v2/HistoryDetails.html`; brief: `units/u4-history-progress.md`, built, D27) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
-| U5 Sync | Push and pull between app and server, conflict rule, offline queue | U0, U1 |
+| U5 Sync | Push and pull between app and server, conflict rule, offline queue (brief: `units/u5-sync.md`, proposed) | U0, U1 |
 
 ## 6. Decision log
 
@@ -85,7 +85,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D27 | **Build record U4 History and progress (owner: "please implement U4", 3 Dec 2026; built 3 Dec 2026 on `unit/u4-history-progress`).** History tab (month calendar with trained days, previous and next month, visits of the month with "New best"), visit details (done sets with warm-ups marked, duration with start and end time, volume, New best 1RM per exercise, Rename, Delete visit, Repeat this workout), Progress tab (trained exercises, newest first, search, headline number) and the exercise page (three numbers, chart with views and range, recent sessions). Estimated 1RM by Epley; warm-ups and undone sets never count. Chart drawn with `react-native-svg`. No migration. Builder notes in `units/u4-history-progress.md`. Tests: 86 app tests. Checked in the browser; Android by the CI APK build. |
 | D28 | **U4 rules (owner, 3 Dec 2026: "looks good. 2-4 ok").** Mock `mocks/v2/HistoryDetails.html` (visit details, exercise picker) approved. "New best" tag = a visit with a new best estimated 1RM for any exercise (the first time does not count); charts drawn with `react-native-svg`, no chart library; timed exercises show best time instead of 1RM. Details in `units/u4-history-progress.md`. |
 
-Next free ID: D29.
+Next free ID: D31 (D29 and D30 are reserved for U5).
 
 ## 7. Open questions
 
