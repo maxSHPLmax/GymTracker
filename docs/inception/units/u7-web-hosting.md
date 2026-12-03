@@ -37,6 +37,6 @@ A public URL or Funnel, a custom domain, an installable web app (PWA) and offlin
 Build record: D33. Answers to the open questions: D34. Next free after this: D35.
 
 ## Open questions
-1. Source of the web build on the Pi: proposed as written (CI publishes `gymtracker-web.zip`, `update-web.sh` downloads it). Alternative: the owner copies the build from the PC by hand each time. **[TBD, owner]**
-2. Should the web version be reachable from outside the tailnet (public Funnel)? Proposed: no (D12). **[TBD, owner]**
-3. Web token in browser storage (an attacker with access to the browser profile could use it). Proposed: accepted for a personal tailnet-only app; sign-in expires after the server's session days. **[TBD, owner]**
+1. Source of the web build on the Pi: proposed as written (CI publishes `gymtracker-web.zip`, `update-web.sh` downloads it). Alternative: the owner copies the build from the PC by hand each time. **Answered: as proposed (owner's "please implement U7", 3 Dec 2026, D34).**
+2. Should the web version be reachable from outside the tailnet (public Funnel)? Proposed: no (D12). **Answered: as proposed (owner's "please implement U7", 3 Dec 2026, D34).**
+3. Web token in browser storage (an attacker with access to the browser profile could use it). Proposed: accepted for a personal tailnet-only app; sign-in expires after the server's session days. **Answered: as proposed (owner's "please implement U7", 3 Dec 2026, D34).**
