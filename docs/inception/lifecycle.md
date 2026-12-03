@@ -43,7 +43,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | Unit | Content | Depends on |
 |---|---|---|
 | U0 Foundation | Expo app skeleton for Android and web, local store, Python server skeleton on the Pi with accounts, tests (brief: `units/u0-foundation.md`, proposed) | D10 to D14 |
-| U1 Workout | Start, log exercises and sets, finish (mock 1, 2) | U0 |
+| U1 Workout | Start, log exercises and sets, finish (mock 1, 2; brief: `units/u1-workout.md`, proposed) | U0 |
 | U2 Rest timer | Rest timer with sound, vibration, notification (mock 2) | U1 |
 | U3 Library | Exercise library and own exercises (mock 3) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mock 4, 5) | U1 |
