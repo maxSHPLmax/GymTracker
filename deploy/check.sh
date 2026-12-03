@@ -30,6 +30,27 @@ if [ -n "$PORT" ]; then
   echo "health: $(curl -s --max-time 5 "http://127.0.0.1:$PORT/api/health" 2>/dev/null || echo 'not reachable')"
 fi
 
+echo "== Web (U7)"
+WEB="$(env_value GT_WEB_DIR)"
+if [ -z "$WEB" ]; then
+  echo "web: off (GT_WEB_DIR not set; run install.sh, then update-web.sh)"
+elif [ ! -f "$WEB/index.html" ]; then
+  echo "web: on, but no build in $WEB (run update-web.sh)"
+else
+  echo "web: on, $WEB"
+  echo "build: $(head -n 1 "$WEB/build.txt" 2>/dev/null || echo unknown)"
+  [ -d "$WEB.old" ] && echo "previous build kept for rollback: $(head -n 1 "$WEB.old/build.txt" 2>/dev/null || echo unknown)"
+  if [ -n "$PORT" ]; then
+    H="$(curl -s -D - -o /dev/null --max-time 5 "http://127.0.0.1:$PORT/" 2>/dev/null | tr -d '\r')"
+    echo "page: $(echo "$H" | head -n 1)"
+    if echo "$H" | grep -qi '^cross-origin-opener-policy: same-origin' && echo "$H" | grep -qi '^cross-origin-embedder-policy: credentialless'; then
+      echo "headers: ok (browser database can run)"
+    else
+      echo "headers: MISSING (installed server code older than U7? run install.sh)"
+    fi
+  fi
+fi
+
 echo "== Database $DB"
 if [ -f "$DB" ]; then
   sudo -u gymtracker python3 - "$DB" <<'PY'

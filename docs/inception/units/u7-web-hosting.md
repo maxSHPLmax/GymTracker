@@ -1,6 +1,6 @@
 # Unit U7: Web hosting on the Pi
 
-**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U7", the open questions are answered and this line is changed.**
+**Status: approved for build (owner: "please implement U7", 3 Dec 2026). Built 3 Dec 2026 on `unit/u7-web-hosting` (D33).**
 
 Decisions: D1 (Android app plus a web version), D12 (Pi over Tailscale, no public URL), D13 (Python server), D20 (tailnet port 8447), D30 (web hosting is a separate unit). No new screens; the web app is the same app. Depends on U5.
 
@@ -40,3 +40,10 @@ Build record: D33. Answers to the open questions: D34. Next free after this: D35
 1. Source of the web build on the Pi: proposed as written (CI publishes `gymtracker-web.zip`, `update-web.sh` downloads it). Alternative: the owner copies the build from the PC by hand each time. **Answered: as proposed (owner's "please implement U7", 3 Dec 2026, D34).**
 2. Should the web version be reachable from outside the tailnet (public Funnel)? Proposed: no (D12). **Answered: as proposed (owner's "please implement U7", 3 Dec 2026, D34).**
 3. Web token in browser storage (an attacker with access to the browser profile could use it). Proposed: accepted for a personal tailnet-only app; sign-in expires after the server's session days. **Answered: as proposed (owner's "please implement U7", 3 Dec 2026, D34).**
+
+## Builder notes (3 Dec 2026)
+- Server: `server/gymtracker/web.py` resolves a path (strict URL decoding, NUL, backslash, `..`, `.` and dot-file parts refused, the resolved path must stay inside the directory) and gives the headers; `server.py` serves non-API `GET` and `HEAD` from it before the API dispatch. A web 404 is plain text; the API answers are unchanged. Hashed files (`/_expo/static/...` or a 16+ hex hash in the name) get `max-age=31536000, immutable`; everything else, `index.html` included, gets `no-cache`.
+- The swap in `update-web.sh` is two renames (`web` to `web.old`, `web.new` to `web`), not one atomic step: for a moment there is no `web` directory and a request gets a 404. Acceptable for one user; reload the page.
+- The web zip is built in `android.yml` (same run as the APK) and holds `build.txt` (run number, branch, commit, time), which `check.sh` shows.
+- CI runs `update-web.sh` for real with synthetic zips: install twice, a zip with `../evil.txt` refused, rollback, dry run.
+- Checked locally: the exported web build served by the server on 127.0.0.1 with the real headers; the browser database works (data and sign-in survive a reload, a deep link such as `/account` opens), the Account screen fills in the page's address, sign-in and sync with a synthetic account. Not checked: the Pi itself, `tailscale serve` with the web build, phone and web syncing with each other (acceptance 1, 2 and 5 are the owner's check after the update).

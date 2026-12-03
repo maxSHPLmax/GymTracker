@@ -83,11 +83,26 @@ say "Settings $ETC/gymtracker.env"
 run install -d -m 0750 -o root -g gymtracker "$ETC"
 if [ -f "$ETC/gymtracker.env" ]; then
   echo "    keeping the existing file"
+  if ! grep -q '^GT_WEB_DIR=' "$ETC/gymtracker.env"; then
+    echo "    adding GT_WEB_DIR=$DATA/web (U7 web version)"
+    if [ "$DRY" = 1 ]; then
+      echo "    would append: GT_WEB_DIR=$DATA/web"
+    else
+      {
+        echo
+        echo "# U7: the web build served at the same address (deploy/update-web.sh fills it). Empty: no web."
+        echo "GT_WEB_DIR=$DATA/web"
+      } >> "$ETC/gymtracker.env"
+    fi
+  fi
 else
   run install -m 0640 -o root -g gymtracker "$HERE/gymtracker.env.example" "$ETC/gymtracker.env"
   run sed -i "s/^GT_PORT=.*/GT_PORT=$PORT/" "$ETC/gymtracker.env"
   [ -n "$BACKUP_DIR" ] && run sed -i "s|^GT_BACKUP_DIR=.*|GT_BACKUP_DIR=$BACKUP_DIR|" "$ETC/gymtracker.env"
 fi
+
+say "Web directory $DATA/web (U7; deploy/update-web.sh puts the web build here)"
+run install -d -m 0755 -o gymtracker -g gymtracker "$DATA/web"
 
 say "Database migrations"
 run sudo -u gymtracker env PYTHONPATH="$APP/server" GT_DATA_DIR="$DATA" python3 -m gymtracker migrate
@@ -138,8 +153,10 @@ Next (first install):
      Daily backup (needs --backup-dir):  sudo systemctl enable --now gymtracker-backup.timer
   3. Publish on your tailnet only, for example:  sudo tailscale serve --bg --https=<free https port> $EFFPORT
      (check first with: tailscale serve status, so another app's address is not replaced)
-  4. Check:  sudo bash $HERE/check.sh
+  4. Web version:  sudo bash $HERE/update-web.sh
+  5. Check:  sudo bash $HERE/check.sh
 MSG
 else
+  echo "Web version (new or newer build):  sudo bash $HERE/update-web.sh"
   echo "Check:  sudo bash $HERE/check.sh"
 fi

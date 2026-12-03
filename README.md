@@ -2,7 +2,7 @@
 
 Track gym visits and exercises with workout and rest timers. Android app plus web version.
 
-**Status:** U0 Foundation, U1 Workout, U6 Week plan, U2 Rest timer, U3 Library, U4 History and progress and U5 Sync are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise (sound, vibration and an Android notification), finish, repeat last, see the week and recent visits on Home, manage the exercise library (own exercises, hide built-in ones, reps-only and timed exercises such as plank, pick several exercises at once), look back in History (month calendar, visit details, repeat any visit) and follow each exercise in Progress (best set, estimated 1RM, chart). Data stays on the device until you sign in (gear on Home); then it syncs with your own server on the Pi. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
+**Status:** U0 Foundation, U1 Workout, U6 Week plan, U2 Rest timer, U3 Library, U4 History and progress, U5 Sync and U7 Web hosting are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise (sound, vibration and an Android notification), finish, repeat last, see the week and recent visits on Home, manage the exercise library (own exercises, hide built-in ones, reps-only and timed exercises such as plank, pick several exercises at once), look back in History (month calendar, visit details, repeat any visit) and follow each exercise in Progress (best set, estimated 1RM, chart). Data stays on the device until you sign in (gear on Home); then it syncs with your own server on the Pi, which also serves the web version on your tailnet. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
 
 | Path | Content |
 |---|---|
@@ -64,7 +64,9 @@ API (the sync and sign-out calls need `Authorization: Bearer <token>`; a wrong o
 | `POST /api/sync/push` | `{changes: [{table, row}]}`, at most 200 | `{"accepted": n, "rejected": [{table, id, reason}]}` |
 | `POST /api/sync/pull` | `{cursor, limit}`, cursor 0 at first | `{"changes": [{table, row}], "cursor": n, "more": bool}` |
 
-For the web build on the PC to reach a server, start the server with `GT_ALLOWED_ORIGINS=http://localhost:8081` (the dev server's address). Serving the web build from the Pi is U7.
+For the web build on the PC to reach a server, start the server with `GT_ALLOWED_ORIGINS=http://localhost:8081` (the dev server's address).
+
+Web version (U7): with `GT_WEB_DIR` set, every `GET` that is not `/api/...` is answered from that directory (an exported web build): no directory listing, nothing outside the directory, app routes such as `/history` fall back to `index.html`, a missing file with an extension gives 404. Every web answer carries the two headers above plus `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; hashed files are cached for a year, `index.html` is `no-cache`. Empty `GT_WEB_DIR` means no web, and the API is the same either way. On the web, the Account screen fills in the page's own address as the server.
 
 ## Sync rules (U5)
 
@@ -87,5 +89,15 @@ sudo bash deploy/check.sh
 ```
 
 Update after a new version (for example U5, which adds the sync table): `git pull`, then `sudo bash deploy/install.sh` without `--port` (the port is already in `/etc/gymtracker/gymtracker.env`, and `--port` refuses a port that is in use; it copies the code, migrates the database and restarts the service), then `sudo bash deploy/check.sh` (it shows the schema version and the number of synced rows).
+
+Web version on the Pi (U7): `install.sh` sets `GT_WEB_DIR=/var/lib/gymtracker/web` (it adds the line to an existing settings file). Then:
+
+```bash
+sudo bash deploy/update-web.sh            # newest gymtracker-web.zip from the fixed release "android"
+sudo bash deploy/update-web.sh --rollback # back to the previous build (kept as web.old)
+sudo bash deploy/check.sh                 # "Web (U7)": build, page status, headers ok
+```
+
+Open `https://<your Pi>.<tailnet>.ts.net:8447/` in a browser on the tailnet and sign in with the same account. Every push to `main` that touches `app/` publishes a new web zip next to the APK; run `update-web.sh` again to take it. It checks the zip before unpacking (no `../` or absolute names, `index.html` present), never touches the database or sign-ins, and needs no restart. `update-web.sh --file <zip>` installs a zip copied by hand.
 
 The service listens on `127.0.0.1` only. Publish it on the tailnet with `tailscale serve` (no public URL, D12). Backups are SQLite online copies to the external drive, daily at 03:30. Restore: `sudo bash deploy/restore.sh <backup file>` (on a fresh Pi run `install.sh --port <port> --no-start` first).

@@ -4,7 +4,7 @@
  * banner, Try again). An expired session asks for the password again; nothing is deleted.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChevronLeftIcon } from '@/components/icons';
@@ -12,6 +12,7 @@ import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { useStore } from '@/store/context';
 
 import { refreshStatus, signIn, signOut, syncNow, useSyncStatus } from './service';
+import { serverFromPage } from './http';
 
 const WARN = '#F2B35A';
 
@@ -37,7 +38,7 @@ export function AccountView({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     void refreshStatus(store).then((s) => {
-      setServer((v) => v || s.server || '');
+      setServer((v) => v || s.server || (Platform.OS === 'web' ? serverFromPage(globalThis.location?.origin) : ''));
       setUsername((v) => v || s.username || '');
     });
   }, [store]);
@@ -132,7 +133,7 @@ export function AccountView({ onBack }: { onBack: () => void }) {
               <TextInput
                 value={server}
                 onChangeText={setServer}
-                placeholder="https://your-pi.your-tailnet.ts.net:8446"
+                placeholder="https://your-pi.your-tailnet.ts.net:8447"
                 placeholderTextColor={Colors.textFaint}
                 autoCapitalize="none"
                 autoCorrect={false}

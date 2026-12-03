@@ -10,6 +10,14 @@ export function normalizeServer(address: string): string {
   return a;
 }
 
+/**
+ * U7: the web app is served by the sync server itself, so on web the address the page came from
+ * is the server. Only http(s) pages count; elsewhere (Android) there is no default.
+ */
+export function serverFromPage(origin: string | null | undefined): string {
+  return origin && /^https?:\/\/[^/]+$/i.test(origin) ? origin : '';
+}
+
 /** Thrown for a wrong user name or password; the message never says which. */
 export class SignInError extends Error {
   constructor() {

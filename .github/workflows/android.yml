@@ -3,6 +3,8 @@
 # keystore every time, so each build installs over the previous one. No secrets, no Play Store.
 # Newest APK, fixed address for the phone:
 # https://github.com/maxSHPLmax/GymTracker/releases/download/android/gymtracker.apk
+# U7: the same run publishes the web build as gymtracker-web.zip next to it; deploy/update-web.sh
+# on the Pi downloads it from the fixed release.
 name: Android app
 
 on:
@@ -45,6 +47,14 @@ jobs:
       - name: Install
         working-directory: app
         run: npm ci
+      - name: Web build (U7) as gymtracker-web.zip, with build.txt naming the run and commit
+        working-directory: app
+        run: |
+          npx expo export --platform web --output-dir dist-web
+          echo "GymTracker web ${GITHUB_RUN_NUMBER} from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}, built $(date -u +%Y-%m-%dT%H:%MZ)" > dist-web/build.txt
+          test -f dist-web/index.html
+          (cd dist-web && zip -qr "$GITHUB_WORKSPACE/gymtracker-web.zip" .)
+          rm -rf dist-web
       - name: Generate the native project (android/ is not committed)
         working-directory: app
         env:
@@ -63,7 +73,9 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: gymtracker-apk
-          path: gymtracker.apk
+          path: |
+            gymtracker.apk
+            gymtracker-web.zip
           retention-days: 14
 
   publish:
@@ -77,20 +89,20 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: gymtracker-apk
-      - name: Release apk-<run> and the fixed release "android"
+      - name: Release apk-<run> and the fixed release "android" (APK and web zip)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          gh release create "apk-${GITHUB_RUN_NUMBER}" gymtracker.apk \
+          gh release create "apk-${GITHUB_RUN_NUMBER}" gymtracker.apk gymtracker-web.zip \
             --target "$GITHUB_SHA" --latest=false \
             --title "GymTracker ${GITHUB_RUN_NUMBER} (${BRANCH})" \
             --notes "Debug build from ${BRANCH} at ${GITHUB_SHA::7}. Installs over the previous build (same key)."
           if ! gh release view android >/dev/null 2>&1; then
             gh release create android --target "$GITHUB_SHA" --latest=false \
-              --title "GymTracker – newest build" --notes "Always the newest Android build."
+              --title "GymTracker – newest build" --notes "Always the newest Android and web build."
           fi
-          gh release upload android gymtracker.apk --clobber
+          gh release upload android gymtracker.apk gymtracker-web.zip --clobber
           gh release edit android --latest=false \
             --notes "Newest build: ${GITHUB_RUN_NUMBER} from ${BRANCH} at ${GITHUB_SHA::7}."
