@@ -7,11 +7,14 @@ Gym tracker: an Android app plus a web version to track gym visits and exercises
 2. Show every screen as a mock (a small self-contained HTML artifact, synthetic data) first. Approved mocks are copied to `docs/inception/mocks/` and listed in its README with their decision ID.
 3. Build only after the owner says "please implement". A mock approval ("Looks good") is not that.
 4. Build in small units. Each unit has a brief in `docs/inception/units/<unit>.md`. Each unit ends with tests, updated docs and a short report.
-5. The builder commits on its own `unit/<name>` branch when a unit is finished and its tests pass, and never merges to `main` or pushes `main`. The owner reviews and merges.
+5. **Delegation (D18, owner, 3 Dec 2026).** The owner's part is to align with Claude on the inception: design, mocks, decisions and unit briefs. Claude does every other action:
+   - After the owner's "Looks good" on a mock, Claude commits the mock to `docs/inception/mocks/` and lists it in the README. It may commit and push inception documents (decision log, briefs, handovers) as they are written.
+   - After the owner's "please implement <unit>", Claude sets the brief to `Status: approved for build`, builds the unit on `unit/<name>`, runs the tests, merges to `main` and pushes. It reports what changed, what was tested and what was not verified.
+   - Still the owner's: deploy to the Pi, anything outside GitHub and this project, deleting data, spending money, and any change to the hard rules.
 
 ## Two roles
 - **Design session** (Claude, see `docs/inception/design-session.md`): discusses, proposes, draws mocks, records decisions, writes unit briefs. Writes only under `docs/inception/` and `docs/handover/`. Reserves decision IDs. Does not edit code.
-- **Builder** (Claude on `unit/<name>`): builds an approved unit from its brief. Owns code, tests and `README.md`; adds the build record row (reserved ID) to the decision log and makes no other edit to `lifecycle.md`.
+- **Builder** (the same Claude on `unit/<name>`): builds an approved unit from its brief. Owns code, tests and `README.md`; adds the build record row (reserved ID) to the decision log and makes no other edit to `lifecycle.md`.
 - A brief says **Status: approved for build** with the owner's "please implement" and its date before anything is built. It lists: decision IDs, mock files, rules as decided, acceptance criteria, files it may touch (docs and tests included), what is left out, reserved IDs, and an "Open questions" section. When a brief has a gap, the builder stops, writes the question under "Open questions" and does not decide it.
 
 ## Hard rules

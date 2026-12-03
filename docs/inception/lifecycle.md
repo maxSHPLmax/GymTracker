@@ -72,8 +72,9 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D15 | **The five draft mocks (D9) fit the owner's idea (owner: "your mocks fit my idea", 2 Dec 2026).** Approved as the direction for V1 screens, as a mock approval only: no build starts, and screen details can still change in unit briefs. Mocks: Home, Active workout with rest timer, Add exercise, History, Exercise progress. |
 | D16 | **Builds run on GitHub (owner: "build using github", 2 Dec 2026).** The repo stays on GitHub (D8) and GitHub Actions builds and tests the Android app and the web version. GitLab is not used. Release signing is not needed (owner, 2 Dec 2026): the APK is for the owner's own phone, so a debug-signed APK is enough and there is no Play Store release for now. How the APK is built in Actions (EAS or local Gradle) is **[TBD]**, see the U0 brief. |
 | D17 | **One repository for app and server (owner: "as you propose", 3 Dec 2026):** `GymTracker` holds `app/` (Expo) and `server/` (Python) side by side. The mocks need no changes for now (owner, 3 Dec 2026). |
+| D18 | **Delegation (owner, 3 Dec 2026):** the owner only aligns on the inception (design, mocks, unit briefs). After "Looks good" Claude commits the mock; after "please implement" Claude does the rest: approves the brief, builds, tests, merges to `main` and pushes. Deploy to the Pi, anything outside GitHub, deleting data, spending money and changes to the hard rules stay with the owner. `CLAUDE.md` step 5 and `design-session.md` updated; replaces the "owner merges" rule. |
 
-Next free ID: D18.
+Next free ID: D19.
 
 ## 7. Open questions
 

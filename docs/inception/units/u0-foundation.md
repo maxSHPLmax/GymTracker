@@ -32,7 +32,7 @@ A runnable empty product: an Expo app (Android and web) with navigation, theme a
 Any workout, exercise or timer screen; real sync logic (U5); export and import; Google login; notifications.
 
 ## Reserved IDs
-Build record: D18. Next free after this: D19.
+Build record: D19. Next free after this: D20.
 
 ## Open questions
 1. Builds run on GitHub Actions (D16); signing is not needed (owner, 2 Dec 2026). Reference: the owner's `Electricity_Consumption_App` workflows (`android.yml`, `ci.yml`). Its pattern is reused: a debug build with a fixed key (so each build installs over the previous one), published as a release `apk-<run>` plus a fixed release `android` that always holds the newest APK (a stable download address for the phone), a build-only check on pull requests, `contents: write` only for the release step, no secrets, and a separate `ci.yml` that runs the tests (Python 3.13 on the Pi). Difference for U0: the app is Expo, so the workflow first runs `expo prebuild` (or the builder commits no `android/` folder, per `.gitignore`) and then `gradle assembleDebug`. The builder records the exact steps and the fixed-key setup here. Testing in Expo Go and a development build is allowed meanwhile.
