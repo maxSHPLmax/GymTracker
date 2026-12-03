@@ -1,5 +1,5 @@
 # Builds the Android app on every push and, from main only, publishes the APK as a GitHub release "apk-<run>" (D16, pattern of the
-# owner's Electricity_Consumption_App). Debug build: Expo's prebuild template brings the same debug
+# owner's Electricity_Consumption_App). Release-type build (a debug-type APK expects a Metro dev server and shows "Unable to load script"), signed with the debug
 # keystore every time, so each build installs over the previous one. No secrets, no Play Store.
 # Newest APK, fixed address for the phone:
 # https://github.com/maxSHPLmax/GymTracker/releases/download/android/gymtracker.apk
@@ -51,15 +51,15 @@ jobs:
           CI: "1"
           EXPO_NO_GIT_STATUS: "1"
         run: npx expo prebuild --platform android --no-install
-      - name: Build (debug)
+      - name: Build (release type, signed with the template's fixed debug key, JS bundled in)
         working-directory: app/android
         run: |
           set -o pipefail
-          ./gradlew --no-daemon assembleDebug 2>&1 | tee build.log || {
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a 2>&1 | tee build.log || {
             grep -E '^e: |What went wrong' -A1 build.log | head -40 | sed 's/^/::error::/'
             exit 1
           }
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/gymtracker.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/gymtracker.apk"
       - uses: actions/upload-artifact@v5
         with:
           name: gymtracker-apk
