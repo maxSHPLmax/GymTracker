@@ -80,6 +80,20 @@ function kgReps(next: NextSet): string {
   return next.reps === null ? kg : `${kg} × ${next.reps}`;
 }
 
+/**
+ * Without the exact alarm permission Android delivers the end alert late, often only after the
+ * screen is turned on. USE_EXACT_ALARM grants it on Android 13 and newer; on Android 12 the user
+ * allows it once in the system settings screen this opens. A refusal keeps the in-app countdown.
+ */
+async function ensureExactAlarms(): Promise<void> {
+  try {
+    const exact = await Notifications.getExactAlarmPermissionsAsync();
+    if (!exact.granted && exact.canAskAgain) await Notifications.requestExactAlarmPermissionsAsync();
+  } catch (e) {
+    console.warn('Exact alarm permission check failed', e);
+  }
+}
+
 async function clear(): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(END_ID).catch(() => {});
   await Notifications.dismissNotificationAsync(RESTING_ID).catch(() => {});
@@ -91,6 +105,7 @@ export const platformNotifier: RestNotifier = {
     await setUpOnce();
     let perm = await Notifications.getPermissionsAsync();
     if (!perm.granted && perm.canAskAgain) perm = await Notifications.requestPermissionsAsync();
+    if (perm.granted) await ensureExactAlarms();
     return perm.granted;
   },
 
@@ -119,7 +134,14 @@ export const platformNotifier: RestNotifier = {
         priority: 'max',
         data,
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(state.endAt), channelId: endChannel(switches) },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(state.endAt),
+        channelId: endChannel(switches),
+        // setAlarmClock(): delivered on time with the screen off; battery saving does not defer it
+        // (a plain exact alarm can be deferred by minutes on some phones).
+        delivery: 'alarmClock',
+      },
     });
   },
 
