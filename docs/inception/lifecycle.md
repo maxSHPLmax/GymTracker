@@ -46,7 +46,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U1 Workout | Start, log exercises and sets, finish (mock 1, 2; brief: `units/u1-workout.md`, proposed) | U0 |
 | U2 Rest timer | Rest timer with sound, vibration, notification (mock `mocks/v2/RestTimer.html`; brief: `units/u2-rest-timer.md`, built, D25) | U1 |
 | U3 Library | Exercise library and own exercises (mock 3) | U0 |
-| U4 History and progress | History list, visit details, progress per exercise (mock 4, 5) | U1 |
+| U4 History and progress | History list, visit details, progress per exercise (mock 4, 5; brief: `units/u4-history-progress.md`, proposed) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue | U0, U1 |
 
@@ -83,7 +83,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D25 | **Build record U2 Rest timer (owner: "please implement U2", 3 Dec 2026; built 3 Dec 2026 on `unit/u2-rest-timer`).** Ticking a set starts the exercise's rest (own time per exercise, default 1:30, warm-up 0:45); rest bar with −15, +15 and Skip; green "rest over" bar naming the next set with Dismiss; sound and vibration once at the end; rest time sheet from the chip on the exercise card with the global sound and vibration switches. Android: quiet "Resting" notification with +15 s and Skip and an end notification at the exact time; permission asked at the first rest. Web: countdown and the page title. Store migration 5 (`exercise.rest_s`). Open questions taken as recommended and still **Provisional**: warm-up rest 0:45, bundled synthetic beep. Builder notes in `units/u2-rest-timer.md`. Tests: 66 app tests. Checked in the browser; Android by the CI APK build only (notifications not checked on a device). |
 | D26 | **Rest timer (owner, 3 Dec 2026: "PC variant is better. I need to set rest time separately for each exercise").** Mock `mocks/v2/RestTimer.html` approved. Each exercise has its own rest time (default 1:30), set from a chip on the exercise card and used everywhere, the plan included; sound and vibration are global switches on the same sheet; no separate Settings screen. Rest bar, "rest over" state and Android notification as in the mock. Unit U2, brief `units/u2-rest-timer.md`. Build record D25 is reserved there. |
 
-Next free ID: D27.
+Next free ID: D29 (D27 and D28 are reserved for U4).
 
 ## 7. Open questions
 
