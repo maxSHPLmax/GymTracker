@@ -39,8 +39,8 @@ A global Settings screen, interval and circuit timers, a lock-screen live countd
 Build record: D25. Next free after this: D27. Owner's choice of mock and per-exercise rest: D26.
 
 ## Open questions
-1. Warm-up sets: start a rest with a fixed 0:45 (proposed in the mock). The owner did not answer; the builder used 0:45 (constant `WARM_UP_REST_S` in `app/src/rest/rest.ts`). **Provisional, owner to confirm.**
-2. Sound: a short built-in beep bundled with the app, no third-party audio. The builder generated a synthetic two-tone beep (`app/assets/sounds/rest_end.wav`). **Provisional, owner to confirm.**
+1. Warm-up sets: start a rest with a fixed 0:45 (proposed in the mock). The owner did not answer; the builder used 0:45 (constant `WARM_UP_REST_S` in `app/src/rest/rest.ts`). **Confirmed (owner, 3 Dec 2026, D31).**
+2. Sound: a short built-in beep bundled with the app, no third-party audio. The builder generated a synthetic two-tone beep (`app/assets/sounds/rest_end.wav`). **Confirmed (owner, 3 Dec 2026, D31).**
 
 ## Builder notes
 - Code: `app/src/rest/` (`rest.ts` timer logic and store access, `service.ts` actions, `notifier.native.ts` Android notifications, `notifier.ts` no-op on web, `alert.ts` sound and vibration, `rest-bar.tsx`, `rest-sheet.tsx`). Migration 5 adds `exercise.rest_s` (15 to 300 s, null = 90 s).
