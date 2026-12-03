@@ -1,4 +1,7 @@
-/** Minimal Add exercise (U1): search the store, or create a new exercise by name. The library is U3. */
+/**
+ * Minimal Add exercise (U1): search the store, or create a new exercise by name. The library is U3.
+ * Used for a workout and for a day of the plan (U6); the caller decides where the pick goes.
+ */
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,16 +9,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
-import { addExercise, createExercise, searchExercises } from './workouts';
+import { createExercise, searchExercises } from './workouts';
 
-export function AddExerciseView({ workoutId, onClose }: { workoutId: string; onClose: () => void }) {
+export interface AddExerciseViewProps {
+  /** Adds the picked exercise where it belongs (workout or plan day). */
+  onPick: (exerciseId: string) => Promise<unknown>;
+  onClose: () => void;
+}
+
+export function AddExerciseView({ onPick, onClose }: AddExerciseViewProps) {
   const store = useStore();
   const [text, setText] = useState('');
   const results = useStoreQuery((s) => searchExercises(s, text), text) ?? [];
   const exact = results.some((e) => e.name.toLowerCase() === text.trim().toLowerCase());
 
   const pick = async (exerciseId: string) => {
-    await addExercise(store, workoutId, exerciseId);
+    await onPick(exerciseId);
     notifyChange();
     onClose();
   };

@@ -1,4 +1,4 @@
-/** Home tab (mock Main.dc.html), reduced to what U1 supplies. */
+/** Home tab (mock Main.dc.html), reduced to what U1 supplies, with today's plan (U6, mock v2/Plan.html screen C). */
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { confirm } from '@/components/confirm';
 import { ChevronRightIcon, PlayIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
+import { openTodaysWorkout, planDoneToday, weekPlan } from '@/plan/plan';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
 import { formatClock, formatDay, formatDuration, formatShortDate, formatVolume } from './format';
@@ -42,11 +43,19 @@ export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string)
     last: await lastFinishedWorkout(s),
     week: await weekSummary(s),
     recent: await recentVisits(s, 5),
+    plan: await weekPlan(s),
+    planDone: await planDoneToday(s),
   }));
   const now = useNow();
 
   const start = async () => {
     const w = await startWorkout(store);
+    notifyChange();
+    onOpenWorkout(w.id);
+  };
+  const openPlanned = async () => {
+    const w = await openTodaysWorkout(store);
+    if (!w) return;
     notifyChange();
     onOpenWorkout(w.id);
   };
@@ -63,6 +72,9 @@ export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string)
   };
 
   const active = data?.active;
+  // Once today's plan is done, Home goes back to Start workout and Repeat last.
+  const todayPlan = (!data?.planDone && data?.plan.find((d) => d.today && d.planned)) || null;
+  const plannedDays = new Set(data?.plan.filter((d) => d.planned).map((d) => d.weekday - 1) ?? []);
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -76,10 +88,34 @@ export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string)
         {active ? (
           <Pressable style={styles.primary} onPress={() => onOpenWorkout(active.id)} accessibilityRole="button">
             <PlayIcon color={Colors.onAccent} />
-            <Text style={styles.primaryText}>
-              Resume {active.name || DEFAULT_WORKOUT_NAME} · {formatClock(now - Date.parse(active.started_at))}
+            <Text style={styles.primaryText} numberOfLines={1}>
+              {active.status === 'ready'
+                ? `Open ${active.name || DEFAULT_WORKOUT_NAME} · not started`
+                : `Resume ${active.name || DEFAULT_WORKOUT_NAME} · ${formatClock(now - Date.parse(active.started_at))}`}
             </Text>
           </Pressable>
+        ) : todayPlan ? (
+          <>
+            <View style={styles.planCard}>
+              <Text style={Type.caption}>Today&apos;s plan</Text>
+              <Text style={styles.planName}>{todayPlan.name}</Text>
+              <Text style={styles.planExercises} numberOfLines={2}>
+                {todayPlan.exerciseNames.join(', ')}
+              </Text>
+              <Text style={styles.planMeta}>
+                {todayPlan.exerciseNames.length} {todayPlan.exerciseNames.length === 1 ? 'exercise' : 'exercises'} · {todayPlan.sets}{' '}
+                {todayPlan.sets === 1 ? 'set' : 'sets'}
+              </Text>
+            </View>
+            <Pressable style={styles.primary} onPress={openPlanned} accessibilityRole="button">
+              <PlayIcon color={Colors.onAccent} />
+              <Text style={styles.primaryText}>Open today&apos;s workout</Text>
+            </Pressable>
+            <Pressable style={styles.secondary} onPress={start} accessibilityRole="button">
+              <Text style={styles.secondaryText}>Start an empty workout</Text>
+              <ChevronRightIcon color={Colors.text} />
+            </Pressable>
+          </>
         ) : (
           <Pressable style={styles.primary} onPress={start} accessibilityRole="button">
             <PlayIcon color={Colors.onAccent} />
@@ -87,7 +123,7 @@ export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string)
           </Pressable>
         )}
 
-        {!active && data?.last ? (
+        {!active && !todayPlan && data?.last ? (
           <Pressable style={styles.secondary} onPress={repeat} accessibilityRole="button">
             <Text style={styles.secondaryText} numberOfLines={1}>
               Repeat last: {data.last.name || DEFAULT_WORKOUT_NAME} · {formatShortDate(data.last.started_at)}
@@ -108,7 +144,12 @@ export function HomeView({ onOpenWorkout }: { onOpenWorkout: (workoutId: string)
               {data.week.days.map((d, i) => (
                 <View key={i} style={styles.day}>
                   <Text style={styles.dayLabel}>{d.label}</Text>
-                  <View style={[styles.dot, d.visited ? styles.dotOn : d.today ? styles.dotToday : styles.dotOff]} />
+                  <View
+                    style={[
+                      styles.dot,
+                      d.visited ? styles.dotOn : d.today ? styles.dotToday : plannedDays.has(i) ? styles.dotPlanned : styles.dotOff,
+                    ]}
+                  />
                 </View>
               ))}
             </View>
@@ -204,6 +245,18 @@ const styles = StyleSheet.create({
   dotOn: { backgroundColor: Colors.accent },
   dotOff: { backgroundColor: '#2A2F37' },
   dotToday: { borderWidth: 2, borderColor: Colors.accent },
+  dotPlanned: { borderWidth: 2, borderColor: Colors.textFaint },
+  planCard: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    borderRadius: Radius.md,
+    padding: 14,
+    gap: 6,
+  },
+  planName: { color: Colors.text, fontSize: 18, fontWeight: '700', fontFamily: Fonts.text },
+  planExercises: { color: Colors.textSoft, fontSize: 13, fontFamily: Fonts.text },
+  planMeta: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
   empty: { ...Type.body, color: Colors.textMuted },
   visit: {
     backgroundColor: Colors.surface,

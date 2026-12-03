@@ -5,6 +5,7 @@ import { Colors, Fonts } from '@/constants/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName }[] = [
   { name: 'index', title: 'Home', icon: 'home' },
+  { name: 'plan', title: 'Plan', icon: 'plan' },
   { name: 'history', title: 'History', icon: 'history' },
   { name: 'exercises', title: 'Exercises', icon: 'exercises' },
   { name: 'progress', title: 'Progress', icon: 'progress' },

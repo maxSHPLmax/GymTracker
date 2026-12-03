@@ -1,6 +1,6 @@
 # Unit U6: Week plan
 
-**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U6" and this line is changed.**
+**Status: approved for build (owner: "please implement U6", 3 Dec 2026).** The open questions were not answered separately; the builder took the recommended answers (see Open questions) and told the owner before building.
 
 Decisions: D22 (weights: empty is body weight, negative allowed), D23 (week plan). Mock: `mocks/v2/Plan.html` (screens A to D; the rules at its top are part of this brief). Depends on U1. U2 (rest timer) may be built first or after; they do not touch the same files except the workout screen.
 
@@ -36,6 +36,18 @@ Named reusable templates (D7), a separate plan per calendar week, notifications 
 Build record: D24. Next free after this: D25.
 
 ## Open questions
-1. One repeating week (provisional in D23) or a plan per calendar week. Confirm before "please implement U6". **[TBD, owner]**
-2. Time estimate on the "Today's plan" card ("about 55 min" in the mock): recommended to leave it out of U6, because there is no rule for it yet; later it could use the duration of the last visit from the same weekday. **[TBD, owner]**
-3. Order: recommended to build U6 before U2 (rest timer), because it is what the owner needs at the gym now. **[TBD, owner]**
+1. One repeating week (provisional in D23) or a plan per calendar week. **Built as one repeating week** (the recommendation; the owner said "please implement U6" without answering, 3 Dec 2026). Still open for the owner to confirm.
+2. Time estimate on the "Today's plan" card ("about 55 min" in the mock): recommended to leave it out of U6, because there is no rule for it yet; later it could use the duration of the last visit from the same weekday. **Built without the estimate** (recommendation).
+3. Order: recommended to build U6 before U2 (rest timer), because it is what the owner needs at the gym now. **Answered by "please implement U6"** (3 Dec 2026).
+
+## Builder notes (3 Dec 2026)
+Choices made where the brief left room; each is easy to change in a later brief.
+- **Storage:** migration 4 adds `plan_day`, `plan_exercise`, `plan_set` and two workout columns: `status` ('ready' or 'started', default 'started') and `plan_day_id`. A ready workout keeps a placeholder `started_at` (when it was opened); Start overwrites it with the start time. Old workouts are 'started', so nothing changes for them.
+- **A weekday with no row is a rest day.** Switching a day to Workout creates its row; switching to Rest keeps its exercises, so switching back restores them.
+- **Adding an exercise to the plan** copies the sets of the last finished visit with that exercise (types, kg, reps) as targets; a new exercise gets one empty set. "+ Add set" copies the kg and reps of the exercise's last set.
+- **Reorder** uses up and down arrows on each exercise instead of dragging (the mock's ⋮⋮), because they work the same on Android and web. "⋯" removes an exercise; "×" removes a set; tapping the set number switches warm-up.
+- **Finish of a workout from the plan** removes every set that is not done, because its values are targets, not logged values. Discard on a ready workout soft-deletes it; the plan stays as it is.
+- **Home after today's plan is done:** once a workout from today's plan is finished today, Home goes back to "Start workout" and "Repeat last" instead of offering the plan again.
+- **Home with a ready workout** shows "Open <name> · not started" instead of the Resume button with the clock.
+- **"Save changes to <weekday>'s plan"** is shown only before Start and asks first; it replaces that weekday's exercises and sets with today's (types, kg, reps, name).
+- **Add exercise** is one screen for both a workout and a plan day (`/add-exercise?workoutId=` or `?weekday=`).

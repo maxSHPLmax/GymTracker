@@ -7,6 +7,8 @@
 import type { Store, SyncedRow } from '@/store/store';
 
 export type SetType = 'normal' | 'warm_up';
+/** U6: a workout copied from the plan is 'ready' until Start; every other workout is 'started'. */
+export type WorkoutStatus = 'ready' | 'started';
 
 export interface Workout extends SyncedRow {
   name: string | null;
@@ -14,6 +16,8 @@ export interface Workout extends SyncedRow {
   ended_at: string | null;
   notes: string | null;
   source_workout_id: string | null;
+  status: WorkoutStatus;
+  plan_day_id: string | null;
 }
 
 export interface Exercise extends SyncedRow {
@@ -99,14 +103,14 @@ export function lastFinishedWorkout(store: Store): Promise<Workout | null> {
   );
 }
 
-function liveSets(store: Store, workoutExerciseId: string): Promise<WorkoutSet[]> {
+export function liveSets(store: Store, workoutExerciseId: string): Promise<WorkoutSet[]> {
   return store.select<WorkoutSet>(
     `SELECT * FROM "set" WHERE workout_exercise_id = ? AND ${LIVE} ORDER BY position, created_at`,
     [workoutExerciseId],
   );
 }
 
-function liveItems(store: Store, workoutId: string): Promise<WorkoutExercise[]> {
+export function liveItems(store: Store, workoutId: string): Promise<WorkoutExercise[]> {
   return store.select<WorkoutExercise>(
     `SELECT * FROM workout_exercise WHERE workout_id = ? AND ${LIVE} ORDER BY position, created_at`,
     [workoutId],
@@ -252,22 +256,34 @@ export async function deleteWorkout(store: Store, workoutId: string): Promise<vo
   });
 }
 
-/** True when nothing was logged: no set has a value or a done mark. */
+/**
+ * True when nothing was logged. In a workout from the plan the values are targets, so only a done
+ * mark counts; otherwise a value or a done mark does.
+ */
 export function isEmptyWorkout(tree: WorkoutTree): boolean {
-  return tree.exercises.every((b) => b.sets.every((s) => !s.done && !hasValues(s)));
+  const fromPlan = !!tree.workout.plan_day_id;
+  return tree.exercises.every((b) => b.sets.every((s) => !s.done && (fromPlan || !hasValues(s))));
+}
+
+/** U6: starts a ready workout; its time counts from now. */
+export async function startReadyWorkout(store: Store, workoutId: string): Promise<void> {
+  await store.update('workout', workoutId, { status: 'started', started_at: store.now().toISOString() });
 }
 
 /**
  * Ends the visit. Sets that are not done and have no values are removed, and so are exercises
- * left without sets.
+ * left without sets. In a workout from the plan (U6) the values are targets, so every set that is
+ * not done is removed.
  */
 export async function finishWorkout(store: Store, workoutId: string): Promise<void> {
+  const workout = await store.get<Workout>('workout', workoutId);
+  const fromPlan = !!workout?.plan_day_id;
   await store.transaction(async () => {
     for (const item of await liveItems(store, workoutId)) {
       const sets = await liveSets(store, item.id);
       let kept = 0;
       for (const s of sets) {
-        if (!s.done && !hasValues(s)) await store.softDelete('set', s.id);
+        if (!s.done && (fromPlan || !hasValues(s))) await store.softDelete('set', s.id);
         else kept++;
       }
       if (!kept) await store.softDelete('workout_exercise', item.id);

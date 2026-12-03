@@ -114,6 +114,39 @@ FROM (VALUES
 ) AS v;
 `,
   },
+  {
+    // U6 (D23): one plan per weekday (a workout or a rest day) with target sets. A workout copied
+    // from a plan waits in status 'ready' until Start; plan_day_id says which weekday it came from.
+    version: 4,
+    name: 'week plan',
+    sql: `
+CREATE TABLE plan_day (
+  id TEXT PRIMARY KEY NOT NULL,
+  weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+  name TEXT,
+  is_rest INTEGER NOT NULL DEFAULT 0,${SYNC_COLUMNS}
+);
+CREATE TABLE plan_exercise (
+  id TEXT PRIMARY KEY NOT NULL,
+  plan_day_id TEXT NOT NULL REFERENCES plan_day(id),
+  exercise_id TEXT NOT NULL REFERENCES exercise(id),
+  position INTEGER NOT NULL,${SYNC_COLUMNS}
+);
+CREATE TABLE plan_set (
+  id TEXT PRIMARY KEY NOT NULL,
+  plan_exercise_id TEXT NOT NULL REFERENCES plan_exercise(id),
+  position INTEGER NOT NULL,
+  set_type TEXT NOT NULL DEFAULT 'normal' CHECK (set_type IN ('normal', 'warm_up')),
+  weight_kg REAL,
+  reps INTEGER,${SYNC_COLUMNS}
+);
+CREATE INDEX plan_day_weekday ON plan_day(weekday);
+CREATE INDEX plan_exercise_day ON plan_exercise(plan_day_id);
+CREATE INDEX plan_set_exercise ON plan_set(plan_exercise_id);
+ALTER TABLE workout ADD COLUMN status TEXT NOT NULL DEFAULT 'started' CHECK (status IN ('ready', 'started'));
+ALTER TABLE workout ADD COLUMN plan_day_id TEXT;
+`,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
