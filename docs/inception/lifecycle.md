@@ -92,3 +92,4 @@ Next free ID: D21.
 | O8 | Who uses the app: only you, or others later? | Only you for now; accounts still required for sync, no public sign-up flow in V1. |
 | O9 | **Closed by D12.** Where does the server run? | The Raspberry Pi you already use for DMCockpit, reachable over Tailscale (private, no public URL), as in DMCockpit. Alternative: a small rented VPS if you want access without Tailscale on the phone. |
 | O10 | **Closed by D13.** Server technology. | Node.js with TypeScript and SQLite: same language as the app, one process, simple backup. |
+| D22 | **U1 rules (owner, 3 Dec 2026, "ok" to the proposals).** Seed about 30 common exercises by migration; empty weight means body weight ("BW", counts 0 in volume); negative weight allowed for counterweight machines (counts 0 in volume, least assistance is the best set); weekly goal fixed at 3; warm-up set type via migration 2, excluded from volume. Details in `units/u1-workout.md`. |

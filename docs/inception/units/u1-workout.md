@@ -38,11 +38,11 @@ The core loop works on the device: start a visit, add exercises, log sets, finis
 Rest timer, sound, vibration, notification (U2); the full exercise library and own-exercise management (U3); history calendar, visit details and progress charts (U4); sync (U5); templates (D7); lb setting (D6); body weight; set types beyond normal and warm-up; supersets.
 
 ## Reserved IDs
-Build record: D21. Next free after this: D22.
+Build record: D21. Next free after this: D23. Answers to the open questions: D22.
 
 ## Open questions
-1. Exercise source: because U3 comes later, may U1 seed about 30 common exercises (name, muscle group, `is_custom = 0`)? Proposed: yes, as a migration, so U3 only adds the screen. **[TBD, owner]**
-2. Body-weight exercises (Pull-up shows "BW" in the mock): proposed rule is weight empty means body weight, shown as "BW", and volume counts it as 0. **[TBD, owner]**
-3. Weekly goal "3" on Home: proposed fixed value in U1, a setting in a later unit. **[TBD, owner]**
-4. Warm-up sets (`W` in the mock): the schema has no set type. Proposed: add a `set_type` column ('warm_up' or 'normal') by migration 2; warm-ups are excluded from volume. **[TBD, owner]**
-5. Volume with negative weights (assisted exercises): proposed that they count as 0 in volume and that progress (U4) later uses the least assistance as the best set. **[TBD, owner]**
+1. Exercise source: because U3 comes later, may U1 seed about 30 common exercises (name, muscle group, `is_custom = 0`)? Proposed: yes, as a migration, so U3 only adds the screen. **Answered: as proposed (owner, 3 Dec 2026, D22).**
+2. Body-weight exercises (Pull-up shows "BW" in the mock): proposed rule is weight empty means body weight, shown as "BW", and volume counts it as 0. **Answered: as proposed (owner, 3 Dec 2026, D22).**
+3. Weekly goal "3" on Home: proposed fixed value in U1, a setting in a later unit. **Answered: as proposed (owner, 3 Dec 2026, D22).**
+4. Warm-up sets (`W` in the mock): the schema has no set type. Proposed: add a `set_type` column ('warm_up' or 'normal') by migration 2; warm-ups are excluded from volume. **Answered: as proposed (owner, 3 Dec 2026, D22).**
+5. Volume with negative weights (assisted exercises): proposed that they count as 0 in volume and that progress (U4) later uses the least assistance as the best set. **Answered: as proposed (owner, 3 Dec 2026, D22).**
