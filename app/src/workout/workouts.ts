@@ -26,6 +26,8 @@ export interface Exercise extends SyncedRow {
   equipment: string | null;
   kind: string;
   is_custom: number;
+  /** U2 (D26): rest time in seconds; null means DEFAULT_REST_S. */
+  rest_s: number | null;
 }
 
 export interface WorkoutExercise extends SyncedRow {

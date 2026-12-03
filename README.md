@@ -2,7 +2,7 @@
 
 Track gym visits and exercises with workout and rest timers. Android app plus web version.
 
-**Status:** U0 Foundation, U1 Workout and U6 Week plan are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), finish, repeat last, and see the week and recent visits on Home. Data stays on the device; sync is U5. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
+**Status:** U0 Foundation, U1 Workout, U6 Week plan and U2 Rest timer are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise (sound, vibration and an Android notification), finish, repeat last, and see the week and recent visits on Home. Data stays on the device; sync is U5. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
 
 | Path | Content |
 |---|---|

@@ -12,6 +12,18 @@ import { confirm } from '@/components/confirm';
 import { CheckIcon, ChevronDownIcon, MoreIcon, PlayIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { WEEKDAY_NAMES, saveWorkoutToPlan, workoutPlanWeekday } from '@/plan/plan';
+import { DEFAULT_REST_S, formatRestChip, getRestSwitches, isOver, loadRestState, nextOpenSet } from '@/rest/rest';
+import { RestBar } from '@/rest/rest-bar';
+import { RestSheet } from '@/rest/rest-sheet';
+import {
+  adjustCurrentRest,
+  backgroundAlertsOff,
+  beginRest,
+  clearRest,
+  dismissRest,
+  skipCurrentRest,
+  stopRestForSet,
+} from '@/rest/service';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
 import { formatClock, formatPrevious, formatWeight, parseReps, parseWeight } from './format';
@@ -51,6 +63,8 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
     },
     workoutId,
   );
+  const rest = useStoreQuery((s) => loadRestState(s));
+  const switches = useStoreQuery((s) => getRestSwitches(s));
   const [now, setNow] = useState(() => Date.now());
   const [savedToPlan, setSavedToPlan] = useState(false);
 
@@ -75,6 +89,9 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
   const finished = workout.ended_at !== null;
   const ready = workout.status === 'ready' && !finished;
   const dayName = planWeekday ? WEEKDAY_NAMES[planWeekday - 1] : null;
+  const shownRest = rest && rest.workoutId === workoutId && !rest.dismissed && !finished ? rest : null;
+  const next = shownRest ? nextOpenSet(tree, shownRest.setId) : null;
+  const highlight = shownRest && isOver(shownRest, now) ? (next?.setId ?? null) : null;
 
   const start = async () => {
     await startReadyWorkout(store, workoutId);
@@ -89,6 +106,7 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
   const discard = async () => {
     if (!(await confirm('Discard workout?', "Today's copy is removed. The plan stays as it is.", 'Discard', true))) return;
     await deleteWorkout(store, workoutId);
+    await clearRest(store, workoutId);
     notifyChange();
     onDone();
   };
@@ -102,6 +120,7 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
       if (!(await confirm('Finish workout?', 'Sets without values are removed.', 'Finish'))) return;
       await finishWorkout(store, workoutId);
     }
+    await clearRest(store, workoutId);
     notifyChange();
     onDone();
   };
@@ -136,9 +155,9 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
         ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.body, shownRest && styles.bodyWithRest]} keyboardShouldPersistTaps="handled">
         {tree.exercises.map((block) => (
-          <ExerciseCard key={block.item.id} block={block} ready={ready} />
+          <ExerciseCard key={block.item.id} block={block} ready={ready} workoutId={workoutId} highlight={highlight} />
         ))}
         <Pressable onPress={onAddExercise} style={styles.addExercise} accessibilityRole="button">
           <Text style={styles.addExerciseText}>+ Add exercise</Text>
@@ -162,6 +181,18 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
           </View>
         </View>
       ) : null}
+      {shownRest && switches ? (
+        <RestBar
+          state={shownRest}
+          now={now}
+          next={next}
+          switches={switches}
+          alertsOff={backgroundAlertsOff()}
+          onAdjust={(sign) => adjustCurrentRest(store, sign)}
+          onSkip={() => skipCurrentRest(store)}
+          onDismiss={() => dismissRest(store)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -183,8 +214,17 @@ function TitleInput({ value, onCommit }: { value: string; onCommit: (name: strin
   );
 }
 
-function ExerciseCard({ block, ready }: { block: ExerciseBlock; ready: boolean }) {
+interface ExerciseCardProps {
+  block: ExerciseBlock;
+  ready: boolean;
+  workoutId: string;
+  /** The next set to do when a rest is over (outlined). */
+  highlight: string | null;
+}
+
+function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps) {
   const store = useStore();
+  const [restSheet, setRestSheet] = useState(false);
   let working = 0;
 
   const options = async () => {
@@ -197,6 +237,15 @@ function ExerciseCard({ block, ready }: { block: ExerciseBlock; ready: boolean }
     <View style={styles.card}>
       <View style={styles.cardTop}>
         <Text style={styles.exerciseName}>{block.exercise.name}</Text>
+        <Pressable
+          onPress={() => setRestSheet(true)}
+          style={styles.chip}
+          accessibilityRole="button"
+          accessibilityLabel={`Rest time for ${block.exercise.name}`}>
+          <Text style={styles.chipText}>
+            Rest <Text style={styles.chipValue}>{formatRestChip(block.exercise.rest_s ?? DEFAULT_REST_S)}</Text>
+          </Text>
+        </Pressable>
         <Pressable onPress={options} style={styles.more} accessibilityLabel={`Remove ${block.exercise.name}`} accessibilityRole="button">
           <MoreIcon color={Colors.textMuted} />
         </Pressable>
@@ -210,7 +259,7 @@ function ExerciseCard({ block, ready }: { block: ExerciseBlock; ready: boolean }
       </View>
       {block.sets.map((s) => {
         const label = s.set_type === 'warm_up' ? 'W' : String(++working);
-        return <SetRow key={s.id} set={s} label={label} ready={ready} />;
+        return <SetRow key={s.id} set={s} label={label} ready={ready} workoutId={workoutId} highlighted={s.id === highlight} />;
       })}
       <Pressable
         onPress={async () => {
@@ -221,11 +270,20 @@ function ExerciseCard({ block, ready }: { block: ExerciseBlock; ready: boolean }
         accessibilityRole="button">
         <Text style={styles.addSetText}>+ Add set</Text>
       </Pressable>
+      {restSheet ? <RestSheet exercise={block.exercise} onClose={() => setRestSheet(false)} /> : null}
     </View>
   );
 }
 
-function SetRow({ set, label, ready }: { set: SetView; label: string; ready: boolean }) {
+interface SetRowProps {
+  set: SetView;
+  label: string;
+  ready: boolean;
+  workoutId: string;
+  highlighted: boolean;
+}
+
+function SetRow({ set, label, ready, workoutId, highlighted }: SetRowProps) {
   const store = useStore();
   const [kg, setKg] = useState(set.weight_kg === null ? '' : formatWeight(set.weight_kg));
   const [reps, setReps] = useState(set.reps === null ? '' : String(set.reps));
@@ -240,7 +298,7 @@ function SetRow({ set, label, ready }: { set: SetView; label: string; ready: boo
   const repsPlaceholder = set.previous?.reps != null ? String(set.previous.reps) : '';
 
   return (
-    <View style={[styles.grid, styles.row, done && styles.rowDone]}>
+    <View style={[styles.grid, styles.row, done && styles.rowDone, highlighted && styles.rowNext]}>
       <Pressable
         style={styles.colSet}
         onPress={() => write({ set_type: set.set_type === 'warm_up' ? 'normal' : 'warm_up' })}
@@ -287,7 +345,12 @@ function SetRow({ set, label, ready }: { set: SetView; label: string; ready: boo
         selectTextOnFocus
       />
       <Pressable
-        onPress={() => write({ done: !done })}
+        onPress={async () => {
+          await write({ done: !done });
+          // U2: ticking a set starts the rest; unticking it stops the rest it started.
+          if (!done) await beginRest(store, workoutId, set.id);
+          else await stopRestForSet(store, set.id);
+        }}
         disabled={ready}
         style={[styles.check, styles.colDone, done ? styles.checkOn : styles.checkOff, ready && styles.checkDisabled]}
         accessibilityRole="checkbox"
@@ -348,6 +411,19 @@ const styles = StyleSheet.create({
   colDone: { width: 44 },
   row: { height: 44, borderRadius: 10, paddingLeft: 6 },
   rowDone: { backgroundColor: Colors.accentTint },
+  rowNext: { borderWidth: 2, borderColor: Colors.accent },
+  bodyWithRest: { paddingBottom: 160 },
+  chip: {
+    marginLeft: 'auto',
+    marginRight: 4,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  chipText: { color: Colors.textSoft, fontSize: 12, fontWeight: '600', fontFamily: Fonts.text },
+  chipValue: { color: Colors.accent },
   setLabel: { fontWeight: '600', color: Colors.textSoft, fontSize: 15, fontFamily: Fonts.text },
   prev: { fontSize: 13, color: Colors.textMuted, fontFamily: Fonts.text },
   cell: {

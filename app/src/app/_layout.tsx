@@ -1,10 +1,12 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors, Type } from '@/constants/theme';
+import { installRestNotifications, platformNotifier } from '@/rest/notifier';
+import { refreshRestNotifications, setRestNotifier } from '@/rest/service';
 import { openStore, Store } from '@/store';
 import { StoreContext } from '@/store/context';
 
@@ -30,6 +32,21 @@ export default function RootLayout() {
       (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
     );
   }, []);
+
+  // U2: rest notifications (Android only; nothing on web).
+  useEffect(() => {
+    if (!store) return;
+    if (platformNotifier) setRestNotifier(platformNotifier);
+    const uninstall = installRestNotifications(store, (id) => router.push({ pathname: '/workout', params: { id } }));
+    refreshRestNotifications(store);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refreshRestNotifications(store);
+    });
+    return () => {
+      uninstall();
+      sub.remove();
+    };
+  }, [store]);
 
   return (
     <SafeAreaProvider>

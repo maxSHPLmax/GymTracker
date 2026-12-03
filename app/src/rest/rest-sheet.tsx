@@ -1,0 +1,166 @@
+/**
+ * Rest time sheet (mock v2/RestTimer.html, screen D): the exercise's own rest time (presets and
+ * ±15, saved at once, used in every workout and in the plan) and the sound and vibration switches,
+ * which apply to all exercises.
+ */
+import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { notifyChange, useStore, useStoreQuery } from '@/store/context';
+import type { Exercise } from '@/workout/workouts';
+
+import {
+  ADJUST_S,
+  DEFAULT_REST_S,
+  MAX_REST_S,
+  MIN_REST_S,
+  REST_PRESETS_S,
+  formatRestChip,
+  getRestSwitches,
+  setExerciseRest,
+  setRestSwitch,
+} from './rest';
+
+export function RestSheet({ exercise, onClose }: { exercise: Pick<Exercise, 'id' | 'name' | 'rest_s'>; onClose: () => void }) {
+  const store = useStore();
+  const current = useStoreQuery((s) => s.get<Exercise>('exercise', exercise.id, true), exercise.id);
+  const switches = useStoreQuery((s) => getRestSwitches(s));
+  const seconds = (current ?? exercise).rest_s ?? DEFAULT_REST_S;
+
+  const setSeconds = async (value: number) => {
+    await setExerciseRest(store, exercise.id, Math.min(MAX_REST_S, Math.max(MIN_REST_S, value)));
+    notifyChange();
+  };
+  const toggle = async (which: 'sound' | 'vibrate', on: boolean) => {
+    await setRestSwitch(store, which, on);
+    notifyChange();
+  };
+
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.shade} onPress={onClose} accessibilityLabel="Close rest time" />
+      <View style={styles.sheet}>
+        <View style={styles.grab} />
+        <Text style={styles.title} accessibilityRole="header">
+          Rest time · {exercise.name}
+        </Text>
+        <View style={styles.presets}>
+          {REST_PRESETS_S.map((p) => (
+            <Pressable
+              key={p}
+              onPress={() => setSeconds(p)}
+              style={[styles.preset, p === seconds && styles.presetOn]}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: p === seconds }}>
+              <Text style={[styles.presetText, p === seconds && styles.presetTextOn]}>{formatRestChip(p)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.stepper}>
+          <Pressable
+            onPress={() => setSeconds(seconds - ADJUST_S)}
+            disabled={seconds <= MIN_REST_S}
+            style={[styles.step, seconds <= MIN_REST_S && styles.disabled]}
+            accessibilityRole="button"
+            accessibilityLabel="Rest 15 seconds shorter">
+            <Text style={styles.stepText}>−15</Text>
+          </Pressable>
+          <Text style={styles.value} accessibilityLabel="Rest time">
+            {formatRestChip(seconds)}
+          </Text>
+          <Pressable
+            onPress={() => setSeconds(seconds + ADJUST_S)}
+            disabled={seconds >= MAX_REST_S}
+            style={[styles.step, seconds >= MAX_REST_S && styles.disabled]}
+            accessibilityRole="button"
+            accessibilityLabel="Rest 15 seconds longer">
+            <Text style={styles.stepText}>+15</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.note}>
+          Used for {exercise.name} in every workout and in the plan. Other exercises keep their own time. Warm-up sets rest 0:45.
+        </Text>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchText}>Sound at the end</Text>
+          <Switch
+            value={switches?.sound ?? true}
+            onValueChange={(v) => toggle('sound', v)}
+            trackColor={{ true: Colors.accent, false: Colors.borderStrong }}
+            accessibilityLabel="Sound at the end"
+          />
+        </View>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchText}>Vibrate at the end</Text>
+          <Switch
+            value={switches?.vibrate ?? true}
+            onValueChange={(v) => toggle('vibrate', v)}
+            trackColor={{ true: Colors.accent, false: Colors.borderStrong }}
+            accessibilityLabel="Vibrate at the end"
+          />
+        </View>
+        <Pressable onPress={onClose} style={styles.done} accessibilityRole="button">
+          <Text style={styles.doneText}>Done</Text>
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  shade: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: Colors.surfaceRaised,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingTop: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
+    paddingBottom: 28,
+    gap: 14,
+  },
+  grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.borderStrong, alignSelf: 'center' },
+  title: { color: Colors.text, fontWeight: '700', fontSize: 18, fontFamily: Fonts.text },
+  presets: { flexDirection: 'row', gap: Spacing.sm },
+  preset: {
+    flex: 1,
+    height: 48,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  presetText: { color: Colors.text, fontWeight: '600', fontSize: 15, fontFamily: Fonts.text },
+  presetTextOn: { color: Colors.onAccent },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+  },
+  step: {
+    width: 56,
+    height: 44,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: { color: Colors.text, fontWeight: '600', fontSize: 15, fontFamily: Fonts.text },
+  disabled: { opacity: 0.35 },
+  value: { color: Colors.text, fontSize: 28, fontWeight: '700', fontFamily: Fonts.display },
+  note: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
+  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  switchText: { color: Colors.text, fontSize: 15, fontFamily: Fonts.text },
+  done: { height: 52, borderRadius: Radius.lg, backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center' },
+  doneText: { color: Colors.onAccent, fontWeight: '700', fontSize: 17, fontFamily: Fonts.text },
+});

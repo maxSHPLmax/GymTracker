@@ -147,6 +147,14 @@ ALTER TABLE workout ADD COLUMN status TEXT NOT NULL DEFAULT 'started' CHECK (sta
 ALTER TABLE workout ADD COLUMN plan_day_id TEXT;
 `,
   },
+  {
+    // U2 (D26): each exercise has its own rest time in seconds; empty means the default (90 s).
+    version: 5,
+    name: 'rest time per exercise',
+    sql: `
+ALTER TABLE exercise ADD COLUMN rest_s INTEGER CHECK (rest_s IS NULL OR rest_s BETWEEN 15 AND 300);
+`,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
