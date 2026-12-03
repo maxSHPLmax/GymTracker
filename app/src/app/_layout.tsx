@@ -45,6 +45,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="workout" />
+              <Stack.Screen name="plan-day" />
               <Stack.Screen name="add-exercise" options={{ presentation: 'modal' }} />
             </Stack>
           </StoreContext.Provider>

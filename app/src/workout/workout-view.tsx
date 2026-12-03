@@ -1,14 +1,17 @@
 /**
  * Active workout (mock Workout.dc.html) without the rest bar (U2). Every edit is written to the
- * store at once; there is no save button.
+ * store at once; there is no save button. A workout from the plan (U6, mock v2/Plan.html screen D)
+ * is 'ready' until Start: no clock, done marks disabled, and a footer with Start, Save to plan and
+ * Discard.
  */
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirm } from '@/components/confirm';
-import { CheckIcon, ChevronDownIcon, MoreIcon } from '@/components/icons';
+import { CheckIcon, ChevronDownIcon, MoreIcon, PlayIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { WEEKDAY_NAMES, saveWorkoutToPlan, workoutPlanWeekday } from '@/plan/plan';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
 import { formatClock, formatPrevious, formatWeight, parseReps, parseWeight } from './format';
@@ -16,6 +19,7 @@ import {
   DEFAULT_WORKOUT_NAME,
   ExerciseBlock,
   SetView,
+  Workout,
   addSet,
   deleteWorkout,
   finishWorkout,
@@ -24,6 +28,7 @@ import {
   removeExercise,
   removeSet,
   renameWorkout,
+  startReadyWorkout,
   updateSet,
 } from './workouts';
 
@@ -39,7 +44,15 @@ export interface WorkoutViewProps {
 export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: WorkoutViewProps) {
   const store = useStore();
   const tree = useStoreQuery((s) => loadWorkout(s, workoutId), workoutId);
+  const planWeekday = useStoreQuery(
+    async (s) => {
+      const w = await s.get<Workout>('workout', workoutId);
+      return w ? workoutPlanWeekday(s, w) : null;
+    },
+    workoutId,
+  );
   const [now, setNow] = useState(() => Date.now());
+  const [savedToPlan, setSavedToPlan] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -60,6 +73,25 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
 
   const { workout } = tree;
   const finished = workout.ended_at !== null;
+  const ready = workout.status === 'ready' && !finished;
+  const dayName = planWeekday ? WEEKDAY_NAMES[planWeekday - 1] : null;
+
+  const start = async () => {
+    await startReadyWorkout(store, workoutId);
+    notifyChange();
+  };
+  const saveToPlan = async () => {
+    if (!(await confirm(`Save to ${dayName}'s plan?`, `${dayName}'s plan is replaced by today's exercises and sets.`, 'Save'))) return;
+    await saveWorkoutToPlan(store, workoutId);
+    setSavedToPlan(true);
+    notifyChange();
+  };
+  const discard = async () => {
+    if (!(await confirm('Discard workout?', "Today's copy is removed. The plan stays as it is.", 'Discard', true))) return;
+    await deleteWorkout(store, workoutId);
+    notifyChange();
+    onDone();
+  };
   const elapsed = (finished ? Date.parse(workout.ended_at!) : now) - Date.parse(workout.started_at);
 
   const finish = async () => {
@@ -89,11 +121,15 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
               notifyChange();
             }}
           />
-          <Text style={styles.clock} accessibilityLabel="Workout time">
-            {formatClock(elapsed)}
-          </Text>
+          {ready ? (
+            <Text style={styles.notStarted}>Not started · today only</Text>
+          ) : (
+            <Text style={styles.clock} accessibilityLabel="Workout time">
+              {formatClock(elapsed)}
+            </Text>
+          )}
         </View>
-        {!finished ? (
+        {!finished && !ready ? (
           <Pressable onPress={finish} style={styles.finish} accessibilityRole="button">
             <Text style={styles.finishText}>Finish</Text>
           </Pressable>
@@ -102,12 +138,30 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {tree.exercises.map((block) => (
-          <ExerciseCard key={block.item.id} block={block} />
+          <ExerciseCard key={block.item.id} block={block} ready={ready} />
         ))}
         <Pressable onPress={onAddExercise} style={styles.addExercise} accessibilityRole="button">
           <Text style={styles.addExerciseText}>+ Add exercise</Text>
         </Pressable>
       </ScrollView>
+      {ready ? (
+        <View style={styles.footer}>
+          <Pressable onPress={start} style={styles.start} accessibilityRole="button">
+            <PlayIcon color={Colors.onAccent} />
+            <Text style={styles.startText}>Start workout</Text>
+          </Pressable>
+          <View style={styles.footerLinks}>
+            {dayName ? (
+              <Pressable onPress={saveToPlan} accessibilityRole="button" style={styles.footerLink}>
+                <Text style={styles.linkText}>{savedToPlan ? `Saved to ${dayName}'s plan` : `Save changes to ${dayName}'s plan`}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={discard} accessibilityRole="button" style={styles.footerLink}>
+              <Text style={styles.discardText}>Discard</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -129,7 +183,7 @@ function TitleInput({ value, onCommit }: { value: string; onCommit: (name: strin
   );
 }
 
-function ExerciseCard({ block }: { block: ExerciseBlock }) {
+function ExerciseCard({ block, ready }: { block: ExerciseBlock; ready: boolean }) {
   const store = useStore();
   let working = 0;
 
@@ -156,7 +210,7 @@ function ExerciseCard({ block }: { block: ExerciseBlock }) {
       </View>
       {block.sets.map((s) => {
         const label = s.set_type === 'warm_up' ? 'W' : String(++working);
-        return <SetRow key={s.id} set={s} label={label} />;
+        return <SetRow key={s.id} set={s} label={label} ready={ready} />;
       })}
       <Pressable
         onPress={async () => {
@@ -171,7 +225,7 @@ function ExerciseCard({ block }: { block: ExerciseBlock }) {
   );
 }
 
-function SetRow({ set, label }: { set: SetView; label: string }) {
+function SetRow({ set, label, ready }: { set: SetView; label: string; ready: boolean }) {
   const store = useStore();
   const [kg, setKg] = useState(set.weight_kg === null ? '' : formatWeight(set.weight_kg));
   const [reps, setReps] = useState(set.reps === null ? '' : String(set.reps));
@@ -234,9 +288,11 @@ function SetRow({ set, label }: { set: SetView; label: string }) {
       />
       <Pressable
         onPress={() => write({ done: !done })}
-        style={[styles.check, styles.colDone, done ? styles.checkOn : styles.checkOff]}
+        disabled={ready}
+        style={[styles.check, styles.colDone, done ? styles.checkOn : styles.checkOff, ready && styles.checkDisabled]}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: done }}
+        accessibilityState={{ checked: done, disabled: ready }}
+        accessibilityHint={ready ? 'Start the workout to mark sets done' : undefined}
         accessibilityLabel={`Set ${label} done`}>
         <CheckIcon color={done ? Colors.onAccent : Colors.textFaint} />
       </Pressable>
@@ -310,6 +366,31 @@ const styles = StyleSheet.create({
   check: { height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: Colors.accent },
   checkOff: { backgroundColor: Colors.border },
+  checkDisabled: { opacity: 0.35 },
+  notStarted: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
+  footer: {
+    paddingTop: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xl,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    backgroundColor: Colors.background,
+    gap: Spacing.sm,
+  },
+  start: {
+    height: 56,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.accent,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  startText: { color: Colors.onAccent, fontSize: 17, fontWeight: '700', fontFamily: Fonts.text },
+  footerLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.lg },
+  footerLink: { paddingVertical: Spacing.sm },
+  linkText: { color: Colors.accent, fontSize: 14, fontWeight: '600', fontFamily: Fonts.text },
+  discardText: { color: Colors.textMuted, fontSize: 14, fontWeight: '600', fontFamily: Fonts.text },
   addSet: {
     height: 40,
     borderRadius: 10,

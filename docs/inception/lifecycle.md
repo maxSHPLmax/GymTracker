@@ -47,7 +47,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U2 Rest timer | Rest timer with sound, vibration, notification (mock 2) | U1 |
 | U3 Library | Exercise library and own exercises (mock 3) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mock 4, 5) | U1 |
-| U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, proposed) | U1 |
+| U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue | U0, U1 |
 
 ## 6. Decision log
@@ -79,8 +79,9 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D21 | **Build record U1 Workout (owner: "please implement U1", 3 Dec 2026; built 3 Dec 2026 on `unit/u1-workout`).** Home tab (start or resume, repeat last, this week with goal 3, recent visits with duration, sets and volume; long press deletes a visit), Active workout route (editable name, running time from `started_at`, sets with previous values, kg with minus for counterweights, reps, done, warm-up, add and remove), minimal Add exercise (search and create by name). Store migrations 2 (`set_type`, workout `name`) and 3 (30 built-in exercises with fixed UUIDs). Rules as D22; builder choices listed under "Builder notes" in `units/u1-workout.md`. Tests: 34 app tests (store and screen). Checked in the browser; Android by the CI APK build. |
 | D22 | **U1 rules (owner, 3 Dec 2026, "ok" to the proposals).** Seed about 30 common exercises by migration; empty weight means body weight ("BW", counts 0 in volume); negative weight allowed for counterweight machines (counts 0 in volume, least assistance is the best set); weekly goal fixed at 3; warm-up set type via migration 2, excluded from volume. Details in `units/u1-workout.md`. |
 | D23 | **Week plan (owner, 3 Dec 2026: asked for a plan for a week, editable for today; approved the mock `mocks/v2/Plan.html` with "PC mock looks good").** A new Plan tab holds one plan per weekday (a workout or a rest day) with exercises, target sets, kg and reps. Home on a planned day offers today's workout; opening it does not start the timer, Start does. Today's workout is a copy: edits change today only, "Save to plan" also updates the weekday. **Provisional:** the plan is one repeating week, not one plan per calendar week (recommended; the owner approved the mock without answering the question; "copy last week" can come later). New unit U6, brief `units/u6-week-plan.md`. |
+| D24 | **Build record U6 Week plan (owner: "please implement U6", 3 Dec 2026; built 3 Dec 2026 on `unit/u6-week-plan`).** Plan tab (Monday to Sunday, a workout or a rest day, repeating every week), day editor (name, exercises in order with up and down, target sets with warm-up, BW and negative kg), Home "Today's plan" card with "Open today's workout" and planned days in the week strip, and today's workout before Start (no clock, done marks disabled, Start, Save changes to the weekday's plan, Discard). Store migration 4 (`plan_day`, `plan_exercise`, `plan_set`; workout `status` and `plan_day_id`). Open questions taken as recommended: one repeating week (still **Provisional**, D23), no time estimate, U6 before U2. Builder choices under "Builder notes" in `units/u6-week-plan.md`. Tests: 52 app tests. Checked in the browser; Android by the CI APK build. |
 
-Next free ID: D25 (D24 is reserved for the U6 build record).
+Next free ID: D25.
 
 ## 7. Open questions
 

@@ -1,11 +1,20 @@
 /**
- * Local store: row access for the five tables, independent of the platform.
+ * Local store: row access for the synced tables, independent of the platform.
  * Writes set updated_at; delete is soft (deleted_at). Reads skip deleted rows unless asked.
  */
 import type { SqlDriver, SqlValue } from './driver';
 import { migrate } from './migrations';
 
-export const TABLES = ['exercise', 'workout', 'workout_exercise', 'set', 'settings'] as const;
+export const TABLES = [
+  'exercise',
+  'workout',
+  'workout_exercise',
+  'set',
+  'settings',
+  'plan_day',
+  'plan_exercise',
+  'plan_set',
+] as const;
 export type TableName = (typeof TABLES)[number];
 
 export interface SyncedRow {
