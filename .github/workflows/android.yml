@@ -1,0 +1,79 @@
+# Builds the Android app (Expo) and publishes the APK as a GitHub release "apk-<run>".
+# Runs on GitHub's runners only: no Claude, no secrets. The APK is debug-signed with the fixed key in
+# app/keystore/debug.keystore (a debug key, not a secret), so every build installs over the previous one.
+# Install on the phone from the fixed release "android" (always the newest build):
+# https://github.com/maxSHPLmax/GymTracker/releases/download/android/gymtracker.apk
+name: Android app
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+  pull_request:                # build check only; nothing is published from a pull request
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write      # create the release with the APK
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+      - name: Generate the Android project (expo prebuild)
+        working-directory: app
+        run: npx expo prebuild --platform android --no-install
+      - name: Use the fixed debug key
+        working-directory: app
+        run: cp keystore/debug.keystore android/app/debug.keystore
+      - name: Build (debug)
+        working-directory: app/android
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon assembleDebug 2>&1 | tee build.log || {
+            grep -E '^e: |What went wrong' -A1 build.log | head -40 | sed 's/^/::error::/'
+            exit 1
+          }
+      - name: Publish the APK as a release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk gymtracker.apk
+          gh release create "apk-${GITHUB_RUN_NUMBER}" gymtracker.apk \
+            --target "$GITHUB_SHA" --latest=false \
+            --title "GymTracker ${GITHUB_RUN_NUMBER} (${BRANCH})" \
+            --notes "Debug build from ${BRANCH} at ${GITHUB_SHA::7}. Installs over the previous build (same key)."
+          # the fixed download address: release "android" always carries the newest gymtracker.apk
+          if ! gh release view android >/dev/null 2>&1; then
+            gh release create android --target "$GITHUB_SHA" --latest=false \
+              --title "GymTracker newest build" --notes "Always the newest build of the Android app."
+          fi
+          gh release upload android gymtracker.apk --clobber
+          gh release edit android --latest=false \
+            --notes "Newest build: ${GITHUB_RUN_NUMBER} from ${BRANCH} at ${GITHUB_SHA::7}."

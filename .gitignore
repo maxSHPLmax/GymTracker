@@ -8,3 +8,9 @@ ios/
 .env
 .env.*
 .DS_Store
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/

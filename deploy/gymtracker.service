@@ -1,0 +1,21 @@
+[Unit]
+Description=GymTracker sync server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gymtracker
+Group=gymtracker
+EnvironmentFile=/etc/gymtracker/gymtracker.env
+WorkingDirectory=/opt/gymtracker/server
+ExecStart=/usr/bin/python3 -m gymtracker_server serve
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/gymtracker
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,6 @@
 # Unit U0: Foundation
 
-**Status: proposed (design session, 2 Dec 2026). Not approved for build. Build only after the owner says "please implement U0" and this line is changed.**
+**Status: approved for build (owner: "please implement U0", 3 Dec 2026).**
 
 Decisions: D10 (accounts and sync), D11 (own server), D12 (Pi over Tailscale), D13 (Python and SQLite server), D14 (Expo app), D15 (mocks approved as direction). Mocks: the five approved V1 mocks (Home, Active workout, Add exercise, History, Exercise progress); U0 builds no screen from them.
 
