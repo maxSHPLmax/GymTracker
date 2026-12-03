@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors, Type } from '@/constants/theme';
-import { openStore } from '@/store';
+import { openStore, Store } from '@/store';
+import { StoreContext } from '@/store/context';
 
 const theme = {
   ...DarkTheme,
@@ -21,9 +22,13 @@ const theme = {
 
 export default function RootLayout() {
   const [error, setError] = useState<string | null>(null);
+  const [store, setStore] = useState<Store | null>(null);
 
   useEffect(() => {
-    openStore().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    openStore().then(
+      (opened) => setStore(opened.store),
+      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+    );
   }, []);
 
   return (
@@ -35,10 +40,16 @@ export default function RootLayout() {
             <Text style={Type.body}>The local database could not be opened.</Text>
             <Text style={Type.caption}>{error}</Text>
           </View>
+        ) : store ? (
+          <StoreContext.Provider value={store}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="workout" />
+              <Stack.Screen name="add-exercise" options={{ presentation: 'modal' }} />
+            </Stack>
+          </StoreContext.Provider>
         ) : (
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
-            <Stack.Screen name="(tabs)" />
-          </Stack>
+          <View style={styles.loading} />
         )}
       </ThemeProvider>
     </SafeAreaProvider>
@@ -46,5 +57,6 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1, backgroundColor: Colors.background },
   error: { flex: 1, backgroundColor: Colors.background, padding: 24, gap: 8, justifyContent: 'center' },
 });

@@ -1,6 +1,6 @@
 # Unit U1: Workout
 
-**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U1" and this line is changed.**
+**Status: approved for build (owner: "please implement U1", 3 Dec 2026).**
 
 Decisions: D1, D10 (local first, sync later), D14 (Expo), D15 (mocks approved as direction); D6 and D7 are provisional and apply as stated below. Mocks: `mocks/v1/Main.dc.html` (Home), `mocks/v1/Workout.dc.html` (Active workout). The rest bar in the Workout mock belongs to U2 and is not built here.
 
@@ -46,3 +46,12 @@ Build record: D21. Next free after this: D23. Answers to the open questions: D22
 3. Weekly goal "3" on Home: proposed fixed value in U1, a setting in a later unit. **Answered: as proposed (owner, 3 Dec 2026, D22).**
 4. Warm-up sets (`W` in the mock): the schema has no set type. Proposed: add a `set_type` column ('warm_up' or 'normal') by migration 2; warm-ups are excluded from volume. **Answered: as proposed (owner, 3 Dec 2026, D22).**
 5. Volume with negative weights (assisted exercises): proposed that they count as 0 in volume and that progress (U4) later uses the least assistance as the best set. **Answered: as proposed (owner, 3 Dec 2026, D22).**
+
+## Builder notes (3 Dec 2026)
+Choices made where the brief left room; each is easy to change in a later brief.
+- **Set count** on Home and in the week summary counts done working sets; warm-ups are not counted (same rule as volume, D22).
+- **Finish** also removes an exercise that has no sets left after the empty sets are removed.
+- **Add exercise** creates as many empty sets, of the same types, as the exercise had in its last finished visit; a new exercise gets one set.
+- **Gestures:** tap the set number to switch between warm-up (`W`) and working set; long press the set number to remove a set; the `⋯` button removes an exercise; long press a visit on Home to delete it. All ask before deleting.
+- **Seeded exercises** have fixed UUIDs (migration 3), so every device gets the same rows and sync (U5) will not duplicate them. All use kind `weight_reps`; time-based exercises (plank) are left for U3.
+- **Workout name** is a new nullable column (migration 2, with `set_type`); an empty name shows as "Workout".

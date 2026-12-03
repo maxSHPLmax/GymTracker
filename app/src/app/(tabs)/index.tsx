@@ -1,12 +1,7 @@
-import { EmptyScreen } from '@/components/empty-screen';
+import { router } from 'expo-router';
 
-/** Date line as in the mock, e.g. "Wednesday, 2 December". */
-function homeDate(d: Date): string {
-  const weekday = d.toLocaleDateString('en-GB', { weekday: 'long' });
-  const dayMonth = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-  return `${weekday}, ${dayMonth}`;
-}
+import { HomeView } from '@/workout/home-view';
 
 export default function HomeScreen() {
-  return <EmptyScreen caption={homeDate(new Date())} title="Gym" note="Start workout comes in U1." />;
+  return <HomeView onOpenWorkout={(id) => router.push({ pathname: '/workout', params: { id } })} />;
 }

@@ -50,8 +50,27 @@ export class Store {
     return migrate(this.db);
   }
 
+  /** The store's clock; tests pass a fixed one. */
+  now(): Date {
+    return this.deps.now();
+  }
+
   private stamp(): string {
     return this.deps.now().toISOString();
+  }
+
+  /** Read-only query for feature modules; writes go through insert, update and softDelete. */
+  select<T>(sql: string, params: SqlValue[] = []): Promise<T[]> {
+    return this.db.all<T>(sql, params);
+  }
+
+  selectOne<T>(sql: string, params: SqlValue[] = []): Promise<T | null> {
+    return this.db.first<T>(sql, params);
+  }
+
+  /** Runs several writes as one unit. */
+  transaction(fn: () => Promise<void>): Promise<void> {
+    return this.db.transaction(fn);
   }
 
   async insert<T extends SyncedRow>(table: TableName, values: RowInput): Promise<T> {

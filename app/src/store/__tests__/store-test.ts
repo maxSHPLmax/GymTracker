@@ -110,7 +110,7 @@ describe('store', () => {
 
     expect(await store.softDelete('exercise', e.id)).toBe(true);
     expect(await store.get('exercise', e.id)).toBeNull();
-    expect(await store.list('exercise')).toEqual([]);
+    expect((await store.list('exercise')).map((r) => r.id)).not.toContain(e.id);
     const kept = await store.get('exercise', e.id, true);
     expect(kept?.deleted_at).not.toBeNull();
     expect(await store.update('exercise', e.id, { name: 'x' })).toBe(false);

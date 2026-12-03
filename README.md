@@ -2,7 +2,7 @@
 
 Track gym visits and exercises with workout and rest timers. Android app plus web version.
 
-**Status:** U0 Foundation is built: an empty app (four tabs, local database) and a sync server skeleton. Workout features start with U1. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
+**Status:** U0 Foundation and U1 Workout are built: start a visit, log exercises and sets (warm-ups, body weight, counterweights), finish, repeat last, and see the week and recent visits on Home. Data stays on the device; sync is U5. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
 
 | Path | Content |
 |---|---|
