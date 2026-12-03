@@ -1,5 +1,12 @@
-import { EmptyScreen } from '@/components/empty-screen';
+import { router } from 'expo-router';
+
+import { LibraryView } from '@/library/library-view';
 
 export default function ExercisesScreen() {
-  return <EmptyScreen title="Exercises" note="The exercise library comes in U3." />;
+  return (
+    <LibraryView
+      onOpen={(id) => router.push({ pathname: '/exercise', params: { id } })}
+      onNew={() => router.push('/exercise')}
+    />
+  );
 }

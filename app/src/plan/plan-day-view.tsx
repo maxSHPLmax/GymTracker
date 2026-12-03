@@ -24,7 +24,14 @@ import {
 } from "@/components/icons";
 import { Colors, Fonts, Radius, Spacing } from "@/constants/theme";
 import { notifyChange, useStore, useStoreQuery } from "@/store/context";
-import { formatWeight, parseReps, parseWeight } from "@/workout/format";
+import { kindOf, type ExerciseKind } from "@/library/library";
+import {
+  formatMinSec,
+  formatWeight,
+  parseDuration,
+  parseReps,
+  parseWeight,
+} from "@/workout/format";
 
 import {
   DEFAULT_PLAN_NAME,
@@ -174,6 +181,7 @@ function PlanExerciseCard({
   last: boolean;
 }) {
   const store = useStore();
+  const kind = kindOf(block.exercise);
   let working = 0;
 
   const move = async (step: -1 | 1) => {
@@ -229,8 +237,12 @@ function PlanExerciseCard({
       </View>
       <View style={styles.grid}>
         <Text style={[styles.head, styles.colSet]}>Set</Text>
-        <Text style={[styles.head, styles.colKg]}>Target kg</Text>
-        <Text style={[styles.head, styles.colReps]}>Reps</Text>
+        {kind === "weight_reps" ? (
+          <Text style={[styles.head, styles.colKg]}>Target kg</Text>
+        ) : null}
+        <Text style={[styles.head, styles.colReps]}>
+          {kind === "time" ? "Target time" : "Reps"}
+        </Text>
         <View style={styles.colX} />
       </View>
       {block.sets.map((s) => {
@@ -239,6 +251,7 @@ function PlanExerciseCard({
           <PlanSetRow
             key={s.id}
             set={s}
+            kind={kind}
             label={label}
             exercise={block.exercise.name}
           />
@@ -261,10 +274,13 @@ function PlanExerciseCard({
 
 function PlanSetRow({
   set,
+  kind,
   label,
   exercise,
 }: {
   set: PlanSet;
+  /** U3: reps-only exercises have no kg field; timed ones a target time instead of reps. */
+  kind: ExerciseKind;
   label: string;
   exercise: string;
 }) {
@@ -273,6 +289,9 @@ function PlanSetRow({
     set.weight_kg === null ? "" : formatWeight(set.weight_kg),
   );
   const [reps, setReps] = useState(set.reps === null ? "" : String(set.reps));
+  const [time, setTime] = useState(
+    set.duration_s === null ? "" : formatMinSec(set.duration_s),
+  );
   const write = async (patch: Parameters<typeof updatePlanSet>[2]) => {
     await updatePlanSet(store, set.id, patch);
     notifyChange();
@@ -295,6 +314,7 @@ function PlanSetRow({
           {label}
         </Text>
       </Pressable>
+      {kind === "weight_reps" ? (
       <View style={styles.colKg}>
         <TextInput
           value={kg}
@@ -314,7 +334,26 @@ function PlanSetRow({
           selectTextOnFocus
         />
       </View>
+      ) : null}
       <View style={styles.colReps}>
+        {kind === "time" ? (
+          <TextInput
+            value={time}
+            onChangeText={(t) => {
+              setTime(t);
+              const v = parseDuration(t);
+              if (v !== undefined) write({ duration_s: v });
+            }}
+            placeholder="0:00"
+            placeholderTextColor={Colors.textFaint}
+            keyboardType={
+              Platform.OS === "ios" ? "numbers-and-punctuation" : "default"
+            }
+            style={styles.cell}
+            accessibilityLabel={`${a11y} time`}
+            selectTextOnFocus
+          />
+        ) : (
         <TextInput
           value={reps}
           onChangeText={(t) => {
@@ -329,6 +368,7 @@ function PlanSetRow({
           accessibilityLabel={`${a11y} reps`}
           selectTextOnFocus
         />
+        )}
       </View>
       <Pressable
         onPress={async () => {

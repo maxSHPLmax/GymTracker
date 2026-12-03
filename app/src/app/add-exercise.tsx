@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { PickerView } from '@/library/picker-view';
 import { addPlanExercise, Weekday } from '@/plan/plan';
 import { useStore } from '@/store/context';
-import { AddExerciseView } from '@/workout/add-exercise-view';
 import { addExercise } from '@/workout/workouts';
 
 /** Adds to a workout (`workoutId`) or to a day of the plan (`weekday`, 1 = Monday). */
@@ -17,5 +17,12 @@ export default function AddExerciseScreen() {
   const close = () => (router.canGoBack() ? router.back() : fallback());
   const pick = (exerciseId: string) =>
     workoutId ? addExercise(store, workoutId, exerciseId) : addPlanExercise(store, day, exerciseId);
-  return <AddExerciseView onPick={pick} onClose={close} />;
+  return (
+    <PickerView
+      onPick={pick}
+      onClose={close}
+      onNew={() => router.push({ pathname: '/exercise', params: { pick: '1' } })}
+      workoutId={workoutId}
+    />
+  );
 }

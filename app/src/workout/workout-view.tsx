@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { confirm } from '@/components/confirm';
 import { CheckIcon, ChevronDownIcon, MoreIcon, PlayIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { kindOf, type ExerciseKind } from '@/library/library';
 import { WEEKDAY_NAMES, saveWorkoutToPlan, workoutPlanWeekday } from '@/plan/plan';
 import { DEFAULT_REST_S, formatRestChip, getRestSwitches, isOver, loadRestState, nextOpenSet } from '@/rest/rest';
 import { RestBar } from '@/rest/rest-bar';
@@ -26,7 +27,7 @@ import {
 } from '@/rest/service';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
-import { formatClock, formatPrevious, formatWeight, parseReps, parseWeight } from './format';
+import { formatClock, formatMinSec, formatPrevious, formatWeight, parseDuration, parseReps, parseWeight } from './format';
 import {
   DEFAULT_WORKOUT_NAME,
   ExerciseBlock,
@@ -225,6 +226,7 @@ interface ExerciseCardProps {
 function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps) {
   const store = useStore();
   const [restSheet, setRestSheet] = useState(false);
+  const kind = kindOf(block.exercise);
   let working = 0;
 
   const options = async () => {
@@ -253,13 +255,19 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
       <View style={styles.grid}>
         <Text style={[styles.head, styles.colSet]}>Set</Text>
         <Text style={[styles.head, styles.colPrev]}>Previous</Text>
-        <Text style={[styles.head, styles.colKg]}>kg</Text>
-        <Text style={[styles.head, styles.colReps]}>Reps</Text>
+        {kind === 'weight_reps' ? <Text style={[styles.head, styles.colKg]}>kg</Text> : null}
+        {kind === 'time' ? (
+          <Text style={[styles.head, styles.colTime]}>Time</Text>
+        ) : (
+          <Text style={[styles.head, styles.colReps]}>Reps</Text>
+        )}
         <View style={styles.colDone} />
       </View>
       {block.sets.map((s) => {
         const label = s.set_type === 'warm_up' ? 'W' : String(++working);
-        return <SetRow key={s.id} set={s} label={label} ready={ready} workoutId={workoutId} highlighted={s.id === highlight} />;
+        return (
+          <SetRow key={s.id} set={s} kind={kind} label={label} ready={ready} workoutId={workoutId} highlighted={s.id === highlight} />
+        );
       })}
       <Pressable
         onPress={async () => {
@@ -277,16 +285,19 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
 
 interface SetRowProps {
   set: SetView;
+  /** U3: weight and reps, reps only (no kg field) or time (an m:ss field). */
+  kind: ExerciseKind;
   label: string;
   ready: boolean;
   workoutId: string;
   highlighted: boolean;
 }
 
-function SetRow({ set, label, ready, workoutId, highlighted }: SetRowProps) {
+function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps) {
   const store = useStore();
   const [kg, setKg] = useState(set.weight_kg === null ? '' : formatWeight(set.weight_kg));
   const [reps, setReps] = useState(set.reps === null ? '' : String(set.reps));
+  const [time, setTime] = useState(set.duration_s === null ? '' : formatMinSec(set.duration_s));
   const done = !!set.done;
 
   const write = async (patch: Parameters<typeof updateSet>[2]) => {
@@ -296,6 +307,7 @@ function SetRow({ set, label, ready, workoutId, highlighted }: SetRowProps) {
 
   const kgPlaceholder = set.previous ? formatWeight(set.previous.weight_kg) : 'BW';
   const repsPlaceholder = set.previous?.reps != null ? String(set.previous.reps) : '';
+  const timePlaceholder = set.previous?.duration_s ? formatMinSec(set.previous.duration_s) : '0:00';
 
   return (
     <View style={[styles.grid, styles.row, done && styles.rowDone, highlighted && styles.rowNext]}>
@@ -312,38 +324,57 @@ function SetRow({ set, label, ready, workoutId, highlighted }: SetRowProps) {
         <Text style={styles.setLabel}>{label}</Text>
       </Pressable>
       <Text style={[styles.prev, styles.colPrev]} numberOfLines={1}>
-        {formatPrevious(set.previous)}
+        {formatPrevious(set.previous, kind)}
       </Text>
-      <TextInput
-        value={kg}
-        onChangeText={(t) => {
-          setKg(t);
-          const v = parseWeight(t);
-          if (v !== undefined) write({ weight_kg: v });
-        }}
-        placeholder={kgPlaceholder}
-        placeholderTextColor={Colors.textFaint}
-        keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
-        inputMode="decimal"
-        style={[styles.cell, styles.colKg]}
-        accessibilityLabel={`Set ${label} kg`}
-        selectTextOnFocus
-      />
-      <TextInput
-        value={reps}
-        onChangeText={(t) => {
-          setReps(t);
-          const v = parseReps(t);
-          if (v !== undefined) write({ reps: v });
-        }}
-        placeholder={repsPlaceholder}
-        placeholderTextColor={Colors.textFaint}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        style={[styles.cell, styles.colReps]}
-        accessibilityLabel={`Set ${label} reps`}
-        selectTextOnFocus
-      />
+      {kind === 'weight_reps' ? (
+        <TextInput
+          value={kg}
+          onChangeText={(t) => {
+            setKg(t);
+            const v = parseWeight(t);
+            if (v !== undefined) write({ weight_kg: v });
+          }}
+          placeholder={kgPlaceholder}
+          placeholderTextColor={Colors.textFaint}
+          keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
+          inputMode="decimal"
+          style={[styles.cell, styles.colKg]}
+          accessibilityLabel={`Set ${label} kg`}
+          selectTextOnFocus
+        />
+      ) : null}
+      {kind === 'time' ? (
+        <TextInput
+          value={time}
+          onChangeText={(t) => {
+            setTime(t);
+            const v = parseDuration(t);
+            if (v !== undefined) write({ duration_s: v });
+          }}
+          placeholder={timePlaceholder}
+          placeholderTextColor={Colors.textFaint}
+          keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
+          style={[styles.cell, styles.colTime]}
+          accessibilityLabel={`Set ${label} time`}
+          selectTextOnFocus
+        />
+      ) : (
+        <TextInput
+          value={reps}
+          onChangeText={(t) => {
+            setReps(t);
+            const v = parseReps(t);
+            if (v !== undefined) write({ reps: v });
+          }}
+          placeholder={repsPlaceholder}
+          placeholderTextColor={Colors.textFaint}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          style={[styles.cell, styles.colReps]}
+          accessibilityLabel={`Set ${label} reps`}
+          selectTextOnFocus
+        />
+      )}
       <Pressable
         onPress={async () => {
           await write({ done: !done });
@@ -408,6 +439,7 @@ const styles = StyleSheet.create({
   colPrev: { flex: 1 },
   colKg: { width: 70 },
   colReps: { width: 58 },
+  colTime: { width: 76 },
   colDone: { width: 44 },
   row: { height: 44, borderRadius: 10, paddingLeft: 6 },
   rowDone: { backgroundColor: Colors.accentTint },

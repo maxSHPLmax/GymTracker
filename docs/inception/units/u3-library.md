@@ -1,6 +1,6 @@
 # Unit U3: Exercise library
 
-**Status: proposed (design session, 3 Dec 2026); mock approved in D32. Build only after the owner says "please implement U3" and this line is changed. Open questions 2 and 3 are proposals the builder uses unless the owner changes them.**
+**Status: approved for build (owner: "please implement U3", 3 Dec 2026); built 3 Dec 2026 on `unit/u3-library`, build record D31. Open questions 2 and 3 were built as proposed.**
 
 Decisions: D15 (mocks approved as direction), D22 (set types, body weight, negative weights), D26 (rest time per exercise), D28 (timed exercises show best time). Mocks: `mocks/v1/Library.dc.html` (Add exercise: search, group chips, Recent, All A to Z, multi-select "Add 2 exercises"); `mocks/v2/Library.html` (Exercises tab and exercise form; approved, D32). Depends on U1.
 
@@ -40,3 +40,14 @@ Build record: D31. Answers to the open questions: D32. Next free after this: D33
 1. The Exercises tab and the form: drawn and approved as `mocks/v2/Library.html` (owner "looks good", 3 Dec 2026, D32).
 2. Hiding built-in exercises: proposed as written (hide, not delete) so history stays whole. **[TBD, owner]**
 3. Equipment values: proposed barbell, dumbbell, machine, cable, body weight, other. **[TBD, owner]**
+
+## Builder notes
+- Code: `app/src/library/` (`library.ts` store functions and rules, `library-view.tsx` Exercises tab, `exercise-view.tsx` exercise page and form, `picker-view.tsx` Add exercise picker, `parts.tsx` group chips). Routes: `/exercises` (tab), `/exercise` (page, or a new exercise without `id`), `/add-exercise` (picker). The U1 picker `add-exercise-view.tsx` is removed.
+- Migration 6: `exercise.hidden_at` (hide), `plan_set.duration_s` (target time for timed exercises in the plan; the planned workout, Add to plan and Save to plan copy it). The built-in exercises get their equipment; Push-up becomes reps only (acceptance 6); Plank (Core, body weight, time) is added as a built-in, unless an exercise named Plank already exists. Every device makes this change itself with the same fixed `updated_at` (one second after the seed rows, or the row's own later edit), so a row from the server does not undo it. The sync code is unchanged; the new columns travel because the engine reads the table columns.
+- Equipment is stored as `barbell`, `dumbbell`, `machine`, `cable`, `body_weight`, `other` and shown as words. Muscle group and equipment can be left empty ("None").
+- A name is unique among exercises that are not removed, hidden ones included, case and extra spaces ignored. Acceptance 1 says "Face pull", but Face pull is a built-in exercise, so the test uses "Band face pull"; creating "Face pull" asks for another name.
+- Removing an own exercise also removes it from the week plan (a plan is for the future); old visits keep it, with its name.
+- Hiding is only for built-in exercises; own ones are removed. Hidden exercises are dimmed in the Exercises tab and can be shown again from their page.
+- Picker: "Recent" is the 5 newest exercises of past visits (not the visit being edited) and shows only without a search or group filter. "+ New" opens the form; after Save the new exercise is ticked in the picker. Group options in the form open below the field instead of a system drop-down, the same on Android and web.
+- Duration field: "1:15" or plain seconds ("75"); a dot works as the colon. A new exercise starts with rest 1:30, changed on its page after Save.
+- Not verified on a device: the screens on Android (CI builds the APK). Checked in the browser (web): create, duplicate name, picker with three exercises in the picked order, "+ New" from the picker, Plank 1:15 as best time in Progress, built-in exercise page.

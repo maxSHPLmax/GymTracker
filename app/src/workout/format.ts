@@ -7,10 +7,38 @@ export function formatWeight(kg: number | null): string {
   return String(Math.round(kg * 100) / 100);
 }
 
-/** "70 × 8", "BW × 9", "-20 × 8", or "—" when there was no matching set. */
-export function formatPrevious(p: PreviousValue | null): string {
-  if (!p || (p.weight_kg === null && p.reps === null)) return '—';
+/**
+ * "70 × 8", "BW × 9", "-20 × 8"; "12" for reps-only and "1:15" for timed exercises (U3); "—" when
+ * there was no matching set.
+ */
+export function formatPrevious(p: PreviousValue | null, kind: string = 'weight_reps'): string {
+  if (!p) return '—';
+  if (kind === 'time') return p.duration_s ? formatMinSec(p.duration_s) : '—';
+  if (kind === 'reps') return p.reps === null ? '—' : String(p.reps);
+  if (p.weight_kg === null && p.reps === null) return '—';
   return `${formatWeight(p.weight_kg)} × ${p.reps ?? '—'}`;
+}
+
+/** "1:15" for 75 s (U3 duration field). */
+export function formatMinSec(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Parses the duration field (U3): "1:15" (minutes and seconds) or plain seconds "75". Returns
+ * null for empty text and undefined while the text is not a duration yet ("1:", "1:7").
+ */
+export function parseDuration(text: string): number | null | undefined {
+  const t = text.trim().replace('.', ':');
+  if (t === '') return null;
+  const ms = /^(\d{1,3}):(\d{2})$/.exec(t);
+  if (ms) {
+    const sec = Number(ms[2]);
+    return sec < 60 ? Number(ms[1]) * 60 + sec : undefined;
+  }
+  if (/^\d{1,5}$/.test(t)) return Number(t);
+  return undefined;
 }
 
 /** Running timer: "00:34:12". */
