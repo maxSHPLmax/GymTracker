@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymTracker Account Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: four 390x844 phone artboards in a wrapping row, app's dark theme (single look by choice, same tokens as the V1 mocks). */
+:root{--bg:#0B0D10;--surface:#171A20;--field:#0F1115;--line:#262B33;--muted:#9AA3AF;--dim:#6B7380;--text:#F2F4F7;--accent:#C8F25A;--accent-ink:#0F1115;--warn:#F2B35A;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;margin:0;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 22px 'Space Grotesk',sans-serif;margin:0 0 4px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:70ch}
+.boards{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.board{flex:0 0 auto}
+.cap{font-size:12px;color:var(--muted);margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.phone{width:390px;max-width:100%;height:844px;background:#0F1115;border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column}
+.top{padding:18px 20px 10px;display:flex;justify-content:space-between;align-items:flex-end}
+.top h2{font:600 24px 'Space Grotesk',sans-serif;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.body{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;border-top:1px solid var(--line);background:#12151A;padding:10px 0 14px}
+.tabs span{flex:1;text-align:center;font-size:12px;color:var(--dim)}.tabs .on{color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:12px;height:48px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.ghost{border:1px solid var(--line);color:var(--text);border-radius:12px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:#262B33;color:var(--muted)}
+.pill.acc{background:rgba(200,242,90,.14);color:var(--accent)}
+.day{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.day.today{border-color:var(--accent)}
+.dn{font:600 15px 'Space Grotesk',sans-serif;color:var(--muted)}.today .dn{color:var(--accent)}
+.dt{font-weight:600;font-size:15px}.dx{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rest .dt{color:var(--dim);font-weight:500}
+.chev{color:var(--dim)}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ex b{font-size:15px}
+.t{display:grid;grid-template-columns:34px 1fr 1fr 1fr;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.cell{height:32px;border-radius:8px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:var(--text)}
+.cell.empty{color:var(--dim)}
+.n{font-weight:600;color:var(--muted);text-align:center;font-size:13px}
+.add{color:var(--accent);font-size:14px;font-weight:500}
+.note{font-size:12px;color:var(--warn)}
+.sets-done{background:rgba(200,242,90,.10)}
+.chk{height:32px;border-radius:8px;background:var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center}
+.chk.d{background:var(--accent);color:var(--accent-ink)}
+.t5{grid-template-columns:30px 1fr 1fr 1fr 40px}
+.ph{color:var(--dim)}
+</style>
+
+<style>
+.f{display:flex;flex-direction:column;gap:6px}.f label{font-size:12px;color:var(--muted)}
+.inp{height:44px;border-radius:10px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font-size:15px}
+.inp.ph2{color:var(--dim)}
+.st{display:flex;align-items:center;gap:8px;font-size:14px}.dotg{width:10px;height:10px;border-radius:5px;background:var(--accent)}.dotw{background:var(--warn)}
+.banner{border-radius:12px;padding:12px 14px;font-size:13px;background:rgba(242,179,90,.12);border:1px solid var(--warn);color:var(--text)}
+</style>
+<h1>Account and sync</h1>
+<p class="lead">Reached from a gear icon on Home. Three states of one screen. Synthetic data.</p>
+<div class="boards">
+<div class="board"><p class="cap">1 · Not signed in</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Home</p><h2>Account</h2></div></div>
+<div class="body">
+ <div class="card" style="font-size:13px;color:var(--muted)">Sign in to keep your workouts on your own server and see them on the web. Without signing in, everything stays on this phone.</div>
+ <div class="f"><label>Server address</label><div class="inp">https://max.tail047eb9.ts.net:8446</div></div>
+ <div class="f"><label>User name</label><div class="inp">max</div></div>
+ <div class="f"><label>Password</label><div class="inp">••••••••••</div></div>
+ <div class="btn">Sign in</div>
+ <div class="note">Needs Tailscale to be on.</div>
+</div><div class="tabs"><span class="on">Home</span><span>Plan</span><span>History</span><span>Exercises</span><span>Progress</span></div></div></div>
+
+<div class="board"><p class="cap">2 · Signed in and synced</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Home</p><h2>Account</h2></div></div>
+<div class="body">
+ <div class="card" style="display:flex;flex-direction:column;gap:10px">
+  <div class="row"><b>max</b><span class="pill acc">Signed in</span></div>
+  <div class="sub" style="margin:0">max.tail047eb9.ts.net:8446</div>
+  <div class="st"><span class="dotg"></span>Synced today at 15:42</div>
+  <div class="st" style="color:var(--muted)">0 changes waiting</div>
+ </div>
+ <div class="btn">Sync now</div>
+ <div class="ghost">Sign out</div>
+ <div class="note">Signing out keeps all data on this phone.</div>
+</div><div class="tabs"><span class="on">Home</span><span>Plan</span><span>History</span><span>Exercises</span><span>Progress</span></div></div></div>
+
+<div class="board"><p class="cap">3 · Server not reachable</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Home</p><h2>Account</h2></div></div>
+<div class="body">
+ <div class="banner">Cannot reach the server. Tailscale may be off or the server is down. Your data is safe on this phone and will be sent when the connection returns.</div>
+ <div class="card" style="display:flex;flex-direction:column;gap:10px">
+  <div class="row"><b>max</b><span class="pill acc">Signed in</span></div>
+  <div class="st"><span class="dotg dotw"></span>Last sync yesterday at 19:10</div>
+  <div class="st" style="color:var(--warn)">7 changes waiting</div>
+ </div>
+ <div class="btn">Try again</div>
+ <div class="ghost">Sign out</div>
+ <div class="card" style="font-size:12px;color:var(--muted)">If the session has expired, this screen asks for the password again. Nothing is deleted.</div>
+</div><div class="tabs"><span class="on">Home</span><span>Plan</span><span>History</span><span>Exercises</span><span>Progress</span></div></div></div>
+</div>
+
+</body></html>
