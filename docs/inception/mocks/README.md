@@ -25,3 +25,5 @@ Rest timer (owner, 3 Dec 2026, D26):
 | File | Screen | Decision |
 |---|---|---|
 | `v2/RestTimer.html` | Resting, rest over, locked phone, rest time per exercise | D26 |
+
+| `v2/HistoryDetails.html` | Visit details, Progress exercise picker (owner "looks good", 3 Dec 2026) | D28 |

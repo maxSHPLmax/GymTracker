@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymTracker History Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: four 390x844 phone artboards in a wrapping row, app's dark theme (single look by choice, same tokens as the V1 mocks). */
+:root{--bg:#0B0D10;--surface:#171A20;--field:#0F1115;--line:#262B33;--muted:#9AA3AF;--dim:#6B7380;--text:#F2F4F7;--accent:#C8F25A;--accent-ink:#0F1115;--warn:#F2B35A;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;margin:0;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 22px 'Space Grotesk',sans-serif;margin:0 0 4px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:70ch}
+.boards{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.board{flex:0 0 auto}
+.cap{font-size:12px;color:var(--muted);margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.phone{width:390px;max-width:100%;height:844px;background:#0F1115;border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column}
+.top{padding:18px 20px 10px;display:flex;justify-content:space-between;align-items:flex-end}
+.top h2{font:600 24px 'Space Grotesk',sans-serif;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.body{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;border-top:1px solid var(--line);background:#12151A;padding:10px 0 14px}
+.tabs span{flex:1;text-align:center;font-size:12px;color:var(--dim)}.tabs .on{color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:12px;height:48px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.ghost{border:1px solid var(--line);color:var(--text);border-radius:12px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:#262B33;color:var(--muted)}
+.pill.acc{background:rgba(200,242,90,.14);color:var(--accent)}
+.day{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.day.today{border-color:var(--accent)}
+.dn{font:600 15px 'Space Grotesk',sans-serif;color:var(--muted)}.today .dn{color:var(--accent)}
+.dt{font-weight:600;font-size:15px}.dx{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rest .dt{color:var(--dim);font-weight:500}
+.chev{color:var(--dim)}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ex b{font-size:15px}
+.t{display:grid;grid-template-columns:34px 1fr 1fr 1fr;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.cell{height:32px;border-radius:8px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:var(--text)}
+.cell.empty{color:var(--dim)}
+.n{font-weight:600;color:var(--muted);text-align:center;font-size:13px}
+.add{color:var(--accent);font-size:14px;font-weight:500}
+.note{font-size:12px;color:var(--warn)}
+.sets-done{background:rgba(200,242,90,.10)}
+.chk{height:32px;border-radius:8px;background:var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center}
+.chk.d{background:var(--accent);color:var(--accent-ink)}
+.t5{grid-template-columns:30px 1fr 1fr 1fr 40px}
+.ph{color:var(--dim)}
+</style>
+
+<style>
+.vrow{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.vrow span:last-child{font-weight:600}
+.best{font-size:11px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:99px;padding:2px 8px}
+.search{height:40px;border-radius:12px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--dim);font-size:14px}
+.li{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+</style>
+<h1>History: visit details and exercise picker</h1>
+<p class="lead">Two screens that the approved V1 mocks do not have. The History calendar and the Progress page itself stay as approved (D15). Synthetic data.</p>
+<div class="boards">
+<div class="board"><p class="cap">1 · Visit details (from History or Home)</p><div class="phone">
+<div class="top"><div><p class="sub">‹ History · Sat 28 Nov</p><h2>Legs</h2></div><span class="add" style="font-size:20px">⋯</span></div>
+<div class="body">
+ <div class="card" style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span><b style="color:var(--text);font-size:18px">58 min</b><br>16:05 to 17:03</span><span><b style="color:var(--text);font-size:18px">13</b><br>sets</span><span><b style="color:var(--text);font-size:18px">7,215</b><br>kg volume</span></div>
+ <div class="ex"><div class="row"><b>Squat</b><span class="best">New best 1RM</span></div>
+  <div class="vrow"><span>W</span><span>40 kg × 10</span></div><div class="vrow"><span>1</span><span>100 kg × 8</span></div><div class="vrow"><span>2</span><span>100 kg × 8</span></div><div class="vrow"><span>3</span><span>100 kg × 7</span></div></div>
+ <div class="ex"><b>Romanian deadlift</b><div class="vrow"><span>1</span><span>80 kg × 10</span></div><div class="vrow"><span>2</span><span>80 kg × 10</span></div><div class="vrow"><span>3</span><span>80 kg × 9</span></div></div>
+ <div class="ex"><b>Assisted pull-up</b><div class="vrow"><span>1</span><span>-20 kg × 8</span></div><div class="vrow"><span>2</span><span>-15 kg × 8</span></div></div>
+ <div class="ghost">Repeat this workout</div>
+ <div class="note">⋯ menu: Rename, Delete visit.</div>
+</div>
+<div class="tabs"><span>Home</span><span>Plan</span><span class="on">History</span><span>Exercises</span><span>Progress</span></div></div></div>
+
+<div class="board"><p class="cap">2 · Progress tab: pick an exercise</p><div class="phone">
+<div class="top"><div><p class="sub">Exercises you have trained</p><h2>Progress</h2></div></div>
+<div class="body">
+ <div class="search">Search exercises</div>
+ <div class="li"><div><b>Bench press</b><div class="sub">Chest · 18 sessions</div></div><div style="text-align:right"><b>91.8</b><div class="sub">Est. 1RM kg</div></div></div>
+ <div class="li"><div><b>Squat</b><div class="sub">Legs · 14 sessions</div></div><div style="text-align:right"><b>126.7</b><div class="sub">Est. 1RM kg</div></div></div>
+ <div class="li"><div><b>Deadlift</b><div class="sub">Back · 11 sessions</div></div><div style="text-align:right"><b>150.0</b><div class="sub">Est. 1RM kg</div></div></div>
+ <div class="li"><div><b>Assisted pull-up</b><div class="sub">Back · 9 sessions</div></div><div style="text-align:right"><b>-15</b><div class="sub">Best kg (assist)</div></div></div>
+ <div class="li"><div><b>Pull-up</b><div class="sub">Back · 7 sessions</div></div><div style="text-align:right"><b>10</b><div class="sub">Best reps (BW)</div></div></div>
+ <div class="li"><div><b>Plank</b><div class="sub">Core · 6 sessions</div></div><div style="text-align:right"><b>1:15</b><div class="sub">Best time</div></div></div>
+ <div class="note">Newest trained first. Tapping opens the approved exercise page (chart and recent sessions).</div>
+</div>
+<div class="tabs"><span>Home</span><span>Plan</span><span>History</span><span>Exercises</span><span class="on">Progress</span></div></div></div>
+</div>
+
+</body></html>

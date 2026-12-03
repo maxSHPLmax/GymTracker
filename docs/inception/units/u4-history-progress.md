@@ -1,8 +1,8 @@
 # Unit U4: History and progress
 
-**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U4", the open questions are answered and this line is changed.**
+**Status: proposed (design session, 3 Dec 2026); open questions answered in D28. Build only after the owner says "please implement U4" and this line is changed.**
 
-Decisions: D15 (mocks approved as direction), D22 (set types, body weight, negative weights), D23 and D26 (plan and rest do not change here). Mocks: `mocks/v1/History.dc.html` (month calendar, visits, "New best" tag) and `mocks/v1/Progress.dc.html` (best set, estimated 1RM, chart, recent sessions). Not yet drawn: the visit details screen and the exercise picker of the Progress tab **[see open question 1]**. Depends on U1.
+Decisions: D15 (mocks approved as direction), D22 (set types, body weight, negative weights), D23 and D26 (plan and rest do not change here). Mocks: `mocks/v1/History.dc.html` (month calendar, visits, "New best" tag) and `mocks/v1/Progress.dc.html` (best set, estimated 1RM, chart, recent sessions). Visit details and the exercise picker of the Progress tab: `mocks/v2/HistoryDetails.html` (approved, D28). Depends on U1.
 
 ## Goal
 Look back: see past visits by date, open one to see its exercises and sets, and see how each exercise develops over time.
@@ -41,7 +41,7 @@ Export and import (CSV), body weight tracking, per-muscle statistics, sharing, p
 Build record: D27. Answers to the open questions: D28. Next free after this: D29.
 
 ## Open questions
-1. The visit details screen and the exercise picker of the Progress tab are not in the approved mocks. Proposed: the design session draws them and the owner approves ("Looks good") before "please implement U4". **[TBD, owner]**
-2. "New best" tag: a visit that contains a new best estimated 1RM for any exercise (compared with all earlier visits; the first time an exercise is done does not count). **[TBD, owner]**
-3. Chart: proposed `react-native-svg` (works on Android and web, part of the Expo ecosystem) with hand-written scales; no chart library. **[TBD, owner]**
-4. Weight-only or time exercises (planks): the page shows the best duration and no 1RM. Proposed as stated; confirm. **[TBD, owner]**
+1. The visit details screen and the exercise picker of the Progress tab are not in the approved mocks. Drawn and approved as `mocks/v2/HistoryDetails.html`. **Answered: as proposed (owner, 3 Dec 2026, D28).**
+2. "New best" tag: a visit that contains a new best estimated 1RM for any exercise (compared with all earlier visits; the first time an exercise is done does not count). **Answered: as proposed (owner, 3 Dec 2026, D28).**
+3. Chart: proposed `react-native-svg` (works on Android and web, part of the Expo ecosystem) with hand-written scales; no chart library. **Answered: as proposed (owner, 3 Dec 2026, D28).**
+4. Weight-only or time exercises (planks): the page shows the best duration and no 1RM. Proposed as stated; confirm. **Answered: as proposed (owner, 3 Dec 2026, D28).**
