@@ -1,0 +1,96 @@
+# Builds the Android app on every push and, from main only, publishes the APK as a GitHub release "apk-<run>" (D16, pattern of the
+# owner's Electricity_Consumption_App). Debug build: Expo's prebuild template brings the same debug
+# keystore every time, so each build installs over the previous one. No secrets, no Play Store.
+# Newest APK, fixed address for the phone:
+# https://github.com/maxSHPLmax/GymTracker/releases/download/android/gymtracker.apk
+name: Android app
+
+on:
+  push:                        # every branch builds; only main publishes
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+  pull_request:                # build check only; nothing is published from a pull request
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Generate the native project (android/ is not committed)
+        working-directory: app
+        env:
+          CI: "1"
+          EXPO_NO_GIT_STATUS: "1"
+        run: npx expo prebuild --platform android --no-install
+      - name: Build (debug)
+        working-directory: app/android
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon assembleDebug 2>&1 | tee build.log || {
+            grep -E '^e: |What went wrong' -A1 build.log | head -40 | sed 's/^/::error::/'
+            exit 1
+          }
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/gymtracker.apk"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: gymtracker-apk
+          path: gymtracker.apk
+          retention-days: 14
+
+  publish:
+    name: Publish release
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # only this job may create the release
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: gymtracker-apk
+      - name: Release apk-<run> and the fixed release "android"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          gh release create "apk-${GITHUB_RUN_NUMBER}" gymtracker.apk \
+            --target "$GITHUB_SHA" --latest=false \
+            --title "GymTracker ${GITHUB_RUN_NUMBER} (${BRANCH})" \
+            --notes "Debug build from ${BRANCH} at ${GITHUB_SHA::7}. Installs over the previous build (same key)."
+          if ! gh release view android >/dev/null 2>&1; then
+            gh release create android --target "$GITHUB_SHA" --latest=false \
+              --title "GymTracker – newest build" --notes "Always the newest Android build."
+          fi
+          gh release upload android gymtracker.apk --clobber
+          gh release edit android --latest=false \
+            --notes "Newest build: ${GITHUB_RUN_NUMBER} from ${BRANCH} at ${GITHUB_SHA::7}."

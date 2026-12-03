@@ -1,0 +1,59 @@
+# Tests on every push and pull request (D16). The Android APK is built by android.yml. No secrets.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server (tests, scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"      # same as the Pi
+      - name: Tests
+        run: python -m unittest discover -s tests/server -t . -v
+      - name: Deploy scripts (syntax and a dry run)
+        run: |
+          for f in deploy/*.sh; do bash -n "$f"; done
+          GT_ETC="$(mktemp -d)" bash deploy/install.sh --dry-run --port 18080
+
+  app:
+    name: App (types, lint, tests, web build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
+      - name: Tests
+        run: npx jest --ci
+      - name: Web build
+        run: npx expo export --platform web
