@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week plan mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped app's design review sheet, calm and exact.
+   IDEA: four phone screens laid on the table, the flow read left to right.
+   PICTURE: the phones themselves, app dark theme (D15 tokens).
+   COLOUR and TYPE: app tokens #0F1115 / #C8F25A; Inter + Space Grotesk.
+   LAYOUT: short brief on top, then a horizontal row of 390px screens with captions. */
+:root{color-scheme:dark;--bg:#0B0D10;--ink:#F2F4F7;--soft:#C3C9D2;--muted:#9AA3AF;--faint:#6B7380;--sur:#171A20;--rai:#1D2129;--bd:#262B33;--bds:#343A44;--acc:#C8F25A;--tint:rgba(200,242,90,.10);--on:#0F1115}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:'Space Grotesk',Inter,sans-serif}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.intro{max-width:980px}
+.intro h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+.intro p{margin:0 0 14px;color:var(--soft);max-width:70ch}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.rules li{background:var(--sur);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;color:var(--soft);font-size:15px}
+.rules b{color:var(--ink);display:block;margin-bottom:2px}
+.q{margin-top:16px;border:1px solid var(--acc);background:var(--tint);border-radius:14px;padding:14px 16px;max-width:980px}
+.q b{color:var(--acc)}
+.row{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px max(5vw,16px) 40px}
+figure{margin:0;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;width:390px}
+figcaption{color:var(--muted);font-size:14px;max-width:390px}
+figcaption b{color:var(--ink);font-size:15px;display:block}
+.ph{width:390px;height:844px;background:#0F1115;border:1px solid var(--bd);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{padding:22px 20px 8px}
+.cap{font-size:13px;color:var(--muted)}
+.ttl{font-size:28px;font-weight:700;margin:0;line-height:1.15}
+.body{padding:8px 20px 20px;display:flex;flex-direction:column;gap:12px;flex:1;overflow:hidden}
+.sec{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:6px}
+.card{background:var(--sur);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+.day{display:grid;grid-template-columns:44px 1fr 18px;gap:10px;align-items:center;padding:11px 14px}
+.day .d{font-weight:600;color:var(--muted);font-size:14px}
+.day .n{font-weight:600;font-size:15px}
+.day .m{font-size:12px;color:var(--muted)}
+.day.rest .n{color:var(--faint);font-weight:500}
+.day.today{border-color:var(--acc)}
+.day.today .d{color:var(--acc)}
+.chev{color:var(--faint)}
+.btn{height:56px;border-radius:16px;background:var(--acc);color:var(--on);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;border:0}
+.btn2{height:48px;border-radius:12px;border:1px solid var(--bd);background:var(--sur);color:var(--ink);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.link{color:var(--acc);font-size:14px;font-weight:600}
+.ex h3{margin:0;font-size:16px;display:flex;justify-content:space-between}
+.ex h3 span{color:var(--faint);font-weight:400}
+.grid{display:grid;grid-template-columns:34px 1fr 1fr 40px;gap:8px;align-items:center;font-size:14px}
+.grid.h{color:var(--faint);font-size:12px;margin:8px 0 2px}
+.cell{height:36px;border-radius:10px;background:var(--rai);display:flex;align-items:center;justify-content:center;font-weight:600}
+.cell.w{color:var(--muted)}
+.lbl{color:var(--muted);font-weight:600;text-align:center}
+.lbl.wu{color:#F5B84B}
+.chk{width:36px;height:36px;border-radius:10px;border:1px solid var(--bds);display:flex;align-items:center;justify-content:center;color:var(--faint)}
+.chk.off{opacity:.35}
+.addset{color:var(--muted);font-size:13px;font-weight:600;text-align:center;padding-top:8px}
+.week{display:flex;justify-content:space-between;padding:4px 2px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:5px;background:#2A2F37}
+.dot.on{background:var(--acc)}.dot.pl{background:transparent;border:2px solid var(--faint)}.dot.td{background:transparent;border:2px solid var(--acc)}
+.stats{display:flex;gap:10px}.st{flex:1}.st .num{font-size:24px;font-weight:700}.st .m{font-size:12px;color:var(--muted)}
+.plan{border-color:var(--bds);display:flex;flex-direction:column;gap:6px}
+.plan .n{font-size:18px;font-weight:700}
+.plan .m{font-size:13px;color:var(--soft)}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 10px;border-bottom:1px solid var(--bd)}
+.icb{width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--sur);display:flex;align-items:center;justify-content:center;color:var(--soft)}
+.pill{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--bds);border-radius:999px;padding:3px 10px}
+.note{font-size:13px;color:var(--muted);text-align:center}
+.foot{padding:12px 16px 20px;border-top:1px solid var(--bd);background:#0F1115;display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--bd);padding:10px 0 16px;font-size:11px;color:var(--faint)}
+.tabs span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tabs i{width:20px;height:20px;border-radius:6px;border:2px solid currentColor;display:block}
+.tabs .on{color:var(--acc)}
+.seg{display:flex;background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:3px}
+.seg span{flex:1;text-align:center;font-size:14px;padding:8px 0;border-radius:9px;color:var(--muted)}
+.seg .on{background:var(--rai);color:var(--ink);font-weight:600}
+.sample{font-size:13px;color:var(--faint);margin-top:12px}
+@media(max-width:600px){.row{gap:18px}}
+</style>
+</head>
+<body>
+<section class="band intro">
+  <h1>Week plan: plan workouts ahead, start them when you are ready</h1>
+  <p>Mock for a new unit after U2. You plan your week once in a new Plan tab. On a planned day, Home offers today's workout ready to go. You can change it for today before or during the workout. The timer starts only when you press Start.</p>
+  <ul class="rules">
+    <li><b>1. The week repeats</b>Each weekday has a planned workout or is a rest day. The plan repeats every week until you change it.</li>
+    <li><b>2. A plan holds targets</b>Exercises in order, sets with target kg and reps, and warm-up sets. Kg can be empty (BW) or negative.</li>
+    <li><b>3. Today is a copy</b>Opening today's plan makes a workout that has not started yet. Edits change today only. "Save to plan" also updates that weekday.</li>
+    <li><b>4. Targets are real values</b>Target kg and reps are filled into the set rows, so ✓ saves them as done. Last time's values still show in grey.</li>
+    <li><b>5. Start runs the clock</b>The visit's time counts from Start, not from opening. Not started by midnight? The copy stays, ready, until you start or discard it.</li>
+    <li><b>6. No plan, no change</b>On an unplanned day Home works as it does now: Start workout, Repeat last.</li>
+  </ul>
+  <div class="q"><b>One question:</b> should the plan be one repeating week (recommended: set up once, fewer taps), or a plan per calendar week (each week planned separately, e.g. a deload week)? A per-week plan could later be added as "copy last week".</div>
+</section>
+
+<div class="row" aria-label="Screens, scroll sideways">
+
+<figure>
+<div class="ph">
+  <div class="top"><div class="cap">Repeats every week</div><h1 class="ttl">Plan</h1></div>
+  <div class="body">
+    <div class="sec">This week · goal 3</div>
+    <div class="card day"><span class="d">Mon</span><div><div class="n">Upper body</div><div class="m">5 exercises · 17 sets</div></div><span class="chev">›</span></div>
+    <div class="card day rest"><span class="d">Tue</span><div class="n">Rest</div><span class="chev">›</span></div>
+    <div class="card day rest"><span class="d">Wed</span><div class="n">Rest</div><span class="chev">›</span></div>
+    <div class="card day today"><span class="d">Thu</span><div><div class="n">Legs and back</div><div class="m">Today · 4 exercises · 14 sets</div></div><span class="chev">›</span></div>
+    <div class="card day rest"><span class="d">Fri</span><div class="n">Rest</div><span class="chev">›</span></div>
+    <div class="card day"><span class="d">Sat</span><div><div class="n">Full body</div><div class="m">6 exercises · 18 sets</div></div><span class="chev">›</span></div>
+    <div class="card day rest"><span class="d">Sun</span><div class="n">Rest</div><span class="chev">›</span></div>
+    <div class="note">3 workouts planned · tap a day to edit</div>
+  </div>
+  <div class="tabs"><span><i></i>Home</span><span class="on"><i></i>Plan</span><span><i></i>History</span><span><i></i>Exercises</span><span><i></i>Progress</span></div>
+</div>
+<figcaption><b>A. Plan tab</b>A new fifth tab. Seven weekdays, each a workout or a rest day. Today is outlined.</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+  <div class="hdr"><span class="icb">‹</span><span style="font-weight:600">Thursday</span><span class="icb">⋯</span></div>
+  <div class="body">
+    <div class="seg"><span class="on">Workout</span><span>Rest day</span></div>
+    <div class="card" style="font-size:18px;font-weight:700">Legs and back</div>
+    <div class="card ex">
+      <h3>Back squat <span>⋮⋮</span></h3>
+      <div class="grid h"><span>Set</span><span>Target kg</span><span>Reps</span><span></span></div>
+      <div class="grid"><span class="lbl wu">W</span><span class="cell w">40</span><span class="cell w">10</span><span class="chk">×</span></div>
+      <div class="grid" style="margin-top:6px"><span class="lbl">1</span><span class="cell">80</span><span class="cell">8</span><span class="chk">×</span></div>
+      <div class="grid" style="margin-top:6px"><span class="lbl">2</span><span class="cell">80</span><span class="cell">8</span><span class="chk">×</span></div>
+      <div class="grid" style="margin-top:6px"><span class="lbl">3</span><span class="cell">80</span><span class="cell">8</span><span class="chk">×</span></div>
+      <div class="addset">+ Add set</div>
+    </div>
+    <div class="card ex">
+      <h3>Assisted pull-up <span>⋮⋮</span></h3>
+      <div class="grid h"><span>Set</span><span>Target kg</span><span>Reps</span><span></span></div>
+      <div class="grid"><span class="lbl">1</span><span class="cell">-20</span><span class="cell">8</span><span class="chk">×</span></div>
+      <div class="grid" style="margin-top:6px"><span class="lbl">2</span><span class="cell">-20</span><span class="cell">8</span><span class="chk">×</span></div>
+    </div>
+    <div class="card day"><span class="d">3</span><div><div class="n">Romanian deadlift</div><div class="m">3 × 70 kg × 10</div></div><span class="chev">›</span></div>
+    <div class="card day"><span class="d">4</span><div><div class="n">Plank</div><div class="m">3 × BW × 45</div></div><span class="chev">›</span></div>
+    <div class="btn2">+ Add exercise</div>
+  </div>
+</div>
+<figcaption><b>B. Edit a planned day</b>Name, exercises in order (drag ⋮⋮), sets with target kg and reps. Tap a set number for warm-up; × removes a set. Saves as you type.</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+  <div class="top"><div class="cap">Thursday, 3 December</div><h1 class="ttl">Gym</h1></div>
+  <div class="body">
+    <div class="card plan">
+      <div class="cap">Today's plan</div>
+      <div class="n">Legs and back</div>
+      <div class="m">Back squat, Assisted pull-up, Romanian deadlift, Plank</div>
+      <div class="m" style="color:var(--muted)">4 exercises · 14 sets · about 55 min</div>
+    </div>
+    <div class="btn">▶ Open today's workout</div>
+    <div class="btn2" style="justify-content:space-between"><span>Start an empty workout</span><span class="chev">›</span></div>
+    <div class="sec">This week</div>
+    <div class="stats">
+      <div class="card st"><div class="num">1</div><div class="m">visit, goal 3</div></div>
+      <div class="card st"><div class="num">1h 02</div><div class="m">in the gym</div></div>
+      <div class="card st"><div class="num">17</div><div class="m">sets</div></div>
+    </div>
+    <div class="week">
+      <span class="wd">M<span class="dot on"></span></span><span class="wd">T<span class="dot"></span></span><span class="wd">W<span class="dot"></span></span><span class="wd">T<span class="dot td"></span></span><span class="wd">F<span class="dot"></span></span><span class="wd">S<span class="dot pl"></span></span><span class="wd">S<span class="dot"></span></span>
+    </div>
+    <div class="note">Filled: visited · outlined grey: planned</div>
+  </div>
+  <div class="tabs"><span class="on"><i></i>Home</span><span><i></i>Plan</span><span><i></i>History</span><span><i></i>Exercises</span><span><i></i>Progress</span></div>
+</div>
+<figcaption><b>C. Home on a planned day</b>Today's plan replaces "Repeat last". Opening it does not start the clock. The week strip also marks planned days.</figcaption>
+</figure>
+
+<figure>
+<div class="ph">
+  <div class="hdr"><span class="icb">⌄</span><div style="text-align:center"><div style="font-weight:700">Legs and back</div><div class="cap">Not started · today only</div></div><span class="icb">⋯</span></div>
+  <div class="body">
+    <div class="card ex">
+      <h3>Back squat <span>⋯</span></h3>
+      <div class="grid h" style="grid-template-columns:34px 64px 1fr 1fr 40px"><span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="grid" style="grid-template-columns:34px 64px 1fr 1fr 40px"><span class="lbl wu">W</span><span class="cap">40 × 10</span><span class="cell w">40</span><span class="cell w">10</span><span class="chk off">✓</span></div>
+      <div class="grid" style="grid-template-columns:34px 64px 1fr 1fr 40px;margin-top:6px"><span class="lbl">1</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk off">✓</span></div>
+      <div class="grid" style="grid-template-columns:34px 64px 1fr 1fr 40px;margin-top:6px"><span class="lbl">2</span><span class="cap">77.5 × 8</span><span class="cell">80</span><span class="cell">8</span><span class="chk off">✓</span></div>
+      <div class="grid" style="grid-template-columns:34px 64px 1fr 1fr 40px;margin-top:6px"><span class="lbl">3</span><span class="cap">77.5 × 7</span><span class="cell">80</span><span class="cell">8</span><span class="chk off">✓</span></div>
+      <div class="addset">+ Add set</div>
+    </div>
+    <div class="card ex">
+      <h3>Assisted pull-up <span>⋯</span></h3>
+      <div class="grid h" style="grid-template-columns:34px 64px 1fr 1fr 40px"><span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="grid" style="grid-template-columns:34px 64px 1fr 1fr 40px"><span class="lbl">1</span><span class="cap">-25 × 8</span><span class="cell">-20</span><span class="cell">8</span><span class="chk off">✓</span></div>
+    </div>
+    <div class="note">+ 2 more exercises below · + Add exercise</div>
+  </div>
+  <div class="foot">
+    <div class="btn">▶ Start workout</div>
+    <div class="note"><span class="link">Save changes to Thursday's plan</span> · Discard</div>
+  </div>
+</div>
+<figcaption><b>D. Today's workout, not started</b>Targets are already filled in. Change anything for today. ✓ is greyed out until Start. After Start it is the U1 workout screen.</figcaption>
+</figure>
+
+</div>
+<p class="band sample" style="padding-top:0">Sample data only. Dark theme and tokens as in the approved V1 mocks (D15).</p>
+</body>
+</html>

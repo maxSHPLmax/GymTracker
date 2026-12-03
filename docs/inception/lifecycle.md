@@ -60,7 +60,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D4 | **Superseded by D14.** Was: provisional Expo stack. |
 | D5 | **Superseded by D10.** Was: device-only V1. |
 | D6 | **Provisional (O4).** Weights in kg with a setting for lb. Not confirmed (design session, 2 Dec 2026). |
-| D7 | **Provisional (O5).** No templates in V1; "repeat last workout" instead. Not confirmed (design session, 2 Dec 2026). |
+| D7 | **Superseded by D23.** **Provisional (O5).** No templates in V1; "repeat last workout" instead. Not confirmed (design session, 2 Dec 2026). |
 | D8 | Repository: private GitHub repo `GymTracker` on the owner's account (O3 resolved as a new repository); local folder `D:\Projects\GymTracker` beside `D:\Projects\dmcp` (design session on the owner's instruction, 2 Dec 2026). |
 | D9 | Five draft mocks (Home, Active workout with rest timer, Add exercise, History, Exercise progress) are drawn and wait for the owner's review; none is approved yet (design session, 2 Dec 2026). |
 
@@ -77,8 +77,9 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D20 | **Pi deployment of the sync server (owner ran the install, 3 Dec 2026).** `GT_PORT` is 9999 on the Pi (closes U0 open question 2; 8765 belongs to the owner's Mimika backup server and must stay untouched). Published on the tailnet only at HTTPS port 8446 (`tailscale serve --https=8446`); the account exists, the database is at schema 1 and the daily backup timer is on. One mishap: the first `tailscale serve` command pointed :8443 at the Mimika port and replaced its public (Funnel) entry; the owner restored it the same day with `tailscale funnel --https=8443`. Rule for later: before any `tailscale serve` or `funnel` command, run `tailscale serve status` and use a port that is not listed. |
 | D21 | **Build record U1 Workout (owner: "please implement U1", 3 Dec 2026; built 3 Dec 2026 on `unit/u1-workout`).** Home tab (start or resume, repeat last, this week with goal 3, recent visits with duration, sets and volume; long press deletes a visit), Active workout route (editable name, running time from `started_at`, sets with previous values, kg with minus for counterweights, reps, done, warm-up, add and remove), minimal Add exercise (search and create by name). Store migrations 2 (`set_type`, workout `name`) and 3 (30 built-in exercises with fixed UUIDs). Rules as D22; builder choices listed under "Builder notes" in `units/u1-workout.md`. Tests: 34 app tests (store and screen). Checked in the browser; Android by the CI APK build. |
 | D22 | **U1 rules (owner, 3 Dec 2026, "ok" to the proposals).** Seed about 30 common exercises by migration; empty weight means body weight ("BW", counts 0 in volume); negative weight allowed for counterweight machines (counts 0 in volume, least assistance is the best set); weekly goal fixed at 3; warm-up set type via migration 2, excluded from volume. Details in `units/u1-workout.md`. |
+| D23 | **Week plan replaces "no templates" (owner, 3 Dec 2026).** The owner wants to compose a workout before starting it, planned for a whole week, with today's workout editable after it is taken from the plan. This supersedes D7 (no templates in V1). Mock `mocks/v2/WeekPlan.html` approved (owner: "PC mock looks good", 3 Dec 2026): Plan tab, edit a planned day, Home on a planned day, today's workout before Start. The six rules shown in the mock are **Provisional** until the owner answers the U6 brief's open questions; whether the plan repeats every week or is planned per calendar week is **[TBD]** (U6 open question 1). |
 
-Next free ID: D21.
+Next free ID: D26 (D24 and D25 are reserved for U6).
 
 ## 7. Open questions
 
@@ -88,7 +89,7 @@ Next free ID: D21.
 | O2 | **Closed by D14.** Stack. | Expo (React Native, TypeScript): native Android and a good web build from one codebase. Alternatives: Flutter (heavier web), a PWA (no Play Store, weaker background timers). |
 | O3 | Repository. | **Closed by D8**: new private repo `GymTracker`. Reuse of MyFit, MyFit-Android or BFit180 not asked yet. |
 | O4 | Units: kg only, or kg and lb? | kg with a setting for lb. |
-| O5 | Are templates (routines such as "Push day") needed in V1? | Not in V1; "repeat a past workout" covers most of it. |
+| O5 | **Closed by D23 (week plan).** Are templates (routines such as "Push day") needed in V1? | Not in V1; "repeat a past workout" covers most of it. |
 | O6 | **Closed by D11.** Backend and login for sync. | Supabase (Postgres, email or Google login, row-level security so each user sees only their data; free tier is enough). Alternative: Firebase. |
 | O7 | Offline use in the gym (weak signal)? | Yes: the app works offline and syncs when back online. |
 | O8 | Who uses the app: only you, or others later? | Only you for now; accounts still required for sync, no public sign-up flow in V1. |
