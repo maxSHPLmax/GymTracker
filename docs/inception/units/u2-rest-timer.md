@@ -1,6 +1,6 @@
 # Unit U2: Rest timer
 
-**Status: proposed (design session, 3 Dec 2026). Not approved for build. Build only after the owner says "please implement U2" and this line is changed.**
+**Status: approved for build (owner: "please implement U2", 3 Dec 2026). Built 3 Dec 2026 on `unit/u2-rest-timer` (D25).**
 
 Decisions: D15, D22 (set types), D23 (plan), D26 (rest time per exercise). Mocks: `mocks/v2/RestTimer.html` (screens A to D and the rules at its top; approved by the owner, D26) and `mocks/v1/Workout.dc.html` (the original rest bar, D15). Where they differ, `RestTimer.html` wins. Depends on U1 (and U6, which only changes how a workout is opened).
 
@@ -39,5 +39,14 @@ A global Settings screen, interval and circuit timers, a lock-screen live countd
 Build record: D25. Next free after this: D27. Owner's choice of mock and per-exercise rest: D26.
 
 ## Open questions
-1. Warm-up sets: start a rest with a fixed 0:45 (proposed in the mock). The owner did not answer; the builder uses 0:45 and records it. **[TBD, owner to confirm]**
-2. Sound: a short built-in beep bundled with the app, no third-party audio. **[TBD, owner to confirm]**
+1. Warm-up sets: start a rest with a fixed 0:45 (proposed in the mock). The owner did not answer; the builder used 0:45 (constant `WARM_UP_REST_S` in `app/src/rest/rest.ts`). **Provisional, owner to confirm.**
+2. Sound: a short built-in beep bundled with the app, no third-party audio. The builder generated a synthetic two-tone beep (`app/assets/sounds/rest_end.wav`). **Provisional, owner to confirm.**
+
+## Builder notes
+- Code: `app/src/rest/` (`rest.ts` timer logic and store access, `service.ts` actions, `notifier.native.ts` Android notifications, `notifier.ts` no-op on web, `alert.ts` sound and vibration, `rest-bar.tsx`, `rest-sheet.tsx`). Migration 5 adds `exercise.rest_s` (15 to 300 s, null = 90 s).
+- The running rest is stored in `settings` as `rest_state` (JSON with the absolute end time), so it survives the app being killed.
+- Android notification channels cannot change after creation, so there are four end channels (sound and vibration on or off) plus a quiet "Resting" channel; the switches pick the channel.
+- In the foreground the notifications stay in the shade without a banner or sound; the in-app bar alerts instead.
+- When the rest ends with the app in the background, the "Resting" notification stays until the app is opened again, then it is cleared.
+- When no set is left, the green bar says "Rest over" instead of "Go: ...".
+- Not verified on a device: notifications, +15 s and Skip from the notification (especially with the app killed), exact alarm timing and silent mode. Checked in the browser (web) and by tests with a mock notifier.
