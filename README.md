@@ -86,6 +86,6 @@ sudo systemctl enable --now gymtracker gymtracker-backup.timer
 sudo bash deploy/check.sh
 ```
 
-Update after a new version (for example U5, which adds the sync table): `git pull`, then `sudo bash deploy/install.sh --port <same port>` (it copies the code, migrates the database and restarts the service), then `sudo bash deploy/check.sh` (it shows the schema version and the number of synced rows).
+Update after a new version (for example U5, which adds the sync table): `git pull`, then `sudo bash deploy/install.sh` with no `--port` (`--port` is for the first install only: the script stops when that port is already in use, which it is while the service runs; it copies the code, migrates the database and restarts the service), then `sudo bash deploy/check.sh` (it shows the schema version and the number of synced rows).
 
 The service listens on `127.0.0.1` only. Publish it on the tailnet with `tailscale serve` (no public URL, D12). Backups are SQLite online copies to the external drive, daily at 03:30. Restore: `sudo bash deploy/restore.sh <backup file>` (on a fresh Pi run `install.sh --port <port> --no-start` first).
