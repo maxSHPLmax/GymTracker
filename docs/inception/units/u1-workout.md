@@ -18,16 +18,18 @@ The core loop works on the device: start a visit, add exercises, log sets, finis
 5. **Add exercise (minimal):** a search box over the exercises in the store plus "create new" (name only). U1 seeds a short built-in list so the screen is usable; the full library screen, groups and equipment are U3 **[see open question 1]**.
 6. **Finish:** sets `ended_at`; sets that are not done and have no values are removed; an empty workout can be discarded (soft delete). Then Home shows the visit under recent visits.
 7. **Edit and delete:** change or remove a set, remove an exercise from the visit, delete a visit (soft delete: `deleted_at`, never a hard delete).
-8. **Units:** kg only in U1 (D6 provisional); weights are stored in kg, so a later lb setting is display only.
-9. **Tests:** store functions for every operation above (start, resume, add set, previous values, finish, repeat last, soft delete) on the SQLite test helper; component tests for the Active workout screen; the Android and web checks from `CLAUDE.md`.
+8. **Negative weights (owner, 3 Dec 2026):** the kg field accepts a minus sign for counterweight machines (assisted pull-up, assisted dip). Stored as a negative `weight_kg`; shown with the minus; no lower limit check except that it is a number. Volume treats a negative weight as 0 **[see open question 5]**.
+9. **Units:** kg only in U1 (D6 provisional); weights are stored in kg, so a later lb setting is display only.
+10. **Tests:** store functions for every operation above (start, resume, add set, previous values, finish, repeat last, soft delete) on the SQLite test helper; component tests for the Active workout screen; the Android and web checks from `CLAUDE.md`.
 
 ## Acceptance criteria
 1. Start a workout, add two exercises and several sets, mark sets done, finish: the visit is listed on Home with correct duration, set count and volume (sum of kg × reps of done sets).
 2. Closing and reopening the app (and reloading the browser tab) during a workout keeps all entries and the running time.
 3. "Repeat last" creates a visit with the same exercises in the same order, empty sets, previous values shown.
 4. Previous-value hints come from the last finished visit with that exercise and ignore deleted rows and the current visit.
-5. Every row written has a UUID, `created_at`, `updated_at`; deleting sets `deleted_at` and the row disappears from every screen.
-6. Typecheck, lint and tests pass in CI; the APK and the web build show the same flow.
+5. A set of -20 kg × 8 can be entered, saved, shown with its minus after a restart, and does not reduce the visit's volume.
+6. Every row written has a UUID, `created_at`, `updated_at`; deleting sets `deleted_at` and the row disappears from every screen.
+7. Typecheck, lint and tests pass in CI; the APK and the web build show the same flow.
 
 ## May touch
 `app/src/` (tabs Home and the new Active workout route, store functions, a new migration only if the schema needs it), `app/src/**/__tests__/`, `README.md`, the build record row in `lifecycle.md`. Never edit an existing migration; add the next number.
@@ -43,3 +45,4 @@ Build record: D21. Next free after this: D22.
 2. Body-weight exercises (Pull-up shows "BW" in the mock): proposed rule is weight empty means body weight, shown as "BW", and volume counts it as 0. **[TBD, owner]**
 3. Weekly goal "3" on Home: proposed fixed value in U1, a setting in a later unit. **[TBD, owner]**
 4. Warm-up sets (`W` in the mock): the schema has no set type. Proposed: add a `set_type` column ('warm_up' or 'normal') by migration 2; warm-ups are excluded from volume. **[TBD, owner]**
+5. Volume with negative weights (assisted exercises): proposed that they count as 0 in volume and that progress (U4) later uses the least assistance as the best set. **[TBD, owner]**
