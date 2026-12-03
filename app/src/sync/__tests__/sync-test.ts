@@ -22,6 +22,7 @@ import {
 
 import { AuthExpiredError, OfflineError, pendingCount, syncOnce, type Change, type SyncApi } from '../engine';
 import { getSyncStatus, setTransport, signIn, signOut, syncNow } from '../service';
+import { normalizeServer, serverFromPage } from '../http';
 
 /** The server's rules (server/gymtracker/sync.py) in memory. */
 class FakeServer {
@@ -285,5 +286,16 @@ describe('account and errors', () => {
     expect(await recentVisits(phone.store)).toHaveLength(3);
     await syncOnce(other.store, server.api());
     expect(await recentVisits(other.store)).toHaveLength(3);
+  });
+});
+
+describe('web served by the sync server (U7)', () => {
+  test('the page origin is the server address on web; nothing else counts', () => {
+    expect(serverFromPage('https://pi.example.test:8447')).toBe('https://pi.example.test:8447');
+    expect(serverFromPage('http://localhost:8081')).toBe('http://localhost:8081');
+    expect(serverFromPage('file://')).toBe('');
+    expect(serverFromPage('null')).toBe('');
+    expect(serverFromPage(undefined)).toBe('');
+    expect(normalizeServer(serverFromPage('https://pi.example.test:8447'))).toBe('https://pi.example.test:8447');
   });
 });

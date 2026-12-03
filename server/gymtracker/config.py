@@ -24,6 +24,8 @@ class Config:
     allowed_origins: Tuple[str, ...] = ()
     backup_dir: Optional[Path] = None
     backup_keep: int = 14
+    # U7: the web build served at the same address; None means web off.
+    web_dir: Optional[Path] = None
 
     @property
     def db_path(self) -> Path:
@@ -53,7 +55,7 @@ def _int(env: Mapping[str, str], key: str, default: Optional[int]) -> Optional[i
 
 def load_config(environ: Optional[Mapping[str, str]] = None) -> Config:
     """GT_DATA_DIR (default ~/.gymtracker), GT_HOST, GT_PORT, GT_SESSION_DAYS,
-    GT_ALLOWED_ORIGINS (comma separated), GT_BACKUP_DIR, GT_BACKUP_KEEP.
+    GT_ALLOWED_ORIGINS (comma separated), GT_BACKUP_DIR, GT_BACKUP_KEEP, GT_WEB_DIR (empty: no web).
 
     A data directory inside the repository is refused, so data cannot end up in a commit.
     """
@@ -62,6 +64,7 @@ def load_config(environ: Optional[Mapping[str, str]] = None) -> Config:
     if _inside(data_dir, REPO_ROOT):
         raise ConfigError("The data directory must be outside the repository: %s" % data_dir)
     backup = (env.get("GT_BACKUP_DIR") or "").strip()
+    web = (env.get("GT_WEB_DIR") or "").strip()
     origins = tuple(o.strip() for o in (env.get("GT_ALLOWED_ORIGINS") or "").split(",") if o.strip())
     return Config(
         data_dir=data_dir,
@@ -71,4 +74,5 @@ def load_config(environ: Optional[Mapping[str, str]] = None) -> Config:
         allowed_origins=origins,
         backup_dir=Path(backup).expanduser() if backup else None,
         backup_keep=_int(env, "GT_BACKUP_KEEP", 14) or 14,
+        web_dir=Path(web).expanduser().resolve() if web else None,
     )

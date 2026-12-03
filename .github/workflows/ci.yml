@@ -31,6 +31,23 @@ jobs:
         run: |
           for f in deploy/*.sh; do bash -n "$f"; done
           GT_ETC="$(mktemp -d)" bash deploy/install.sh --dry-run --port 18080
+      - name: update-web.sh for real (U7) - twice, a bad zip refused, rollback
+        run: |
+          set -euo pipefail
+          T="$(mktemp -d)"; mkdir "$T/etc"
+          echo "GT_WEB_DIR=$T/web" > "$T/etc/gymtracker.env"
+          mk() { python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); [z.writestr(n, n + " " + sys.argv[2]) for n in sys.argv[3:]]; z.close()' "$@"; }
+          mk "$T/b1.zip" one index.html build.txt _expo/static/a.js
+          mk "$T/b2.zip" two index.html build.txt
+          mk "$T/bad.zip" bad index.html ../evil.txt
+          sudo GT_ETC="$T/etc" bash deploy/update-web.sh --file "$T/b1.zip"
+          sudo GT_ETC="$T/etc" bash deploy/update-web.sh --file "$T/b2.zip"
+          grep -q two "$T/web/index.html"; grep -q one "$T/web.old/index.html"
+          if sudo GT_ETC="$T/etc" bash deploy/update-web.sh --file "$T/bad.zip"; then exit 1; fi
+          test ! -e "$T/evil.txt"; grep -q two "$T/web/index.html"
+          sudo GT_ETC="$T/etc" bash deploy/update-web.sh --rollback
+          grep -q one "$T/web/index.html"; grep -q two "$T/web.old/index.html"
+          sudo GT_ETC="$T/etc" bash deploy/update-web.sh --dry-run
 
   app:
     name: App (types, lint, tests, web build)

@@ -48,7 +48,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U3 Library | Exercise library and own exercises (mocks `v1/Library.dc.html`, `v2/Library.html`; brief: `units/u3-library.md`, built, D31) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mocks `v1/History.dc.html`, `v1/Progress.dc.html`, `v2/HistoryDetails.html`; brief: `units/u4-history-progress.md`, built, D27) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
-| U7 Web hosting | The Pi serves the web build at the same address as the API (brief: `units/u7-web-hosting.md`, proposed) | U5 |
+| U7 Web hosting | The Pi serves the web build at the same address as the API (brief: `units/u7-web-hosting.md`, built, D33) | U5 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue, account screen (mock `mocks/v2/Account.html`; brief: `units/u5-sync.md`, built, D29) | U0, U1 |
 
 ## 6. Decision log
@@ -89,9 +89,10 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D30 | **U5 rules (owner, 3 Dec 2026: "ok" to the proposals).** Mock `mocks/v2/Account.html` approved. Web hosting on the Pi becomes a separate later unit U7; U5 is sync only and is tested against the development web server. Settings `rest_sound` and `rest_vibrate` sync, device-only keys do not. With Tailscale off the app shows "cannot reach the server" and keeps working. Details in `units/u5-sync.md`. |
 | D31 | **Build record U3 Library (owner: "please implement U3", 3 Dec 2026; built 3 Dec 2026 on `unit/u3-library`).** Exercises tab (search, group chips, A to Z with group, equipment and rest; own exercises tagged, hidden ones dimmed), exercise page and form (name, muscle group, equipment, type, rest time, last result; own exercises edited and removed, built-in ones change only rest time and are hidden), Add exercise picker (Recent, All A to Z, multi-select added in the order picked, "+ New"), reps-only and timed set rows (m:ss, stored as seconds) in the workout and the plan. Store migration 6 (`exercise.hidden_at`, `plan_set.duration_s`, equipment for the built-in exercises, Push-up reps only, Plank added). Open questions 2 and 3 built as proposed (D32). Builder notes in `units/u3-library.md`. Checked in the browser; Android by the CI APK build. |
 | D32 | **Library mock (owner, 3 Dec 2026: "looks good").** `mocks/v2/Library.html` (Exercises tab, exercise form) approved for U3. Hiding built-in exercises instead of deleting them, and the equipment list, stay as proposed in `units/u3-library.md` until the owner changes them. |
+| D33 | **Build record U7 Web hosting (owner: "please implement U7", 3 Dec 2026; built 3 Dec 2026 on `unit/u7-web-hosting`).** The server serves the web build from `GT_WEB_DIR` for every non-API `GET` (no listing, no path outside the directory, route fallback to `index.html`, 404 for a missing asset) with COEP, COOP, nosniff, no-referrer and cache headers; the API is unchanged. CI publishes `gymtracker-web.zip` next to the APK; `deploy/update-web.sh` installs it on the Pi (checks the zip, keeps the previous build, `--rollback`, `--file`, `--dry-run`); `install.sh` sets `GT_WEB_DIR`; `check.sh` shows the web build and headers. On the web the Account screen fills in the page's own address. Builder notes in `units/u7-web-hosting.md`. Tests: 41 server tests, `update-web.sh` run for real in CI. Checked in the browser against a local server; the Pi not checked. |
 | D34 | **U7 rules (owner, 3 Dec 2026: "please implement U7", after the design session said the proposals would apply unless changed).** The Pi gets the web build from the GitHub release (`gymtracker-web.zip`, `deploy/update-web.sh`); the web version stays tailnet only, no Funnel; the web sign-in token is kept in browser storage (accepted risk for a personal, tailnet-only app). Details in `units/u7-web-hosting.md`. |
 
-Next free ID: D35 (D33 is reserved for the U7 build record).
+Next free ID: D35.
 
 ## 7. Open questions
 

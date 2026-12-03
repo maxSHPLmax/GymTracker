@@ -8,17 +8,19 @@
     POST /api/sync/pull {cursor, limit}      (Bearer token; cursor 0 at first)
                                              -> 200 {"changes": [{table, row}], "cursor": n, "more": bool}
 
-Sync rules are in sync.py (U5).
+Sync rules are in sync.py (U5). Every other GET is the web build when GT_WEB_DIR is set (U7, web.py).
 """
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional, Tuple
 
-from . import auth, db, sync
+from . import auth, db, sync, web
 from .config import Config
 
 MAX_BODY = 1024 * 1024
@@ -109,8 +111,46 @@ def make_handler(app: App):
             status, payload = app.handle(method, self.path, headers, body)
             self._send(status, payload)
 
+        def _static(self, head: bool) -> bool:
+            """Serves the web build for a non-API path; False when web is off or the path is API."""
+            path = self.path.split("?", 1)[0]
+            if web.is_api(path) or not app.config.web_dir:
+                return False
+            status, file = web.resolve(app.config.web_dir, path)
+            if file is None:
+                out = b"Not found."
+                self.send_response(404)
+                for k, v in web.SECURITY_HEADERS.items():
+                    self.send_header(k, v)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(out)))
+                self.send_header("Cache-Control", web.NO_CACHE)
+                self.end_headers()
+                if not head:
+                    self.wfile.write(out)
+                return True
+            try:
+                with open(file, "rb") as f:
+                    size = os.fstat(f.fileno()).st_size
+                    self.send_response(status)
+                    for k, v in web.headers_for(path, file, size).items():
+                        self.send_header(k, v)
+                    self.end_headers()
+                    if not head:
+                        shutil.copyfileobj(f, self.wfile)
+            except OSError:
+                self.send_error(500)
+            return True
+
         def do_GET(self) -> None:  # noqa: N802
-            self._dispatch("GET")
+            if not self._static(head=False):
+                self._dispatch("GET")
+
+        def do_HEAD(self) -> None:  # noqa: N802
+            if not self._static(head=True):
+                self.send_response(404)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
 
         def do_POST(self) -> None:  # noqa: N802
             self._dispatch("POST")

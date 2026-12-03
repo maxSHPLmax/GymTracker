@@ -378,3 +378,126 @@ class BackupTests(TempDir):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WebTests(TempDir):
+    """U7: the web build from GT_WEB_DIR at the same address as the API."""
+
+    def setUp(self):
+        super().setUp()
+        web_dir = self.tmp / "web"
+        (web_dir / "_expo" / "static" / "js" / "web").mkdir(parents=True)
+        (web_dir / "assets").mkdir()
+        (web_dir / "index.html").write_text("<!doctype html><title>GymTracker</title>", encoding="utf-8")
+        (web_dir / "_expo" / "static" / "js" / "web" / "entry-0123456789abcdef0123.js").write_text("console.log(1)", encoding="utf-8")
+        (web_dir / "assets" / "wa-sqlite.0123456789abcdef0123.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+        (web_dir / "favicon.ico").write_bytes(b"\x00\x00\x01\x00")
+        (web_dir / ".hidden").write_text("no", encoding="utf-8")
+        (self.tmp / "secret.txt").write_text("outside the web directory", encoding="utf-8")
+        self.web_dir = web_dir
+        self.start(web_dir)
+
+    def start(self, web_dir):
+        config = Config(data_dir=self.tmp / "data", web_dir=web_dir)
+        config.ensure_dirs()
+        conn = db.connect(config.db_path)
+        db.migrate(conn)
+        self.httpd = make_server(config, conn, 0)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        super().tearDown()
+
+    def get(self, path, method="GET"):
+        """Raw request, so paths like /../ reach the server unchanged."""
+        import http.client
+
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request(method, path)
+        r = c.getresponse()
+        body = r.read()
+        headers = {k.lower(): v for k, v in r.getheaders()}
+        c.close()
+        return r.status, headers, body
+
+    def test_index_and_app_routes(self):
+        for path in ("/", "/exercises", "/workout?id=abc", "/history/2026"):
+            status, headers, body = self.get(path)
+            self.assertEqual(status, 200, path)
+            self.assertIn(b"GymTracker", body)
+            self.assertEqual(headers["content-type"], "text/html; charset=utf-8")
+            self.assertEqual(headers["cache-control"], "no-cache")
+
+    def test_headers_on_every_web_answer(self):
+        for path in ("/", "/favicon.ico", "/missing.js"):
+            _, headers, _ = self.get(path)
+            self.assertEqual(headers["cross-origin-embedder-policy"], "credentialless", path)
+            self.assertEqual(headers["cross-origin-opener-policy"], "same-origin", path)
+            self.assertEqual(headers["x-content-type-options"], "nosniff", path)
+            self.assertEqual(headers["referrer-policy"], "no-referrer", path)
+
+    def test_content_types_and_caching(self):
+        status, headers, _ = self.get("/_expo/static/js/web/entry-0123456789abcdef0123.js")
+        self.assertEqual((status, headers["content-type"]), (200, "text/javascript; charset=utf-8"))
+        self.assertEqual(headers["cache-control"], "public, max-age=31536000, immutable")
+        status, headers, body = self.get("/assets/wa-sqlite.0123456789abcdef0123.wasm")
+        self.assertEqual((status, headers["content-type"], body[:4]), (200, "application/wasm", b"\x00asm"))
+        status, headers, _ = self.get("/favicon.ico")
+        self.assertEqual((status, headers["content-type"], headers["cache-control"]), (200, "image/x-icon", "no-cache"))
+
+    def test_missing_file_with_extension_is_404(self):
+        self.assertEqual(self.get("/_expo/static/js/web/gone.js")[0], 404)
+        self.assertEqual(self.get("/logo.png")[0], 404)
+
+    def test_never_leaves_the_web_directory(self):
+        for path in (
+            "/../secret.txt",
+            "/%2e%2e/secret.txt",
+            "/%2E%2E%2Fsecret.txt",
+            "/assets/..%2f..%2fsecret.txt",
+            "/..%5csecret.txt",
+            "/%252e%252e/secret.txt",
+            "/assets/%00.wasm",
+            "/.hidden",
+            "/%2ehidden",
+            "/%ff%fe.js",
+        ):
+            status, _, body = self.get(path)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b"outside the web directory", body, path)
+
+    def test_no_directory_listing(self):
+        status, headers, body = self.get("/assets/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"<title>GymTracker</title>", body)  # the app, not a listing
+        self.assertNotIn(b"wa-sqlite", body)
+
+    def test_head_has_headers_and_no_body(self):
+        status, headers, body = self.get("/", method="HEAD")
+        self.assertEqual((status, body), (200, b""))
+        self.assertEqual(headers["cross-origin-opener-policy"], "same-origin")
+
+    def test_api_unchanged(self):
+        status, headers, body = self.get("/api/health")
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(body)["ok"])
+        self.assertEqual(headers["content-type"], "application/json; charset=utf-8")
+        status, _, body = self.get("/api/nothing")
+        self.assertEqual((status, json.loads(body)), (404, {"error": "Not found."}))
+
+    def test_web_off_without_a_directory(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.start(None)
+        status, _, body = self.get("/")
+        self.assertEqual((status, json.loads(body)), (404, {"error": "Not found."}))
+        self.assertEqual(self.get("/api/health")[0], 200)
+
+    def test_config_reads_gt_web_dir(self):
+        env = {"GT_DATA_DIR": str(self.tmp / "d"), "GT_WEB_DIR": str(self.web_dir)}
+        self.assertEqual(load_config(env).web_dir, self.web_dir.resolve())
+        env["GT_WEB_DIR"] = ""
+        self.assertIsNone(load_config(env).web_dir)
