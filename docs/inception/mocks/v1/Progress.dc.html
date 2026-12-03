@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exercise progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F25A}a:hover{color:#E2FF9A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0F1115; color: #F2F4F7; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="padding: 16px 16px 8px; display: flex; align-items: center; gap: 12px">
+    <a href="Workout.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 12px; background: #171A20; color: #C3C9D2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Bench press</h1>
+      <span style="font-size: 12px; color: #9AA3AF">Chest · barbell · 18 sessions</span>
+    </div>
+  </header>
+  <div style="padding: 8px 16px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1; overflow: hidden">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #171A20; border: 1px solid #262B33; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9AA3AF">Best set</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">72.5 × 8</span></div>
+      <div style="background: #171A20; border: 1px solid #262B33; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9AA3AF">Est. 1RM</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">91.8 kg</span></div>
+      <div style="background: #171A20; border: 1px solid #262B33; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9AA3AF">Heaviest</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">80 kg</span></div>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <span style="height: 32px; padding: 0 12px; border-radius: 16px; background: #C8F25A; color: #0F1115; font-size: 13px; font-weight: 600; display: flex; align-items: center">Est. 1RM</span>
+      <span style="height: 32px; padding: 0 12px; border-radius: 16px; background: #171A20; border: 1px solid #262B33; color: #C3C9D2; font-size: 13px; display: flex; align-items: center">Volume</span>
+      <span style="height: 32px; padding: 0 12px; border-radius: 16px; background: #171A20; border: 1px solid #262B33; color: #C3C9D2; font-size: 13px; display: flex; align-items: center">Best weight</span>
+      <span style="margin-left: auto; height: 32px; padding: 0 10px; border-radius: 16px; color: #9AA3AF; font-size: 13px; display: flex; align-items: center">3 months</span>
+    </div>
+    <figure style="margin: 0; background: #171A20; border: 1px solid #262B33; border-radius: 16px; padding: 14px 12px 10px">
+      <svg width="332" height="180" viewBox="0 0 332 180" role="img" aria-label="Estimated one-rep max rose from 84 kg in September to 91.8 kg in November">
+        <line x1="30" y1="20" x2="330" y2="20" stroke="#262B33"></line>
+        <line x1="30" y1="80" x2="330" y2="80" stroke="#262B33"></line>
+        <line x1="30" y1="140" x2="330" y2="140" stroke="#262B33"></line>
+        <text x="0" y="24" fill="#9AA3AF" font-size="11" font-family="Inter, sans-serif">95</text>
+        <text x="0" y="84" fill="#9AA3AF" font-size="11" font-family="Inter, sans-serif">88</text>
+        <text x="0" y="144" fill="#9AA3AF" font-size="11" font-family="Inter, sans-serif">81</text>
+        <polyline points="36,115 72,110 108,101 144,106 180,93 216,84 252,80 288,64 324,52" fill="none" stroke="#C8F25A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+        <circle cx="324" cy="52" r="4.5" fill="#C8F25A"></circle>
+        <text x="30" y="172" fill="#9AA3AF" font-size="11" font-family="Inter, sans-serif">Sep</text>
+        <text x="160" y="172" fill="#9AA3AF" font-size="11" font-family="Inter, sans-serif">Oct</text>
+        <text x="296" y="172" fill="#9AA3AF" font-size="11" font-family="Inter, sans-serif">Nov</text>
+      </svg>
+    </figure>
+    <h2 style="margin: 4px 0 0; font-size: 12px; font-weight: 600; color: #9AA3AF; text-transform: uppercase; letter-spacing: 0.06em">Recent sessions</h2>
+    <sc-for list="{{sessions}}" as="s" hint-placeholder-count="3">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1F242B">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{s.date}}</span><span style="font-size: 13px; color: #C3C9D2">{{s.sets}}</span></div>
+        <span style="font-size: 13px; color: #9AA3AF">{{s.rm}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      sessions: [
+        { date: 'Mon 30 Nov', sets: '72.5 × 8, 72.5 × 7, 72.5 × 7', rm: '1RM 91.8' },
+        { date: 'Mon 23 Nov', sets: '70 × 8, 70 × 8, 70 × 7', rm: '1RM 88.7' },
+        { date: 'Mon 16 Nov', sets: '70 × 8, 70 × 7, 67.5 × 8', rm: '1RM 88.7' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

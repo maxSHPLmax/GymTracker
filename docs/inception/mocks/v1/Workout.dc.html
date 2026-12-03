@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Active workout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F25A}a:hover{color:#E2FF9A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0F1115; color: #F2F4F7; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+  <header style="padding: 16px 16px 12px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #262B33">
+    <a href="Main.dc.html" aria-label="Minimise workout" style="width: 44px; height: 44px; border-radius: 12px; background: #171A20; color: #C3C9D2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></a>
+    <div style="display: flex; flex-direction: column; flex-grow: 1">
+      <span style="font-weight: 600">Upper body</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px; color: #C8F25A">00:34:12</span>
+    </div>
+    <a href="Main.dc.html" style="height: 40px; padding: 0 16px; border-radius: 10px; background: #C8F25A; color: #0F1115; font-weight: 700; font-size: 15px; display: flex; align-items: center; text-decoration: none">Finish</a>
+  </header>
+
+  <div style="padding: 14px 16px 150px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1; overflow: hidden">
+    <sc-for list="{{exercises}}" as="e" hint-placeholder-count="2">
+      <section style="background: #171A20; border: 1px solid #262B33; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <a href="Progress.dc.html" style="font-weight: 700; font-size: 16px; color: #F2F4F7; text-decoration: none">{{e.name}}</a>
+          <button aria-label="Exercise options" style="width: 36px; height: 36px; border: 0; background: transparent; color: #9AA3AF"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+        </div>
+        <div style="display: grid; grid-template-columns: 36px minmax(0, 1fr) 70px 58px 44px; gap: 8px; font-size: 11px; color: #9AA3AF; text-transform: uppercase; letter-spacing: 0.05em">
+          <span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span></span>
+        </div>
+        <sc-for list="{{e.sets}}" as="s" hint-placeholder-count="3">
+          <div style="{{s.row}}">
+            <span style="font-weight: 600; color: #C3C9D2">{{s.n}}</span>
+            <span style="font-size: 13px; color: #9AA3AF">{{s.prev}}</span>
+            <span style="{{s.cell}}">{{s.kg}}</span>
+            <span style="{{s.cell}}">{{s.reps}}</span>
+            <span style="{{s.check}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+          </div>
+        </sc-for>
+        <button style="height: 40px; border-radius: 10px; border: 1px dashed #343A44; background: transparent; color: #C3C9D2; font-size: 14px; font-weight: 500">+ Add set</button>
+      </section>
+    </sc-for>
+    <a href="Library.dc.html" style="height: 48px; border-radius: 12px; border: 1px solid #343A44; color: #C8F25A; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">+ Add exercise</a>
+  </div>
+
+  <div style="position: absolute; left: 12px; right: 12px; bottom: 16px; background: #1D2129; border: 1px solid #343A44; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -8px 24px rgba(0,0,0,0.4)">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 12px; color: #9AA3AF">Rest · after Bench press set 2</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700">01:12</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button style="width: 52px; height: 44px; border-radius: 12px; border: 1px solid #343A44; background: #171A20; color: #F2F4F7; font-weight: 600">−15</button>
+        <button style="width: 52px; height: 44px; border-radius: 12px; border: 1px solid #343A44; background: #171A20; color: #F2F4F7; font-weight: 600">+15</button>
+        <button style="width: 60px; height: 44px; border-radius: 12px; border: 0; background: #C8F25A; color: #0F1115; font-weight: 700">Skip</button>
+      </div>
+    </div>
+    <div style="height: 6px; border-radius: 3px; background: #2A2F37; overflow: hidden"><div style="width: 80%; height: 6px; background: #C8F25A"></div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var base = 'display: grid; grid-template-columns: 36px minmax(0, 1fr) 70px 58px 44px; gap: 8px; align-items: center; height: 44px; border-radius: 10px; padding: 0 0 0 6px; ';
+    var cell = 'height: 36px; border-radius: 8px; background: #0F1115; border: 1px solid #262B33; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px';
+    function set(n, prev, kg, reps, done) {
+      return {
+        n: n, prev: prev, kg: kg, reps: reps, cell: cell,
+        row: base + (done ? 'background: rgba(200,242,90,0.10)' : 'background: transparent'),
+        check: 'width: 40px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; ' + (done ? 'background: #C8F25A; color: #0F1115' : 'background: #262B33; color: #6B7380')
+      };
+    }
+    return {
+      exercises: [
+        { name: 'Bench press', sets: [set('W', '40 × 12', '40', '12', true), set('1', '70 × 8', '72.5', '8', true), set('2', '70 × 8', '72.5', '7', true), set('3', '70 × 7', '72.5', '', false)] },
+        { name: 'Pull-up', sets: [set('1', 'BW × 9', 'BW', '', false), set('2', 'BW × 8', 'BW', '', false), set('3', 'BW × 7', 'BW', '', false)] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
