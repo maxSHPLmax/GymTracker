@@ -37,3 +37,5 @@ Build record: D24. Next free after this: D25.
 
 ## Open questions
 1. One repeating week (provisional in D23) or a plan per calendar week. Confirm before "please implement U6". **[TBD, owner]**
+2. Time estimate on the "Today's plan" card ("about 55 min" in the mock): recommended to leave it out of U6, because there is no rule for it yet; later it could use the duration of the last visit from the same weekday. **[TBD, owner]**
+3. Order: recommended to build U6 before U2 (rest timer), because it is what the owner needs at the gym now. **[TBD, owner]**
