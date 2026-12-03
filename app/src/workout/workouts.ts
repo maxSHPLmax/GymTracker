@@ -302,7 +302,18 @@ export async function repeatLastWorkout(store: Store): Promise<Workout | null> {
   const open = await activeWorkout(store);
   if (open) return open;
   const last = await lastFinishedWorkout(store);
-  if (!last) return null;
+  return last ? copyWorkout(store, last) : null;
+}
+
+/** U4: "Repeat this workout" for any visit; same rules as repeat last. */
+export async function repeatWorkout(store: Store, workoutId: string): Promise<Workout | null> {
+  const open = await activeWorkout(store);
+  if (open) return open;
+  const source = await store.get<Workout>('workout', workoutId);
+  return source ? copyWorkout(store, source) : null;
+}
+
+async function copyWorkout(store: Store, last: Workout): Promise<Workout | null> {
   const items = await liveItems(store, last.id);
   let created: Workout | null = null;
   await store.transaction(async () => {

@@ -1,5 +1,7 @@
-import { EmptyScreen } from '@/components/empty-screen';
+import { router } from 'expo-router';
+
+import { ProgressView } from '@/history/progress-view';
 
 export default function ProgressScreen() {
-  return <EmptyScreen title="Progress" note="Progress per exercise comes in U4." />;
+  return <ProgressView onOpenExercise={(id) => router.push({ pathname: '/exercise-progress', params: { id } })} />;
 }
