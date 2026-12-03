@@ -45,7 +45,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U0 Foundation | Expo app skeleton for Android and web, local store, Python server skeleton on the Pi with accounts, tests (brief: `units/u0-foundation.md`, proposed) | D10 to D14 |
 | U1 Workout | Start, log exercises and sets, finish (mock 1, 2; brief: `units/u1-workout.md`, proposed) | U0 |
 | U2 Rest timer | Rest timer with sound, vibration, notification (mock `mocks/v2/RestTimer.html`; brief: `units/u2-rest-timer.md`, built, D25) | U1 |
-| U3 Library | Exercise library and own exercises (mock 3) | U0 |
+| U3 Library | Exercise library and own exercises (mock 3; brief: `units/u3-library.md`, proposed) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mocks `v1/History.dc.html`, `v1/Progress.dc.html`, `v2/HistoryDetails.html`; brief: `units/u4-history-progress.md`, built, D27) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue, account screen (mock `mocks/v2/Account.html`; brief: `units/u5-sync.md`, built, D29) | U0, U1 |
@@ -87,7 +87,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D29 | **Build record U5 Sync (owner: "please implement U5", 3 Dec 2026; built 3 Dec 2026 on `unit/u5-sync`).** Server: migration 0002 (`sync_row`), push (at most 200 rows, last writer wins per row, settings by key, unknown fields kept) and pull (cursor, pages, `more`), per-user isolation. App: sync engine (pull then push, parents first, one transaction, one live plan day per weekday), account screen from a gear on Home (sign in, last sync, changes waiting, Sync now, Try again, Sign out, expired session), token in Android secure storage (`expo-secure-store`) or browser storage, sync on start, after changes, every 3 minutes, on return and after failures with a growing pause. Synced settings: `rest_sound`, `rest_vibrate`. Builder notes in `units/u5-sync.md`. Tests: 31 server tests, 92 app tests. Checked in the browser against a local test server; Android and the Pi not checked. |
 | D30 | **U5 rules (owner, 3 Dec 2026: "ok" to the proposals).** Mock `mocks/v2/Account.html` approved. Web hosting on the Pi becomes a separate later unit U7; U5 is sync only and is tested against the development web server. Settings `rest_sound` and `rest_vibrate` sync, device-only keys do not. With Tailscale off the app shows "cannot reach the server" and keeps working. Details in `units/u5-sync.md`. |
 
-Next free ID: D31.
+Next free ID: D33 (D31 and D32 are reserved for U3).
 
 ## 7. Open questions
 
