@@ -48,7 +48,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U3 Library | Exercise library and own exercises (mock 3) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mocks `v1/History.dc.html`, `v1/Progress.dc.html`, `v2/HistoryDetails.html`; brief: `units/u4-history-progress.md`, built, D27) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
-| U5 Sync | Push and pull between app and server, conflict rule, offline queue (brief: `units/u5-sync.md`, proposed) | U0, U1 |
+| U5 Sync | Push and pull between app and server, conflict rule, offline queue, account screen (mock `mocks/v2/Account.html`; brief: `units/u5-sync.md`, built, D29) | U0, U1 |
 
 ## 6. Decision log
 
@@ -84,9 +84,10 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D26 | **Rest timer (owner, 3 Dec 2026: "PC variant is better. I need to set rest time separately for each exercise").** Mock `mocks/v2/RestTimer.html` approved. Each exercise has its own rest time (default 1:30), set from a chip on the exercise card and used everywhere, the plan included; sound and vibration are global switches on the same sheet; no separate Settings screen. Rest bar, "rest over" state and Android notification as in the mock. Unit U2, brief `units/u2-rest-timer.md`. Build record D25 is reserved there. |
 | D27 | **Build record U4 History and progress (owner: "please implement U4", 3 Dec 2026; built 3 Dec 2026 on `unit/u4-history-progress`).** History tab (month calendar with trained days, previous and next month, visits of the month with "New best"), visit details (done sets with warm-ups marked, duration with start and end time, volume, New best 1RM per exercise, Rename, Delete visit, Repeat this workout), Progress tab (trained exercises, newest first, search, headline number) and the exercise page (three numbers, chart with views and range, recent sessions). Estimated 1RM by Epley; warm-ups and undone sets never count. Chart drawn with `react-native-svg`. No migration. Builder notes in `units/u4-history-progress.md`. Tests: 86 app tests. Checked in the browser; Android by the CI APK build. |
 | D28 | **U4 rules (owner, 3 Dec 2026: "looks good. 2-4 ok").** Mock `mocks/v2/HistoryDetails.html` (visit details, exercise picker) approved. "New best" tag = a visit with a new best estimated 1RM for any exercise (the first time does not count); charts drawn with `react-native-svg`, no chart library; timed exercises show best time instead of 1RM. Details in `units/u4-history-progress.md`. |
+| D29 | **Build record U5 Sync (owner: "please implement U5", 3 Dec 2026; built 3 Dec 2026 on `unit/u5-sync`).** Server: migration 0002 (`sync_row`), push (at most 200 rows, last writer wins per row, settings by key, unknown fields kept) and pull (cursor, pages, `more`), per-user isolation. App: sync engine (pull then push, parents first, one transaction, one live plan day per weekday), account screen from a gear on Home (sign in, last sync, changes waiting, Sync now, Try again, Sign out, expired session), token in Android secure storage (`expo-secure-store`) or browser storage, sync on start, after changes, every 3 minutes, on return and after failures with a growing pause. Synced settings: `rest_sound`, `rest_vibrate`. Builder notes in `units/u5-sync.md`. Tests: 31 server tests, 92 app tests. Checked in the browser against a local test server; Android and the Pi not checked. |
 | D30 | **U5 rules (owner, 3 Dec 2026: "ok" to the proposals).** Mock `mocks/v2/Account.html` approved. Web hosting on the Pi becomes a separate later unit U7; U5 is sync only and is tested against the development web server. Settings `rest_sound` and `rest_vibrate` sync, device-only keys do not. With Tailscale off the app shows "cannot reach the server" and keeps working. Details in `units/u5-sync.md`. |
 
-Next free ID: D31 (D29 is reserved for the U5 build record).
+Next free ID: D31.
 
 ## 7. Open questions
 

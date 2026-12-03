@@ -7,6 +7,7 @@ export default function HomeScreen() {
     <HomeView
       onOpenWorkout={(id) => router.push({ pathname: '/workout', params: { id } })}
       onOpenVisit={(id) => router.push({ pathname: '/visit', params: { id } })}
+      onOpenAccount={() => router.push('/account')}
     />
   );
 }

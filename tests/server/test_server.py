@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "server"))
 
-from gymtracker import auth, backup, db  # noqa: E402
+from gymtracker import auth, backup, db, sync  # noqa: E402
 from gymtracker.config import Config, ConfigError, load_config  # noqa: E402
 from gymtracker.server import WRONG_SIGN_IN, make_server  # noqa: E402
 
@@ -168,9 +168,9 @@ class ApiTests(TempDir):
         status, body = self.call("/api/signin", {"username": USER, "password": PASSWORD})
         self.assertEqual(status, 200)
         token = body["token"]
-        self.assertEqual(self.call("/api/sync/pull", {"since": None}, token)[0], 200)
+        self.assertEqual(self.call("/api/sync/pull", {"cursor": 0}, token), (200, {"changes": [], "cursor": 0, "more": False}))
         status, body = self.call("/api/sync/push", {"changes": []}, token)
-        self.assertEqual((status, body), (200, {"accepted": 0}))
+        self.assertEqual((status, body), (200, {"accepted": 0, "rejected": []}))
         self.assertEqual(self.call("/api/signout", {}, token)[0], 200)
         self.assertEqual(self.call("/api/sync/pull", {}, token)[0], 401)
 
@@ -202,6 +202,123 @@ class ApiTests(TempDir):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req, timeout=10)
         self.assertEqual(ctx.exception.code, 400)
+
+
+def row(id_, updated, **fields):
+    out = {"id": id_, "created_at": "2026-12-01T10:00:00.000Z", "updated_at": updated, "deleted_at": None}
+    out.update(fields)
+    return out
+
+
+class SyncTests(TempDir):
+    """Push and pull rules on the database (brief U5, rules 1 to 3)."""
+
+    def setUp(self):
+        super().setUp()
+        _, self.conn = self.fresh()
+        self.user = auth.create_first_user(self.conn, USER, PASSWORD)
+
+    def all_rows(self, user=None, cursor=0):
+        return sync.pull(self.conn, user or self.user, cursor, 500)
+
+    def test_round_trip_keeps_unknown_fields_and_cursor_moves(self):
+        w = row("w1", "2026-12-01T10:00:00.000Z", started_at="2026-12-01T09:00:00.000Z", future_field=[1, 2])
+        self.assertEqual(sync.push(self.conn, self.user, [{"table": "workout", "row": w}]), {"accepted": 1, "rejected": []})
+        page = self.all_rows()
+        self.assertEqual(page["changes"], [{"table": "workout", "row": w}])
+        self.assertFalse(page["more"])
+        self.assertEqual(self.all_rows(cursor=page["cursor"])["changes"], [])
+
+    def test_last_writer_wins_per_row(self):
+        old, new = "2026-12-01T10:00:00.000Z", "2026-12-01T11:00:00.000Z"
+        sync.push(self.conn, self.user, [{"table": "workout", "row": row("w1", new, name="Newer")}])
+        result = sync.push(self.conn, self.user, [
+            {"table": "workout", "row": row("w1", old, name="Older")},
+            {"table": "workout", "row": row("w1", new, name="Same time")},
+        ])
+        self.assertEqual(result["accepted"], 0)
+        self.assertEqual(self.all_rows()["changes"][0]["row"]["name"], "Newer")
+
+    def test_soft_delete_wins_or_loses_by_time(self):
+        sync.push(self.conn, self.user, [{"table": "set", "row": row("s1", "2026-12-01T10:00:00.000Z", reps=8)}])
+        deleted = row("s1", "2026-12-01T11:00:00.000Z", reps=8, deleted_at="2026-12-01T11:00:00.000Z")
+        sync.push(self.conn, self.user, [{"table": "set", "row": deleted}])
+        self.assertEqual(self.all_rows()["changes"][0]["row"]["deleted_at"], "2026-12-01T11:00:00.000Z")
+        # A later edit on another device brings the row back.
+        sync.push(self.conn, self.user, [{"table": "set", "row": row("s1", "2026-12-01T12:00:00.000Z", reps=9)}])
+        back = self.all_rows()["changes"][0]["row"]
+        self.assertIsNone(back["deleted_at"])
+        self.assertEqual(back["reps"], 9)
+
+    def test_settings_match_by_key(self):
+        sync.push(self.conn, self.user, [{"table": "settings", "row": row("a", "2026-12-01T10:00:00.000Z", key="rest_sound", value="0")}])
+        sync.push(self.conn, self.user, [{"table": "settings", "row": row("b", "2026-12-01T11:00:00.000Z", key="rest_sound", value="1")}])
+        changes = self.all_rows()["changes"]
+        self.assertEqual(len(changes), 1)
+        self.assertEqual(changes[0]["row"]["value"], "1")
+
+    def test_users_never_see_each_others_rows(self):
+        other = "other-user-id"
+        self.conn.execute("INSERT INTO app_user (id, username, password_hash, created_at) VALUES (?, 'second', 'x', 'now')", (other,))
+        sync.push(self.conn, self.user, [{"table": "workout", "row": row("w1", "2026-12-01T10:00:00.000Z", name="Mine")}])
+        sync.push(self.conn, other, [{"table": "workout", "row": row("w1", "2026-12-01T09:00:00.000Z", name="Theirs")}])
+        self.assertEqual(self.all_rows()["changes"][0]["row"]["name"], "Mine")
+        self.assertEqual(self.all_rows(other)["changes"][0]["row"]["name"], "Theirs")
+
+    def test_validation_and_limits(self):
+        result = sync.push(self.conn, self.user, [
+            {"table": "app_user", "row": row("x", "2026-12-01T10:00:00.000Z")},
+            {"table": "workout", "row": {"id": "w2"}},
+            {"table": "settings", "row": row("s", "2026-12-01T10:00:00.000Z")},
+            "nonsense",
+        ])
+        self.assertEqual(result["accepted"], 0)
+        self.assertEqual([r["reason"] for r in result["rejected"]],
+                         ["unknown table", "missing created_at", "missing key", "not an object"])
+        with self.assertRaises(sync.SyncError):
+            sync.push(self.conn, self.user, [{"table": "set", "row": row(str(i), "t")} for i in range(201)])
+        with self.assertRaises(sync.SyncError):
+            sync.pull(self.conn, self.user, -1)
+        with self.assertRaises(sync.SyncError):
+            sync.pull(self.conn, self.user, "0")
+
+    def test_pull_in_pages(self):
+        changes = [{"table": "set", "row": row("s%03d" % i, "2026-12-01T10:00:00.000Z")} for i in range(150)]
+        sync.push(self.conn, self.user, changes)
+        first = sync.pull(self.conn, self.user, 0, 100)
+        self.assertEqual((len(first["changes"]), first["more"]), (100, True))
+        second = sync.pull(self.conn, self.user, first["cursor"], 100)
+        self.assertEqual((len(second["changes"]), second["more"]), (50, False))
+
+
+class ApiSyncTests(TempDir):
+    def setUp(self):
+        super().setUp()
+        config, conn = self.fresh()
+        auth.create_first_user(conn, USER, PASSWORD)
+        self.httpd = make_server(config, conn, 0)
+        self.base = "http://127.0.0.1:%d" % self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        super().tearDown()
+
+    call = ApiTests.call
+
+    def test_two_devices_meet_through_the_server(self):
+        token_a = self.call("/api/signin", {"username": USER, "password": PASSWORD})[1]["token"]
+        token_b = self.call("/api/signin", {"username": USER, "password": PASSWORD})[1]["token"]
+        w = row("w1", "2026-12-01T10:00:00.000Z", started_at="2026-12-01T09:00:00.000Z")
+        self.assertEqual(self.call("/api/sync/push", {"changes": [{"table": "workout", "row": w}]}, token_a),
+                         (200, {"accepted": 1, "rejected": []}))
+        status, body = self.call("/api/sync/pull", {"cursor": 0}, token_b)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["changes"], [{"table": "workout", "row": w}])
+        self.assertEqual(self.call("/api/sync/push", {"changes": "x"}, token_a)[0], 400)
+        self.assertEqual(self.call("/api/sync/pull", {"cursor": "x"}, token_a)[0], 400)
+        self.assertEqual(self.call("/api/sync/pull", {"cursor": 0}, "wrong")[0], 401)
 
 
 class BackupTests(TempDir):
