@@ -13,3 +13,9 @@ Approved as the V1 direction (D15, owner, 2 Dec 2026; copied here as files): Hom
 | `v1/Progress.dc.html` | Exercise progress (best set, 1RM chart) | D15 |
 
 The `.dc.html` files are sources of Claude design artboards (390 × 844, dark theme, synthetic data). They render in the design artifact linked above, not by opening the file in a browser. Next mocks are saved the same way after the owner's "Looks good".
+
+Week plan (owner "PC mock looks good", 3 Dec 2026, D23). A normal web page: open it in a browser.
+
+| File | Screen | Decision |
+|---|---|---|
+| `v2/Plan.html` | Plan tab (Mon to Sun), edit a planned day, Home on a planned day, today's workout before Start | D23 |
