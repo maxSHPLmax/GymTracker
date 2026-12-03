@@ -80,7 +80,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D22 | **U1 rules (owner, 3 Dec 2026, "ok" to the proposals).** Seed about 30 common exercises by migration; empty weight means body weight ("BW", counts 0 in volume); negative weight allowed for counterweight machines (counts 0 in volume, least assistance is the best set); weekly goal fixed at 3; warm-up set type via migration 2, excluded from volume. Details in `units/u1-workout.md`. |
 | D23 | **Week plan (owner, 3 Dec 2026: asked for a plan for a week, editable for today; approved the mock `mocks/v2/Plan.html` with "PC mock looks good").** A new Plan tab holds one plan per weekday (a workout or a rest day) with exercises, target sets, kg and reps. Home on a planned day offers today's workout; opening it does not start the timer, Start does. Today's workout is a copy: edits change today only, "Save to plan" also updates the weekday. **Provisional:** the plan is one repeating week, not one plan per calendar week (recommended; the owner approved the mock without answering the question; "copy last week" can come later). New unit U6, brief `units/u6-week-plan.md`. |
 
-Next free ID: D21.
+Next free ID: D25 (D24 is reserved for the U6 build record).
 
 ## 7. Open questions
 
