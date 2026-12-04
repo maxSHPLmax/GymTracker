@@ -29,3 +29,4 @@ Rest timer (owner, 3 Dec 2026, D26):
 | `v2/HistoryDetails.html` | Visit details, Progress exercise picker (owner "looks good", 3 Dec 2026) | D28 |
 | `v2/Account.html` | Account and sync screen (signed out, synced, server not reachable) | D30 |
 | `v2/Library.html` | Exercises tab, exercise form (owner "looks good", 3 Dec 2026) | D32 |
+| `v2/Cardio.html` | Cardio: library chip, cardio set row, exercise form, progress page (owner "looks good", 4 Dec 2026) | D37 |

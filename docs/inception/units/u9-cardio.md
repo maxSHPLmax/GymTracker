@@ -1,8 +1,8 @@
 # Unit U9: Cardio
 
-**Status: proposed (design session, 4 Dec 2026). Not approved for build. Build only after the owner says "please implement U9", the open questions are answered and this line is changed.**
+**Status: proposed (design session, 4 Dec 2026); mock and open questions approved in D37. Build only after the owner says "please implement U9" and this line is changed.**
 
-Decisions: D22 (set types, body weight), D28 (timed exercises), D32 (library mock approved), D26 (rest time per exercise). The owner's request (4 Dec 2026): more exercises and equipment for cardio, for example running and a stair stepper. Mocks: the set row for cardio and the Cardio chip are new **[see open question 1]**; the library and the exercise form stay as in `mocks/v2/Library.html`. Depends on U3.
+Decisions: D22 (set types, body weight), D28 (timed exercises), D32 (library mock approved), D26 (rest time per exercise). The owner's request (4 Dec 2026): more exercises and equipment for cardio, for example running and a stair stepper. Mock: `mocks/v2/Cardio.html` (library with the Cardio chip, cardio set row, exercise form, progress page; approved, D37). Depends on U3.
 
 ## Goal
 Log cardio next to strength: choose a cardio exercise (running, stair stepper and so on), enter how long you did it and the numbers that matter for that machine, and see it in History and Progress.
@@ -38,7 +38,7 @@ GPS tracking, heart rate, calories, pace targets with alerts, interval timers (w
 Build record: D38. Answers to the open questions: D37. Next free after this: D39.
 
 ## Open questions
-1. The cardio set row, the Cardio chip and a cardio exercise page: drawn as `mocks/v2/Cardio.html`; the owner approves ("Looks good") before "please implement U9". **[TBD, owner]**
+1. The cardio set row, the Cardio chip and a cardio exercise page: drawn as `mocks/v2/Cardio.html` and approved (owner "looks good", 4 Dec 2026, D37).
 2. The built-in cardio list: **Answered: OK (owner, 4 Dec 2026, D37).**
 3. Fields of a cardio set: time, distance, level or incline, and speed (the owner asked for speed, 4 Dec 2026, D37). **Answered.**
 4. No rest timer after a cardio set: **Answered: OK; the owner rests while doing other exercises (D37).**

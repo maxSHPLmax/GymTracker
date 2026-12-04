@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymTracker Cardio Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: four 390x844 phone artboards in a wrapping row, app's dark theme (single look by choice, same tokens as the V1 mocks). */
+:root{--bg:#0B0D10;--surface:#171A20;--field:#0F1115;--line:#262B33;--muted:#9AA3AF;--dim:#6B7380;--text:#F2F4F7;--accent:#C8F25A;--accent-ink:#0F1115;--warn:#F2B35A;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;margin:0;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 22px 'Space Grotesk',sans-serif;margin:0 0 4px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:70ch}
+.boards{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.board{flex:0 0 auto}
+.cap{font-size:12px;color:var(--muted);margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.phone{width:390px;max-width:100%;height:844px;background:#0F1115;border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column}
+.top{padding:18px 20px 10px;display:flex;justify-content:space-between;align-items:flex-end}
+.top h2{font:600 24px 'Space Grotesk',sans-serif;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.body{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;border-top:1px solid var(--line);background:#12151A;padding:10px 0 14px}
+.tabs span{flex:1;text-align:center;font-size:12px;color:var(--dim)}.tabs .on{color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:12px;height:48px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.ghost{border:1px solid var(--line);color:var(--text);border-radius:12px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:#262B33;color:var(--muted)}
+.pill.acc{background:rgba(200,242,90,.14);color:var(--accent)}
+.day{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.day.today{border-color:var(--accent)}
+.dn{font:600 15px 'Space Grotesk',sans-serif;color:var(--muted)}.today .dn{color:var(--accent)}
+.dt{font-weight:600;font-size:15px}.dx{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rest .dt{color:var(--dim);font-weight:500}
+.chev{color:var(--dim)}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ex b{font-size:15px}
+.t{display:grid;grid-template-columns:34px 1fr 1fr 1fr;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.cell{height:32px;border-radius:8px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:var(--text)}
+.cell.empty{color:var(--dim)}
+.n{font-weight:600;color:var(--muted);text-align:center;font-size:13px}
+.add{color:var(--accent);font-size:14px;font-weight:500}
+.note{font-size:12px;color:var(--warn)}
+.sets-done{background:rgba(200,242,90,.10)}
+.chk{height:32px;border-radius:8px;background:var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center}
+.chk.d{background:var(--accent);color:var(--accent-ink)}
+.t5{grid-template-columns:30px 1fr 1fr 1fr 40px}
+.ph{color:var(--dim)}
+</style>
+
+<style>
+.search{height:40px;border-radius:12px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--dim);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{height:30px;padding:0 12px;border-radius:15px;font-size:13px;display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);color:#C3C9D2}.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.li .m{font-size:12px;color:var(--muted)}
+.f{display:flex;flex-direction:column;gap:6px}.f label{font-size:12px;color:var(--muted)}
+.inp{height:44px;border-radius:10px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font-size:15px}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}.seg span{flex:1;text-align:center;font-size:13px;padding:8px 0;border-radius:9px;color:var(--muted)}.seg .on{background:#1D2129;color:var(--text);font-weight:600}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+</style>
+<style>
+.t6{display:grid;grid-template-columns:30px 1fr 1fr 1fr 1fr 36px;gap:6px;align-items:center;font-size:12px;color:var(--dim)}
+.t6 .cell{height:34px;font-size:13px}
+.der{color:var(--muted);font-weight:500;border-style:dashed}
+.chk2{height:34px;border-radius:8px;background:var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center}.chk2.d{background:var(--accent);color:var(--accent-ink)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding:6px 2px;border-bottom:1px solid var(--line)}.bars i{flex:1;background:var(--accent);border-radius:4px 4px 0 0;display:block;opacity:.85}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.stat b{display:block;font:700 20px 'Space Grotesk',sans-serif}.stat span{font-size:11px;color:var(--muted)}
+</style>
+<h1>Cardio</h1>
+<p class="lead">Four screens. Time is required; distance, speed and level are optional. When two of time, distance and speed are typed, the third is shown (dashed, read-only). No rest timer after cardio. Synthetic data.</p>
+<div class="boards">
+<div class="board"><p class="cap">1 · Library with Cardio</p><div class="phone">
+<div class="top"><div><p class="sub">51 exercises</p><h2>Exercises</h2></div><span class="add">+ New</span></div>
+<div class="body" style="gap:10px">
+ <div class="search">Search exercises</div>
+ <div class="chips"><span class="chip">All</span><span class="chip">Chest</span><span class="chip">Back</span><span class="chip">Legs</span><span class="chip">Core</span><span class="chip on">Cardio</span><span class="chip">Mine</span></div>
+ <div class="li"><div><b>Elliptical</b><div class="m">Cardio · elliptical</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Exercise bike</b><div class="m">Cardio · exercise bike</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Jump rope</b><div class="m">Cardio · other</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Rowing machine</b><div class="m">Cardio · rowing machine</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Running (outdoors)</b><div class="m">Cardio · outdoors</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Running (treadmill)</b><div class="m">Cardio · treadmill</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Stair stepper</b><div class="m">Cardio · stair stepper</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Swimming</b><div class="m">Cardio · other</div></div><span class="chev">›</span></div>
+ <div class="li"><div><b>Walking (incline)</b><div class="m">Cardio · treadmill</div></div><span class="chev">›</span></div>
+</div><div class="tabs"><span>Home</span><span>Plan</span><span>History</span><span class="on">Exercises</span><span>Progress</span></div></div></div>
+
+<div class="board"><p class="cap">2 · Cardio set row in a workout</p><div class="phone">
+<div class="top"><div><h2>Cardio + legs</h2><p class="sub">00:41:20</p></div><span class="btn" style="height:36px;padding:0 16px;font-size:14px">Finish</span></div>
+<div class="body">
+ <div class="ex"><div class="row"><b>Running (treadmill)</b><span class="pill">no rest timer</span></div>
+  <div class="t6"><span>Set</span><span>Time</span><span>Km</span><span>Km/h</span><span>Incline</span><span></span></div>
+  <div class="t6"><span class="n">1</span><div class="cell">10:00</div><div class="cell">1.4</div><div class="cell der">8.4</div><div class="cell">1%</div><div class="chk2 d">✓</div></div>
+  <div class="t6"><span class="n">2</span><div class="cell">20:00</div><div class="cell empty">km</div><div class="cell">10.0</div><div class="cell">1%</div><div class="chk2 d">✓</div></div>
+  <div class="t6"><span class="n">3</span><div class="cell empty">mm:ss</div><div class="cell empty">km</div><div class="cell empty">km/h</div><div class="cell empty">%</div><div class="chk2">✓</div></div>
+  <span class="add">+ Add set</span></div>
+ <div class="ex"><div class="row"><b>Stair stepper</b><span class="pill">no rest timer</span></div>
+  <div class="t6" style="grid-template-columns:30px 1fr 1fr 1fr 36px"><span>Set</span><span>Time</span><span>Km/h</span><span>Level</span><span></span></div>
+  <div class="t6" style="grid-template-columns:30px 1fr 1fr 1fr 36px"><span class="n">1</span><div class="cell">15:00</div><div class="cell empty">km/h</div><div class="cell">8</div><div class="chk2 d">✓</div></div>
+  <span class="add">+ Add set</span></div>
+ <div class="note">Dashed grey values are calculated from the other two. Only typed values are saved. Rest timer starts for the strength exercises as before.</div>
+</div><div class="tabs"><span class="on">Home</span><span>Plan</span><span>History</span><span>Exercises</span><span>Progress</span></div></div></div>
+
+<div class="board"><p class="cap">3 · Exercise form with Cardio type</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Exercises</p><h2>New exercise</h2></div><span class="add">Save</span></div>
+<div class="body">
+ <div class="f"><label>Name</label><div class="inp">Cross trainer</div></div>
+ <div class="f"><label>Muscle group</label><div class="inp">Cardio<span style="margin-left:auto" class="chev">⌄</span></div></div>
+ <div class="f"><label>Equipment</label><div class="inp">Elliptical<span style="margin-left:auto" class="chev">⌄</span></div></div>
+ <div class="f"><label>Type</label><div class="seg" style="flex-wrap:wrap"><span>Weight × reps</span><span>Reps only</span><span>Time</span><span class="on">Cardio</span></div></div>
+ <div class="card" style="font-size:13px;color:var(--muted)">Cardio sets have time, and optionally distance, speed and level. There is no rest timer after a cardio set.</div>
+</div><div class="tabs"><span>Home</span><span>Plan</span><span>History</span><span class="on">Exercises</span><span>Progress</span></div></div></div>
+
+<div class="board"><p class="cap">4 · Progress for a cardio exercise</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Progress</p><h2>Running (treadmill)</h2><p class="sub">Cardio · treadmill · 9 sessions</p></div></div>
+<div class="body">
+ <div style="display:flex;gap:8px"><div class="stat"><b>5.2 km</b><span>Best distance</span></div><div class="stat"><b>10.4</b><span>Best km/h</span></div><div class="stat"><b>32:10</b><span>Longest</span></div></div>
+ <div class="seg"><span class="on">Distance</span><span>Time</span><span>Speed</span></div>
+ <div class="bars"><i style="height:45%"></i><i style="height:55%"></i><i style="height:50%"></i><i style="height:70%"></i><i style="height:65%"></i><i style="height:85%"></i><i style="height:100%"></i></div>
+ <b style="font-size:15px">Recent sessions</b>
+ <div class="li"><div><b>Mon 30 Nov</b><div class="m">30:00 · 5.2 km · 10.4 km/h · pace 5:46</div></div></div>
+ <div class="li"><div><b>Fri 27 Nov</b><div class="m">28:00 · 4.7 km · 10.1 km/h · pace 5:57</div></div></div>
+ <div class="li"><div><b>Tue 24 Nov</b><div class="m">25:00 · 4.0 km · 9.6 km/h · pace 6:15</div></div></div>
+</div><div class="tabs"><span>Home</span><span>Plan</span><span>History</span><span>Exercises</span><span class="on">Progress</span></div></div></div>
+</div>
+
+</body></html>
