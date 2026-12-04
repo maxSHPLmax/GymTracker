@@ -79,8 +79,25 @@ export interface WorkoutTree {
 }
 
 export const DEFAULT_WORKOUT_NAME = 'Workout';
-/** D22: fixed weekly goal until a setting exists. */
-export const WEEKLY_GOAL = 3;
+/** U10 (D39): visits a week, a synced setting from 1 to 7; 3 until it is set (D22). */
+export const DEFAULT_WEEKLY_GOAL = 3;
+export const MIN_WEEKLY_GOAL = 1;
+export const MAX_WEEKLY_GOAL = 7;
+export const WEEKLY_GOAL_KEY = 'weekly_goal';
+
+export function clampWeeklyGoal(n: number): number {
+  return Math.min(MAX_WEEKLY_GOAL, Math.max(MIN_WEEKLY_GOAL, Math.round(n)));
+}
+
+/** The stored goal; a missing or bad value gives the default. */
+export async function getWeeklyGoal(store: Store): Promise<number> {
+  const n = Number(await store.getSetting(WEEKLY_GOAL_KEY));
+  return Number.isFinite(n) && n > 0 ? clampWeeklyGoal(n) : DEFAULT_WEEKLY_GOAL;
+}
+
+export async function setWeeklyGoal(store: Store, goal: number): Promise<void> {
+  await store.setSetting(WEEKLY_GOAL_KEY, String(clampWeeklyGoal(goal)));
+}
 
 // ---------- numbers ----------
 
@@ -438,7 +455,7 @@ export async function weekSummary(store: Store): Promise<WeekSummary> {
   const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return {
     visits: rows.length,
-    goal: WEEKLY_GOAL,
+    goal: await getWeeklyGoal(store),
     timeMs,
     sets,
     days: labels.map((label, i) => ({ label, visited: visited.has(i), today: i === todayIndex })),

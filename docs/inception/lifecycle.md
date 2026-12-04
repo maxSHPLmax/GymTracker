@@ -52,7 +52,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U8 Rest timer tweaks | Warm-up rest 1 min and editable, longer end sound (brief: `units/u8-rest-tweaks.md`, built, D36) | U2 |
 | U7 Web hosting | The Pi serves the web build at the same address as the API (brief: `units/u7-web-hosting.md`, built, D33) | U5 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue, account screen (mock `mocks/v2/Account.html`; brief: `units/u5-sync.md`, built, D29) | U0, U1 |
-| U10 Weekly goal | Weekly visit goal you set yourself, 1 to 7 (mock `mocks/v2/HomeTemplates.html` screens 1, 2; brief: `units/u10-weekly-goal.md`, proposed) | U1, U5 |
+| U10 Weekly goal | Weekly visit goal you set yourself, 1 to 7 (mock `mocks/v2/HomeTemplates.html` screens 1, 2; brief: `units/u10-weekly-goal.md`, built, D42) | U1, U5 |
 | U11 Body weight | Body weight log, Home card, chart screen (mock `mocks/v2/HomeTemplates.html` screens 1, 3, 4; brief: `units/u11-body-weight.md`, proposed) | U4, U5 |
 | U12 Templates | Workout templates: make, edit, start, put on a weekday, save a visit as a template (mock `mocks/v2/HomeTemplates.html` screens 1, 5, 6; brief: `units/u12-templates.md`, proposed) | U6 |
 
@@ -103,8 +103,9 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D39 | **Weekly goal rules (owner, 4 Dec 2026, "ok" to the mock).** The weekly visit goal is a setting from 1 to 7, default 3 (replaces the fixed 3 in D22), changed by tapping the visits tile on Home, synced like the rest settings. A change counts from the current week; past weeks keep the goal they had. Mock `mocks/v2/HomeTemplates.html` screens 1 and 2 approved. Details in `units/u10-weekly-goal.md`. |
 | D40 | **Body weight rules (owner, 4 Dec 2026, "ok" to the mock).** A body weight log in kg: one entry per day (logging again that day replaces it), synced. Home shows the latest value, the change over 30 days and a small line; a Body weight screen shows the chart (1M, 3M, 1Y, All), lowest, highest, average and the entries (tap to edit, long press to delete). Sets marked BW still count 0 kg in volume. Mock `mocks/v2/HomeTemplates.html` screens 1, 3 and 4 approved. Details in `units/u11-body-weight.md`. |
 | D41 | **Workout templates (owner, 4 Dec 2026, "ok" to the mock); replaces D7.** A template is a name plus exercises with target sets, the same shape as a plan day, edited the same way, synced. Made with "+ New" in a Templates tab of the Plan screen or with "Save as template" on a past visit; started from Home ("Start from template") or from the template; "Put on a weekday" copies it into that plan day (replacing it) and keeps no link. Mock `mocks/v2/HomeTemplates.html` screens 1, 5 and 6 approved. Details in `units/u12-templates.md`. |
+| D42 | **Build record U10 Weekly goal (owner: "please implement U10", 4 Dec 2026; built 4 Dec 2026 on `unit/u10-weekly-goal`).** Synced setting `weekly_goal` (1 to 7, default 3) replaces the fixed goal of D22; Home visits tile "x / goal" with a goal bar opens the Weekly goal sheet (− and +, saved at once); the Plan tab header reads the same setting. Builder notes in `units/u10-weekly-goal.md`. Tests: 127 app tests. Checked in the browser; Android by the CI APK build. |
 
-Next free ID: D45 (D42 to D44 reserved for the U10 to U12 build records).
+Next free ID: D45 (D43 and D44 reserved for the U11 and U12 build records).
 
 ## 7. Open questions
 

@@ -27,9 +27,9 @@ export const SYNC_ORDER: TableName[] = [
 
 /**
  * D30: only these settings travel; everything else (first start, running rest, sync state) stays on
- * the device. U8 (D35) adds the warm-up rest.
+ * the device. U8 (D35) adds the warm-up rest, U10 (D39) the weekly goal.
  */
-export const SYNCED_SETTINGS = ['rest_sound', 'rest_vibrate', 'rest_warmup_s'];
+export const SYNCED_SETTINGS = ['rest_sound', 'rest_vibrate', 'rest_warmup_s', 'weekly_goal'];
 
 /** Device-only settings keys of the sync itself. */
 export const SYNC_KEYS = {

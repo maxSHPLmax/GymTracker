@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronRightIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { useStoreQuery } from '@/store/context';
-import { WEEKLY_GOAL } from '@/workout/workouts';
+import { getWeeklyGoal } from '@/workout/workouts';
 
 import { PlanDaySummary, WEEKDAY_SHORT, Weekday, weekPlan } from './plan';
 
@@ -17,6 +17,7 @@ function dayMeta(d: PlanDaySummary): string {
 
 export function PlanView({ onOpenDay }: { onOpenDay: (weekday: Weekday) => void }) {
   const week = useStoreQuery((s) => weekPlan(s));
+  const goal = useStoreQuery((s) => getWeeklyGoal(s));
   const planned = week?.filter((d) => d.planned).length ?? 0;
 
   return (
@@ -28,7 +29,7 @@ export function PlanView({ onOpenDay }: { onOpenDay: (weekday: Weekday) => void 
             Plan
           </Text>
         </View>
-        <Text style={Type.section}>This week · goal {WEEKLY_GOAL}</Text>
+        <Text style={Type.section}>This week{goal ? ` · goal ${goal}` : ''}</Text>
         {week?.map((d) => {
           const rest = !d.planned;
           return (
