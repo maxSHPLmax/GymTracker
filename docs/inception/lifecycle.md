@@ -48,6 +48,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U3 Library | Exercise library and own exercises (mocks `v1/Library.dc.html`, `v2/Library.html`; brief: `units/u3-library.md`, built, D31) | U0 |
 | U4 History and progress | History list, visit details, progress per exercise (mocks `v1/History.dc.html`, `v1/Progress.dc.html`, `v2/HistoryDetails.html`; brief: `units/u4-history-progress.md`, built, D27) | U1 |
 | U6 Week plan | Plan tab, plan a week, open today's planned workout, Start (mock `mocks/v2/Plan.html`; brief: `units/u6-week-plan.md`, built, D24) | U1 |
+| U9 Cardio | Cardio group, equipment and exercises; set with time, distance, level; history and progress (brief: `units/u9-cardio.md`, proposed) | U3 |
 | U8 Rest timer tweaks | Warm-up rest 1 min and editable, longer end sound (brief: `units/u8-rest-tweaks.md`, proposed) | U2 |
 | U7 Web hosting | The Pi serves the web build at the same address as the API (brief: `units/u7-web-hosting.md`, built, D33) | U5 |
 | U5 Sync | Push and pull between app and server, conflict rule, offline queue, account screen (mock `mocks/v2/Account.html`; brief: `units/u5-sync.md`, built, D29) | U0, U1 |
@@ -94,7 +95,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D34 | **U7 rules (owner, 3 Dec 2026: "please implement U7", after the design session said the proposals would apply unless changed).** The Pi gets the web build from the GitHub release (`gymtracker-web.zip`, `deploy/update-web.sh`); the web version stays tailnet only, no Funnel; the web sign-in token is kept in browser storage (accepted risk for a personal, tailnet-only app). Details in `units/u7-web-hosting.md`. |
 | D35 | **Rest timer tweaks (owner, 4 Dec 2026).** Confirmed from U2: warm-up sets get a shorter rest and the bundled beep stays, with two changes: the warm-up rest is 1 minute and editable (global setting, default 60 s), and the end sound is longer (about 3 seconds) because a short beep is missed while listening to music. Details in `units/u8-rest-tweaks.md`. |
 
-Next free ID: D37 (D33 is the U7 and D36 the U8 build record).
+Next free ID: D39 (D33 is the U7, D36 the U8 and D38 the U9 build record; D37 is reserved for the U9 answers).
 
 ## 7. Open questions
 
