@@ -13,16 +13,16 @@ Log cardio next to strength: choose a cardio exercise (running, stair stepper an
 ## What to build
 1. **Muscle group "Cardio"** (chip in the Exercises tab and in the picker) and **equipment values** for it: treadmill, stair stepper, exercise bike, rowing machine, elliptical, outdoors, other.
 2. **Built-in cardio exercises** (fixed ids, added by a migration, synced like the other built-ins): Running (treadmill), Running (outdoors), Walking (incline treadmill), Stair stepper, Exercise bike, Rowing machine, Elliptical, Jump rope, Swimming. Names and the list are the owner's to change **[see open question 2]**.
-3. **New exercise type `cardio`:** a set (one interval or the whole session) has a **duration** (mm:ss or h:mm:ss, required) and optional **distance (km)**, optional **level or incline** (a plain number, label depends on the equipment: "Level" for stepper, bike and elliptical; "Incline %" for treadmill) **[see open question 3]**. Stored in the existing `duration_s` column plus new nullable columns `distance_m` and `level` on `set` (new migration, synced like the other columns).
-4. **Set row for cardio:** columns Time, Distance, Level instead of kg and reps; "+ Add set" adds another interval; warm-up is not used. No rest timer after a cardio set (U2 stays for strength) **[see open question 4]**.
+3. **New exercise type `cardio`:** a set (one interval or the whole session) has a **duration** (mm:ss or h:mm:ss, required) and optional **distance (km)**, optional **speed (km/h)**, optional **level or incline** (a plain number, label depends on the equipment: "Level" for stepper, bike and elliptical; "Incline %" for treadmill) **[see open question 3]**. Stored in the existing `duration_s` column plus new nullable columns `distance_m`, `speed_kmh` and `level` on `set`. When two of time, distance and speed are entered, the third is shown as a read-only value (speed = distance / time, distance = speed × time), and the stored values are only the ones typed (new migration, synced like the other columns).
+4. **Set row for cardio:** columns Time, Distance, Speed and Level (the Level column only for equipment that has one) instead of kg and reps; "+ Add set" adds another interval; warm-up is not used. No rest timer after a cardio set (U2 stays for strength) **[see open question 4]**.
 5. **Exercise form:** the type switch gets a fourth choice "Cardio" next to Weight × reps, Reps only and Time; picking it shows the equipment list for cardio.
-6. **History and Progress:** a visit shows cardio sets as "30:00 · 5.2 km · level 8"; the visit's volume ignores cardio. The exercise page for a cardio exercise shows best distance, longest time and best pace (min per km, only where distance is given) and a chart with a view switch (Distance, Time, Pace), same range switch as the others.
-7. **Plan (U6):** cardio exercises can be planned with target time, distance and level.
+6. **History and Progress:** a visit shows cardio sets as "30:00 · 5.2 km · level 8"; the visit's volume ignores cardio. The exercise page for a cardio exercise shows best distance, longest time and best speed (from the typed speed, or distance / time; pace in min per km is shown beside it) and a chart with a view switch (Distance, Time, Speed), same range switch as the others.
+7. **Plan (U6):** cardio exercises can be planned with target time, distance, speed and level.
 8. **Tests:** calculations (pace, best distance, ignoring cardio in volume and 1RM), store functions, migration on the previous version, set row and form screens, sync of the new columns; Android and web checked.
 
 ## Acceptance criteria
 1. "Cardio" appears as a group and the nine built-in cardio exercises are in the library and the picker.
-2. Log Running 30:00, 5.2 km: the set shows saved values after a restart; History shows "30:00 · 5.2 km"; Progress shows best distance 5.2 km and pace 5:46 per km.
+2. Log Running 30:00, 5.2 km: the set shows saved values after a restart; History shows "30:00 · 5.2 km"; Progress shows best distance 5.2 km and speed 10.4 km/h (pace 5:46 per km).
 3. Log Stair stepper 15:00, level 8 without distance: no pace is shown and nothing breaks.
 4. Cardio never changes strength volume, 1RM or "New best" results.
 5. The new columns sync to the other device without changing the sync engine.
@@ -38,7 +38,7 @@ GPS tracking, heart rate, calories, pace targets with alerts, interval timers (w
 Build record: D38. Answers to the open questions: D37. Next free after this: D39.
 
 ## Open questions
-1. The cardio set row, the Cardio chip and a cardio exercise page are not in an approved mock. Proposed: the design session draws them and the owner approves before "please implement U9". **[TBD, owner]**
-2. The built-in cardio list above (nine exercises): add, remove or rename any. **[TBD, owner]**
-3. Fields of a cardio set: Time (required), Distance, Level or incline (both optional). Proposed as written. Anything else you want (steps or floors for the stair stepper, average speed, heart rate)? **[TBD, owner]**
-4. No rest timer after a cardio set. Proposed: yes (cardio has no rest between sets). **[TBD, owner]**
+1. The cardio set row, the Cardio chip and a cardio exercise page: drawn as `mocks/v2/Cardio.html`; the owner approves ("Looks good") before "please implement U9". **[TBD, owner]**
+2. The built-in cardio list: **Answered: OK (owner, 4 Dec 2026, D37).**
+3. Fields of a cardio set: time, distance, level or incline, and speed (the owner asked for speed, 4 Dec 2026, D37). **Answered.**
+4. No rest timer after a cardio set: **Answered: OK; the owner rests while doing other exercises (D37).**
