@@ -1,7 +1,7 @@
 /**
  * Rest time sheet (mock v2/RestTimer.html, screen D): the exercise's own rest time (presets and
- * ±15, saved at once, used in every workout and in the plan) and the sound and vibration switches,
- * which apply to all exercises.
+ * ±15, saved at once, used in every workout and in the plan), the warm-up rest (U8, D35) and the
+ * sound and vibration switches, which apply to all exercises.
  */
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -17,18 +17,52 @@ import {
   REST_PRESETS_S,
   formatRestChip,
   getRestSwitches,
+  getWarmUpRest,
   setExerciseRest,
   setRestSwitch,
+  setWarmUpRest,
 } from './rest';
+
+function Stepper(p: { seconds: number; onChange: (s: number) => void; label: string; valueLabel: string }) {
+  const { seconds, onChange, label } = p;
+  return (
+    <View style={styles.stepper}>
+      <Pressable
+        onPress={() => onChange(seconds - ADJUST_S)}
+        disabled={seconds <= MIN_REST_S}
+        style={[styles.step, seconds <= MIN_REST_S && styles.disabled]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label} 15 seconds shorter`}>
+        <Text style={styles.stepText}>−15</Text>
+      </Pressable>
+      <Text style={styles.value} accessibilityLabel={p.valueLabel}>
+        {formatRestChip(seconds)}
+      </Text>
+      <Pressable
+        onPress={() => onChange(seconds + ADJUST_S)}
+        disabled={seconds >= MAX_REST_S}
+        style={[styles.step, seconds >= MAX_REST_S && styles.disabled]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label} 15 seconds longer`}>
+        <Text style={styles.stepText}>+15</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export function RestSheet({ exercise, onClose }: { exercise: Pick<Exercise, 'id' | 'name' | 'rest_s'>; onClose: () => void }) {
   const store = useStore();
   const current = useStoreQuery((s) => s.get<Exercise>('exercise', exercise.id, true), exercise.id);
   const switches = useStoreQuery((s) => getRestSwitches(s));
+  const warmUp = useStoreQuery((s) => getWarmUpRest(s));
   const seconds = (current ?? exercise).rest_s ?? DEFAULT_REST_S;
 
   const setSeconds = async (value: number) => {
     await setExerciseRest(store, exercise.id, Math.min(MAX_REST_S, Math.max(MIN_REST_S, value)));
+    notifyChange();
+  };
+  const setWarmUp = async (value: number) => {
+    await setWarmUpRest(store, Math.min(MAX_REST_S, Math.max(MIN_REST_S, value)));
     notifyChange();
   };
   const toggle = async (which: 'sound' | 'vibrate', on: boolean) => {
@@ -56,30 +90,15 @@ export function RestSheet({ exercise, onClose }: { exercise: Pick<Exercise, 'id'
             </Pressable>
           ))}
         </View>
-        <View style={styles.stepper}>
-          <Pressable
-            onPress={() => setSeconds(seconds - ADJUST_S)}
-            disabled={seconds <= MIN_REST_S}
-            style={[styles.step, seconds <= MIN_REST_S && styles.disabled]}
-            accessibilityRole="button"
-            accessibilityLabel="Rest 15 seconds shorter">
-            <Text style={styles.stepText}>−15</Text>
-          </Pressable>
-          <Text style={styles.value} accessibilityLabel="Rest time">
-            {formatRestChip(seconds)}
-          </Text>
-          <Pressable
-            onPress={() => setSeconds(seconds + ADJUST_S)}
-            disabled={seconds >= MAX_REST_S}
-            style={[styles.step, seconds >= MAX_REST_S && styles.disabled]}
-            accessibilityRole="button"
-            accessibilityLabel="Rest 15 seconds longer">
-            <Text style={styles.stepText}>+15</Text>
-          </Pressable>
-        </View>
+        <Stepper seconds={seconds} onChange={setSeconds} label="Rest" valueLabel="Rest time" />
         <Text style={styles.note}>
-          Used for {exercise.name} in every workout and in the plan. Other exercises keep their own time. Warm-up sets rest 0:45.
+          Used for {exercise.name} in every workout and in the plan. Other exercises keep their own time.
         </Text>
+        <Text style={styles.subtitle} accessibilityRole="header">
+          Warm-up sets
+        </Text>
+        {warmUp !== undefined && <Stepper seconds={warmUp} onChange={setWarmUp} label="Warm-up rest" valueLabel="Warm-up rest time" />}
+        <Text style={styles.note}>Used after every warm-up set, for all exercises.</Text>
         <View style={styles.switchRow}>
           <Text style={styles.switchText}>Sound at the end</Text>
           <Switch
@@ -123,6 +142,7 @@ const styles = StyleSheet.create({
   },
   grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.borderStrong, alignSelf: 'center' },
   title: { color: Colors.text, fontWeight: '700', fontSize: 18, fontFamily: Fonts.text },
+  subtitle: { color: Colors.text, fontWeight: '600', fontSize: 15, fontFamily: Fonts.text, marginTop: 4 },
   presets: { flexDirection: 'row', gap: Spacing.sm },
   preset: {
     flex: 1,

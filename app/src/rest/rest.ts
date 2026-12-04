@@ -7,12 +7,17 @@ import type { Store } from '@/store/store';
 import type { Exercise, SetType, WorkoutTree } from '@/workout/workouts';
 
 export const DEFAULT_REST_S = 90;
-/** Owner's answer taken as recommended (U2 open question 1): warm-ups rest a fixed 0:45. */
-export const WARM_UP_REST_S = 45;
+/** U8 (D35): warm-up sets rest this long, one setting for all exercises, editable in the rest sheet. */
+export const DEFAULT_WARM_UP_REST_S = 60;
 export const MIN_REST_S = 15;
 export const MAX_REST_S = 300;
 export const REST_PRESETS_S = [60, 90, 120, 180];
 export const ADJUST_S = 15;
+/**
+ * Vibration at the end of a rest, in ms (wait, on, off, on, ...): three pairs that follow the three
+ * beep pairs of rest_end.wav (U8, about 3 s; made by scripts/make-rest-sound.js).
+ */
+export const REST_END_VIBRATION = [0, 250, 80, 350, 300, 250, 80, 350, 300, 250, 80, 350];
 /** The bar shows mm:ss, so a running rest stays below 100 minutes. */
 const MAX_REMAINING_MS = (99 * 60 + 59) * 1000;
 
@@ -33,8 +38,12 @@ export interface RestState {
 
 // ---------- pure logic ----------
 
-export function restSecondsFor(exercise: Pick<Exercise, 'rest_s'>, setType: SetType): number {
-  if (setType === 'warm_up') return WARM_UP_REST_S;
+export function restSecondsFor(
+  exercise: Pick<Exercise, 'rest_s'>,
+  setType: SetType,
+  warmUpS: number = DEFAULT_WARM_UP_REST_S,
+): number {
+  if (setType === 'warm_up') return warmUpS;
   return exercise.rest_s ?? DEFAULT_REST_S;
 }
 
@@ -169,6 +178,8 @@ export function nextOpenSet(tree: WorkoutTree, afterSetId: string): NextSet | nu
 const REST_STATE_KEY = 'rest_state';
 const SOUND_KEY = 'rest_sound';
 const VIBRATE_KEY = 'rest_vibrate';
+/** Synced like the switches (D35). */
+export const WARM_UP_KEY = 'rest_warmup_s';
 
 export async function setExerciseRest(store: Store, exerciseId: string, seconds: number | null): Promise<void> {
   await store.update('exercise', exerciseId, { rest_s: seconds === null ? null : clampRestSeconds(seconds) });
@@ -188,6 +199,16 @@ export async function getRestSwitches(store: Store): Promise<RestSwitches> {
 
 export async function setRestSwitch(store: Store, which: keyof RestSwitches, on: boolean): Promise<void> {
   await store.setSetting(which === 'sound' ? SOUND_KEY : VIBRATE_KEY, on ? '1' : '0');
+}
+
+/** The warm-up rest in seconds: the stored value within 0:15..5:00 in 15 s steps, else 1:00. */
+export async function getWarmUpRest(store: Store): Promise<number> {
+  const n = Number(await store.getSetting(WARM_UP_KEY));
+  return Number.isFinite(n) && n > 0 ? clampRestSeconds(n) : DEFAULT_WARM_UP_REST_S;
+}
+
+export async function setWarmUpRest(store: Store, seconds: number): Promise<void> {
+  await store.setSetting(WARM_UP_KEY, String(clampRestSeconds(seconds)));
 }
 
 export async function loadRestState(store: Store): Promise<RestState | null> {

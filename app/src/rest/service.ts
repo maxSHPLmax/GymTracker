@@ -17,6 +17,7 @@ import {
   loadRestState,
   nextOpenSet,
   restSecondsFor,
+  getWarmUpRest,
   saveRestState,
   setLabelIn,
   skipRest,
@@ -82,7 +83,7 @@ export async function beginRest(store: Store, workoutId: string, setId: string):
     setId,
     exerciseName: where.exerciseName,
     setLabel: where.label,
-    seconds: restSecondsFor(exercise, set.set_type),
+    seconds: restSecondsFor(exercise, set.set_type, await getWarmUpRest(store)),
   });
   try {
     alertsOff = !(await notifier.prepare());

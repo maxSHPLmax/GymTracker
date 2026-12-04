@@ -1,6 +1,6 @@
 # Unit U8: Rest timer tweaks
 
-**Status: proposed (design session, 4 Dec 2026). Not approved for build. Build only after the owner says "please implement U8" and this line is changed.**
+**Status: approved for build (owner: "a, please implement U8", 4 Dec 2026). Built 4 Dec 2026 on `unit/u8-rest-tweaks` (D36).**
 
 Decisions: D26 (rest time per exercise), D35 (this unit). Mock: the rest sheet of `mocks/v2/RestTimer.html` (screen D) gets one more row; no new screen. Depends on U2.
 
@@ -35,3 +35,11 @@ Build record: D36. Next free after this: D37.
 
 ## Open questions
 1. None. The 1 minute default and "editable" are the owner's words (4 Dec 2026); the sound length of about 3 seconds is the design session's reading of "a bit longer" and can be changed after listening. **[Answered: D35]**
+
+## Builder notes (4 Dec 2026)
+- Setting `rest_warmup_s` (seconds as text), read by `getWarmUpRest` (default 60; a missing or bad value gives 60; kept within 0:15..5:00 in 15 s steps) and written by `setWarmUpRest`. Added to `SYNCED_SETTINGS`; the server stores any settings key, so `server/` is unchanged.
+- Rest sheet: the exercise's block, then "Warm-up sets" with the same −15 / +15 stepper and the note from the brief. The old line "Warm-up sets rest 0:45." is gone. The sheet has no presets for the warm-up rest (the brief asks for the stepper only).
+- Sound: `app/scripts/make-rest-sound.js` writes `rest_end.wav`: 880 Hz 0.25 s, 0.08 s gap, 1175 Hz 0.35 s (the U2 tones, slightly longer), the pair three times with 0.3 s gaps, 0.15 s tail; 2.8 s, peak about -1.4 dB, 10 ms fades. In the app the sound lowers other audio (duck) instead of stopping it, as in U2.
+- Vibration follows the three pairs (`REST_END_VIBRATION`, about 2.8 s), in the app and in the notification channels.
+- Android: the end channels are now `rest_end_*_v2`; the four U2 channels are deleted at the first rest setup after the update. Android shows the new channels under the app's notification settings; any custom changes made there to the old channels are not carried over.
+- Checked in the browser: the sheet shows the warm-up stepper at 1:00. Not checked on a phone: the longer sound over music and in the locked-screen notification (acceptance 3 and 4, the owner's check).

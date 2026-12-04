@@ -25,8 +25,11 @@ export const SYNC_ORDER: TableName[] = [
   'plan_set',
 ];
 
-/** D30: only these settings travel; everything else (first start, running rest, sync state) stays on the device. */
-export const SYNCED_SETTINGS = ['rest_sound', 'rest_vibrate'];
+/**
+ * D30: only these settings travel; everything else (first start, running rest, sync state) stays on
+ * the device. U8 (D35) adds the warm-up rest.
+ */
+export const SYNCED_SETTINGS = ['rest_sound', 'rest_vibrate', 'rest_warmup_s'];
 
 /** Device-only settings keys of the sync itself. */
 export const SYNC_KEYS = {

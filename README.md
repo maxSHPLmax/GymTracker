@@ -2,7 +2,7 @@
 
 Track gym visits and exercises with workout and rest timers. Android app plus web version.
 
-**Status:** U0 Foundation, U1 Workout, U6 Week plan, U2 Rest timer, U3 Library, U4 History and progress, U5 Sync and U7 Web hosting are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise (sound, vibration and an Android notification), finish, repeat last, see the week and recent visits on Home, manage the exercise library (own exercises, hide built-in ones, reps-only and timed exercises such as plank, pick several exercises at once), look back in History (month calendar, visit details, repeat any visit) and follow each exercise in Progress (best set, estimated 1RM, chart). Data stays on the device until you sign in (gear on Home); then it syncs with your own server on the Pi, which also serves the web version on your tailnet. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
+**Status:** U0 Foundation, U1 Workout, U6 Week plan, U2 Rest timer, U3 Library, U4 History and progress, U5 Sync, U7 Web hosting and U8 Rest timer tweaks are built: plan the week in the Plan tab (one plan per weekday, repeating), open today's planned workout and adjust it before Start, log exercises and sets (warm-ups, body weight, counterweights), rest between sets with a timer per exercise and one warm-up rest for all (a 3-second sound, vibration and an Android notification), finish, repeat last, see the week and recent visits on Home, manage the exercise library (own exercises, hide built-in ones, reps-only and timed exercises such as plank, pick several exercises at once), look back in History (month calendar, visit details, repeat any visit) and follow each exercise in Progress (best set, estimated 1RM, chart). Data stays on the device until you sign in (gear on Home); then it syncs with your own server on the Pi, which also serves the web version on your tailnet. Start with `CLAUDE.md`, then `docs/inception/lifecycle.md` and the newest file in `docs/handover/`.
 
 | Path | Content |
 |---|---|
@@ -44,6 +44,8 @@ The APK is a release-type build signed with Expo's template debug key (D16: no r
 
 Local data: SQLite through `expo-sqlite` on Android and in the browser (WebAssembly, stored in the browser's private file system). The web build needs the headers `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin`; the dev server sets them in `app/metro.config.js`, and any web host must set them too.
 
+The end-of-rest sound `app/assets/sounds/rest_end.wav` is generated: `node scripts/make-rest-sound.js` (from `app/`).
+
 ## Server
 
 Configuration comes from environment variables (see `deploy/gymtracker.env.example`); data lives outside the repository (default `~/.gymtracker`, on the Pi `/var/lib/gymtracker`).
@@ -72,7 +74,7 @@ Web version (U7): with `GT_WEB_DIR` set, every `GET` that is not `/api/...` is a
 
 - Everything works offline. The app syncs on start, a few seconds after a change, every 3 minutes while open, on return to the app and on "Sync now"; after a failure it tries again after 30 s, 1, 2 and then every 5 minutes.
 - One sync pulls first, then pushes. Each row wins by its `updated_at`: the newer edit wins, an equal time keeps the stored row. A delete is a row with `deleted_at` and follows the same rule, so a later edit elsewhere brings a row back.
-- Settings match by key. Only `rest_sound` and `rest_vibrate` travel; the first start time, the running rest and the sync state stay on the device.
+- Settings match by key. Only `rest_sound`, `rest_vibrate` and `rest_warmup_s` (U8) travel; the first start time, the running rest and the sync state stay on the device.
 - Two plan days for the same weekday: the newer one stays, the older one is deleted with its exercises and sets.
 - The first sign-in merges both sides; signing in or out never deletes data. The token is kept in Android's secure storage or the browser's storage, never in the database or logs.
 - The server keeps each row as the app sent it and never changes it; one account can never read another's rows.
