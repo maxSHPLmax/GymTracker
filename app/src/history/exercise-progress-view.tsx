@@ -8,8 +8,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatCardioTime, formatKm, formatPace, formatSpeed, paceFromSpeed } from '@/cardio/cardio';
 import { ChevronLeftIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
+import { equipmentLabel } from '@/library/library';
 import { useStoreQuery } from '@/store/context';
 import { formatDay } from '@/workout/format';
 
@@ -66,13 +68,31 @@ function tiles(s: ExerciseSummary): { label: string; value: string }[] {
         { label: 'Sessions', value: String(s.sessions) },
         { label: 'Last', value: last },
       ];
+    case 'cardio':
+      return [
+        { label: 'Best distance', value: s.bestDistance !== null ? `${formatKm(s.bestDistance)} km` : dash },
+        { label: 'Best km/h', value: s.bestSpeed !== null ? formatSpeed(s.bestSpeed) : dash },
+        { label: 'Longest', value: s.longestTime !== null ? formatCardioTime(s.longestTime) : dash },
+      ];
   }
+}
+
+/** U9: "30:00 · 5.2 km · 10.4 km/h · pace 5:46" for one cardio session (totals; best speed). */
+export function cardioSessionText(st: SessionStats): string {
+  const parts: string[] = [];
+  if (st.totalTime !== null) parts.push(formatCardioTime(st.totalTime));
+  if (st.distance !== null) parts.push(`${formatKm(st.distance)} km`);
+  if (st.bestSpeed !== null) parts.push(`${formatSpeed(st.bestSpeed)} km/h`);
+  const pace = paceFromSpeed(st.bestSpeed);
+  if (pace !== null && st.distance !== null) parts.push(`pace ${formatPace(pace)}`);
+  return parts.join(' · ') || '—';
 }
 
 function sessionValue(mode: ExerciseMode, st: SessionStats): string {
   if (mode === 'weight') return st.oneRm !== null ? `1RM ${formatOneRm(st.oneRm)}` : '';
   if (mode === 'assisted') return st.bestWeight !== null ? `Best ${formatKg(st.bestWeight)} kg` : '';
   if (mode === 'time') return st.bestDuration !== null ? `Best ${formatSeconds(st.bestDuration)}` : '';
+  if (mode === 'cardio') return '';
   return st.bestReps !== null ? `Best ${st.bestReps} reps` : '';
 }
 
@@ -118,7 +138,7 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
   const metric = picked && metrics.includes(picked) ? picked : metrics[0];
   const points = inRange(seriesOf(sessions, metric, mode), range, now());
   const rangeLabel = RANGES.find((r) => r.key === range)!.label;
-  const sub = [exercise.muscle_group, exercise.equipment, sessionsText(summary.sessions)].filter(Boolean).join(' · ');
+  const sub = [exercise.muscle_group, equipmentLabel(exercise.equipment), sessionsText(summary.sessions)].filter(Boolean).join(' · ');
   const describe = points.length
     ? points.length === 1
       ? `${METRIC_LABELS[metric]} ${formatMetric(metric, points[0].v)} in one session`
@@ -193,7 +213,9 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
             <View key={x.workoutId} style={styles.session}>
               <View style={styles.sessionText}>
                 <Text style={styles.sessionDate}>{formatDay(x.startedAt)}</Text>
-                <Text style={styles.sessionSets}>{x.sets.filter(isWorkingSet).map(formatSet).join(', ')}</Text>
+                <Text style={styles.sessionSets}>
+                  {mode === 'cardio' ? cardioSessionText(st) : x.sets.filter(isWorkingSet).map(formatSet).join(', ')}
+                </Text>
               </View>
               <Text style={styles.sessionValue}>{sessionValue(mode, st)}</Text>
             </View>
@@ -207,6 +229,8 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
 /** Short axis labels: "88", "92.5", "6.1k", "1:15". */
 export function axisLabel(metric: Metric, v: number): string {
   if (metric === 'bestDuration') return formatSeconds(v);
+  if (metric === 'totalTime') return formatCardioTime(v);
+  if (metric === 'distance') return formatKm(v);
   if (metric === 'volume' && Math.abs(v) >= 1000) return `${(Math.round(v / 100) / 10).toFixed(1)}k`;
   if (metric === 'bestReps') return String(Math.round(v));
   return String(Math.round(v * 10) / 10);

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CARDIO_EQUIPMENT, formatCardioSet } from '@/cardio/cardio';
 import { confirm } from '@/components/confirm';
 import { ChevronDownIcon, ChevronLeftIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
@@ -18,12 +19,12 @@ import { formatDay, formatMinSec, formatWeight } from '@/workout/format';
 import type { WorkoutSet } from '@/workout/workouts';
 
 import {
-  EQUIPMENT,
   ExerciseNameError,
   KINDS,
   MUSCLE_GROUPS,
   createOwnExercise,
   equipmentLabel,
+  equipmentOptions,
   getExercise,
   kindLabel,
   kindOf,
@@ -43,8 +44,14 @@ export interface ExerciseViewProps {
   onCreated: (id: string) => void;
 }
 
-/** "18 kg × 12", "BW × 10", "12" (reps only), "1:15" (time). */
-export function formatResultSet(s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s'>, kind: ExerciseKind): string {
+/** "18 kg × 12", "BW × 10", "12" (reps only), "1:15" (time), "30:00 · 5.2 km" (cardio). */
+export function formatResultSet(
+  s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s'> & Partial<Pick<WorkoutSet, 'distance_m' | 'speed_kmh' | 'level'>>,
+  kind: ExerciseKind,
+  equipment?: string | null,
+): string {
+  if (kind === 'cardio')
+    return formatCardioSet({ duration_s: s.duration_s, distance_m: s.distance_m ?? null, speed_kmh: s.speed_kmh ?? null, level: s.level }, equipment);
   if (kind === 'time') return s.duration_s ? formatMinSec(s.duration_s) : '—';
   if (kind === 'reps') return s.reps === null ? '—' : String(s.reps);
   const kg = s.weight_kg === null ? 'BW' : `${formatWeight(s.weight_kg)} kg`;
@@ -98,7 +105,16 @@ function ExerciseForm({
   const [name, setName] = useState(exercise?.name ?? '');
   const [group, setGroup] = useState<string | null>(exercise?.muscle_group ?? null);
   const [equipment, setEquipment] = useState<string | null>(exercise?.equipment ?? null);
-  const [kind, setKind] = useState<ExerciseKind>(exercise ? kindOf(exercise) : 'weight_reps');
+  const [kind, setKindState] = useState<ExerciseKind>(exercise ? kindOf(exercise) : 'weight_reps');
+  // U9: Cardio brings the cardio equipment list and the Cardio group; leaving it drops cardio equipment.
+  const setKind = (k: ExerciseKind) => {
+    const cardioOnly = (e: string | null) => !!e && e !== 'other' && (CARDIO_EQUIPMENT as readonly string[]).includes(e);
+    if (k === 'cardio') {
+      if (!group) setGroup('Cardio');
+      if (equipment && !cardioOnly(equipment) && equipment !== 'other') setEquipment(null);
+    } else if (cardioOnly(equipment)) setEquipment(null);
+    setKindState(k);
+  };
   const [error, setError] = useState<string | null>(null);
   const [restSheet, setRestSheet] = useState(false);
   const last = useStoreQuery((s) => (exercise ? lastResult(s, exercise.id) : Promise.resolve(null)), exercise?.id ?? 'new');
@@ -183,7 +199,7 @@ function ExerciseForm({
         <Choice
           label="Equipment"
           value={equipment}
-          options={EQUIPMENT.map((e) => ({ value: e, label: capitalize(equipmentLabel(e) ?? e) }))}
+          options={equipmentOptions(kind).map((e) => ({ value: e, label: capitalize(equipmentLabel(e) ?? e) }))}
           onChange={setEquipment}
           editable={editable}
         />
@@ -199,13 +215,21 @@ function ExerciseForm({
                   style={[styles.segmentItem, on && styles.segmentOn]}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on, disabled: !editable }}>
-                  <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{kindLabel(k)}</Text>
+                  <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={1} adjustsFontSizeToFit>
+                    {kindLabel(k)}
+                  </Text>
                 </Pressable>
               );
             })}
           </View>
         </Field>
-        {exercise ? (
+        {kind === 'cardio' ? (
+          <View style={styles.card}>
+            <Text style={styles.cardText}>
+              Cardio sets have time, and optionally distance, speed and level. There is no rest timer after a cardio set.
+            </Text>
+          </View>
+        ) : exercise ? (
           <Field label="Rest time">
             <Pressable onPress={() => setRestSheet(true)} style={[styles.input, styles.inputRow]} accessibilityRole="button" accessibilityLabel="Change rest time">
               <Text style={styles.inputText}>{formatRestChip(exercise.rest_s ?? DEFAULT_REST_S)}</Text>
@@ -219,7 +243,7 @@ function ExerciseForm({
           <View style={styles.card}>
             <Text style={styles.cardText}>
               {last
-                ? `Last: ${last.sets.map((s) => formatResultSet(s, kindOf(exercise))).join(', ')} on ${formatDay(last.date)}`
+                ? `Last: ${last.sets.map((s) => formatResultSet(s, kindOf(exercise), exercise.equipment)).join(', ')} on ${formatDay(last.date)}`
                 : 'Not done yet.'}
             </Text>
           </View>

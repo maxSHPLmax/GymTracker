@@ -127,6 +127,26 @@ describe('two devices', () => {
     expect(await pendingCount(web.store)).toBe(0);
   });
 
+  test('U9: a cardio set and an own cardio exercise reach the other device with distance, speed and level', async () => {
+    const server = new FakeServer();
+    const a = await device();
+    const b = await device();
+    const w = await startWorkout(a.store);
+    await addExercise(a.store, w.id, await exerciseId(a.store, 'Running (treadmill)'));
+    const set = (await loadWorkout(a.store, w.id))!.exercises[0].sets[0];
+    await updateSet(a.store, set.id, { duration_s: 1800, distance_m: 5200, speed_kmh: 10.4, level: 1, done: true });
+    await finishWorkout(a.store, w.id);
+    const own = await a.store.insert('exercise', { name: 'Cross trainer', muscle_group: 'Cardio', equipment: 'elliptical', kind: 'cardio', is_custom: 1 });
+
+    await syncOnce(a.store, server.api());
+    await syncOnce(b.store, server.api());
+
+    const there = (await loadWorkout(b.store, w.id))!.exercises[0];
+    expect(there.exercise.name).toBe('Running (treadmill)');
+    expect(there.sets[0]).toMatchObject({ duration_s: 1800, distance_m: 5200, speed_kmh: 10.4, level: 1, done: 1 });
+    expect(await b.store.get('exercise', own.id)).toMatchObject({ kind: 'cardio', equipment: 'elliptical' });
+  });
+
   test('a deleted visit disappears on the other device; a later edit elsewhere brings a row back', async () => {
     const server = new FakeServer();
     const a = await device();

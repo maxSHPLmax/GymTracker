@@ -1,3 +1,5 @@
+import { effective, formatCardioTime, formatKm, formatSpeed } from '@/cardio/cardio';
+
 /**
  * U4 calculations (pure, no store): estimated 1RM, volume, best weight, best reps and best time
  * per session and per exercise, and the "New best" rule. Only done working sets count: warm-ups
@@ -7,6 +9,10 @@ export interface StatSet {
   weight_kg: number | null;
   reps: number | null;
   duration_s: number | null;
+  /** U9 cardio, as typed. */
+  distance_m?: number | null;
+  speed_kmh?: number | null;
+  level?: number | null;
   done: number;
   set_type: string;
 }
@@ -21,9 +27,9 @@ export interface Session<S extends StatSet = StatSet> {
 /**
  * How an exercise is measured, from its whole history:
  * weight (some set with positive kg), assisted (only negative kg, D22), bodyweight (reps only),
- * time (exercise kind 'time', or only durations logged).
+ * time (exercise kind 'time', or only durations logged), cardio (exercise kind 'cardio', U9).
  */
-export type ExerciseMode = 'weight' | 'assisted' | 'bodyweight' | 'time';
+export type ExerciseMode = 'weight' | 'assisted' | 'bodyweight' | 'time' | 'cardio';
 
 export function isWorkingSet(s: StatSet): boolean {
   return !!s.done && s.set_type !== 'warm_up';
@@ -60,6 +66,15 @@ export interface SessionStats {
   /** Most reps in a done working set with no weight (body weight) or, in assisted mode, any set. */
   bestReps: number | null;
   bestDuration: number | null;
+  /** U9 cardio: the session's total distance in metres (typed or calculated), total time, best speed. */
+  distance: number | null;
+  totalTime: number | null;
+  bestSpeed: number | null;
+}
+
+function sumOf(values: (number | null)[]): number | null {
+  const real = values.filter((v): v is number => v !== null && v > 0);
+  return real.length ? real.reduce((a, b) => a + b, 0) : null;
 }
 
 export function sessionStats(sets: StatSet[], mode: ExerciseMode = 'weight'): SessionStats {
@@ -74,6 +89,9 @@ export function sessionStats(sets: StatSet[], mode: ExerciseMode = 'weight'): Se
     }
   }
   const repsSets = mode === 'bodyweight' ? working.filter((s) => s.weight_kg === null) : working;
+  const cardio = working.map((s) =>
+    effective({ duration_s: s.duration_s ?? null, distance_m: s.distance_m ?? null, speed_kmh: s.speed_kmh ?? null }),
+  );
   return {
     oneRm,
     bestSet,
@@ -81,6 +99,9 @@ export function sessionStats(sets: StatSet[], mode: ExerciseMode = 'weight'): Se
     bestWeight: maxOf(working.map((s) => (s.weight_kg === null || s.weight_kg === undefined ? null : s.weight_kg))),
     bestReps: maxOf(repsSets.map((s) => (s.reps && s.reps > 0 ? s.reps : null))),
     bestDuration: maxOf(working.map((s) => (s.duration_s && s.duration_s > 0 ? s.duration_s : null))),
+    distance: sumOf(cardio.map((c) => c.distance_m)),
+    totalTime: sumOf(cardio.map((c) => c.duration_s)),
+    bestSpeed: maxOf(cardio.map((c) => (c.speed_kmh && c.speed_kmh > 0 ? c.speed_kmh : null))),
   };
 }
 
@@ -88,6 +109,7 @@ export function exerciseMode(sessions: Session[], kind?: string | null): Exercis
   const working = sessions.flatMap((x) => x.sets).filter(isWorkingSet);
   const hasReps = working.some((s) => (s.reps ?? 0) > 0);
   const hasDuration = working.some((s) => (s.duration_s ?? 0) > 0);
+  if (kind === 'cardio') return 'cardio';
   if (kind === 'time' || (hasDuration && !hasReps)) return 'time';
   if (working.some((s) => (s.weight_kg ?? 0) > 0)) return 'weight';
   if (working.some((s) => (s.weight_kg ?? 0) < 0)) return 'assisted';
@@ -102,6 +124,10 @@ export interface ExerciseSummary {
   bestWeight: number | null;
   bestReps: number | null;
   bestDuration: number | null;
+  /** U9 cardio: best session distance (m), longest session time (s), best speed (km/h). */
+  bestDistance: number | null;
+  longestTime: number | null;
+  bestSpeed: number | null;
   /** Newest session start. */
   lastAt: string | null;
 }
@@ -113,6 +139,7 @@ export function exerciseSummary(sessions: Session[], kind?: string | null): Exer
     mode,
   );
   const counted = sessions.filter((x) => x.sets.some(isWorkingSet));
+  const per = counted.map((x) => sessionStats(x.sets, mode));
   return {
     mode,
     sessions: counted.length,
@@ -121,11 +148,14 @@ export function exerciseSummary(sessions: Session[], kind?: string | null): Exer
     bestWeight: all.bestWeight,
     bestReps: all.bestReps,
     bestDuration: all.bestDuration,
+    bestDistance: maxOf(per.map((p) => p.distance)),
+    longestTime: maxOf(per.map((p) => p.totalTime)),
+    bestSpeed: all.bestSpeed,
     lastAt: counted.reduce<string | null>((last, x) => (last === null || x.startedAt > last ? x.startedAt : last), null),
   };
 }
 
-export type Metric = 'oneRm' | 'volume' | 'bestWeight' | 'bestReps' | 'bestDuration';
+export type Metric = 'oneRm' | 'volume' | 'bestWeight' | 'bestReps' | 'bestDuration' | 'distance' | 'totalTime' | 'bestSpeed';
 
 export const METRIC_LABELS: Record<Metric, string> = {
   oneRm: 'Est. 1RM',
@@ -133,6 +163,9 @@ export const METRIC_LABELS: Record<Metric, string> = {
   bestWeight: 'Best weight',
   bestReps: 'Best reps',
   bestDuration: 'Best time',
+  distance: 'Distance',
+  totalTime: 'Time',
+  bestSpeed: 'Speed',
 };
 
 /** Chart views per mode: body weight has no 1RM or volume view (brief U4, rule 4). */
@@ -146,6 +179,8 @@ export function metricsFor(mode: ExerciseMode): Metric[] {
       return ['bestReps'];
     case 'time':
       return ['bestDuration'];
+    case 'cardio':
+      return ['distance', 'totalTime', 'bestSpeed'];
   }
 }
 
@@ -258,5 +293,11 @@ export function formatMetric(metric: Metric, v: number): string {
       return `${v} reps`;
     case 'bestDuration':
       return formatSeconds(v);
+    case 'distance':
+      return `${formatKm(v)} km`;
+    case 'totalTime':
+      return formatCardioTime(v);
+    case 'bestSpeed':
+      return `${formatSpeed(v)} km/h`;
   }
 }

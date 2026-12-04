@@ -43,6 +43,10 @@ export interface WorkoutSet extends SyncedRow {
   weight_kg: number | null;
   reps: number | null;
   duration_s: number | null;
+  /** U9 cardio: as typed; a value calculated from the other two is never stored. */
+  distance_m: number | null;
+  speed_kmh: number | null;
+  level: number | null;
   done: number;
   set_type: SetType;
 }
@@ -52,6 +56,10 @@ export interface PreviousValue {
   reps: number | null;
   /** U3: timed exercises (plank). */
   duration_s?: number | null;
+  /** U9: cardio. */
+  distance_m?: number | null;
+  speed_kmh?: number | null;
+  level?: number | null;
 }
 
 export interface SetView extends WorkoutSet {
@@ -87,8 +95,9 @@ export function countsAsSet(s: Pick<WorkoutSet, 'done' | 'set_type'>): boolean {
   return !!s.done && s.set_type !== 'warm_up';
 }
 
-function hasValues(s: Pick<WorkoutSet, 'weight_kg' | 'reps'>): boolean {
-  return s.weight_kg !== null || s.reps !== null;
+/** A value was typed: kg, reps, a time (U3) or a cardio value (U9). */
+function hasValues(s: Partial<Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s' | 'distance_m' | 'speed_kmh' | 'level'>>): boolean {
+  return [s.weight_kg, s.reps, s.duration_s, s.distance_m, s.speed_kmh, s.level].some((v) => v !== null && v !== undefined);
 }
 
 // ---------- reads ----------
@@ -144,7 +153,12 @@ export function attachPrevious(sets: WorkoutSet[], previous: WorkoutSet[]): SetV
   return sets.map((s) => {
     const type: SetType = s.set_type === 'warm_up' ? 'warm_up' : 'normal';
     const p = byType[type][seen[type]++];
-    return { ...s, previous: p ? { weight_kg: p.weight_kg, reps: p.reps, duration_s: p.duration_s } : null };
+    return {
+      ...s,
+      previous: p
+        ? { weight_kg: p.weight_kg, reps: p.reps, duration_s: p.duration_s, distance_m: p.distance_m, speed_kmh: p.speed_kmh, level: p.level }
+        : null,
+    };
   });
 }
 
@@ -226,6 +240,9 @@ export interface SetPatch {
   weight_kg?: number | null;
   reps?: number | null;
   duration_s?: number | null;
+  distance_m?: number | null;
+  speed_kmh?: number | null;
+  level?: number | null;
   done?: boolean;
   set_type?: SetType;
 }
@@ -235,6 +252,9 @@ export async function updateSet(store: Store, setId: string, patch: SetPatch): P
   if ('weight_kg' in patch) values.weight_kg = patch.weight_kg ?? null;
   if ('reps' in patch) values.reps = patch.reps ?? null;
   if ('duration_s' in patch) values.duration_s = patch.duration_s ?? null;
+  if ('distance_m' in patch) values.distance_m = patch.distance_m ?? null;
+  if ('speed_kmh' in patch) values.speed_kmh = patch.speed_kmh ?? null;
+  if ('level' in patch) values.level = patch.level ?? null;
   if (patch.done !== undefined) values.done = patch.done ? 1 : 0;
   if (patch.set_type) values.set_type = patch.set_type;
   if (Object.keys(values).length) await store.update('set', setId, values);

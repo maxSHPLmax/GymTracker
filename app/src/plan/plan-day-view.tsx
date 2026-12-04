@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { CardioFields, CardioHeader } from "@/cardio/cardio-fields";
 import { confirm } from "@/components/confirm";
 import {
   ArrowDownIcon,
@@ -235,6 +236,13 @@ function PlanExerciseCard({
           </Pressable>
         </View>
       </View>
+      {kind === "cardio" ? (
+        <View style={styles.grid}>
+          <Text style={[styles.head, styles.colSet]}>Set</Text>
+          <CardioHeader equipment={block.exercise.equipment} />
+          <View style={styles.colX} />
+        </View>
+      ) : (
       <View style={styles.grid}>
         <Text style={[styles.head, styles.colSet]}>Set</Text>
         {kind === "weight_reps" ? (
@@ -245,8 +253,20 @@ function PlanExerciseCard({
         </Text>
         <View style={styles.colX} />
       </View>
+      )}
       {block.sets.map((s) => {
         const label = s.set_type === "warm_up" ? "W" : String(++working);
+        if (kind === "cardio") {
+          return (
+            <PlanCardioRow
+              key={s.id}
+              set={s}
+              equipment={block.exercise.equipment}
+              label={label}
+              exercise={block.exercise.name}
+            />
+          );
+        }
         return (
           <PlanSetRow
             key={s.id}
@@ -370,6 +390,49 @@ function PlanSetRow({
         />
         )}
       </View>
+      <Pressable
+        onPress={async () => {
+          await removePlanSet(store, set.id);
+          notifyChange();
+        }}
+        style={[styles.colX, styles.remove]}
+        accessibilityLabel={`Remove ${a11y}`}
+        accessibilityRole="button"
+      >
+        <CloseIcon color={Colors.textFaint} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** U9: a planned cardio set: target time, km, km/h and level or incline. No warm-up. */
+function PlanCardioRow({
+  set,
+  equipment,
+  label,
+  exercise,
+}: {
+  set: PlanSet;
+  equipment: string | null;
+  label: string;
+  exercise: string;
+}) {
+  const store = useStore();
+  const a11y = `${exercise} set ${label}`;
+  return (
+    <View style={[styles.grid, styles.row]}>
+      <View style={styles.colSet} accessibilityLabel={a11y}>
+        <Text style={styles.setLabel}>{label}</Text>
+      </View>
+      <CardioFields
+        values={set}
+        equipment={equipment}
+        label={a11y}
+        onChange={async (patch) => {
+          await updatePlanSet(store, set.id, patch);
+          notifyChange();
+        }}
+      />
       <Pressable
         onPress={async () => {
           await removePlanSet(store, set.id);

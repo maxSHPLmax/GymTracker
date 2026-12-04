@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatCardioTime, formatKm } from '@/cardio/cardio';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { useStoreQuery } from '@/store/context';
 
@@ -14,6 +15,11 @@ import { formatKg, formatOneRm, formatSeconds, type ExerciseSummary } from './st
 
 /** The number on the right of a list row and its caption. */
 export function headline(s: ExerciseSummary): { value: string; caption: string } {
+  if (s.mode === 'cardio') {
+    if (s.bestDistance !== null) return { value: formatKm(s.bestDistance), caption: 'Best km' };
+    if (s.longestTime !== null) return { value: formatCardioTime(s.longestTime), caption: 'Longest' };
+    return { value: '—', caption: '' };
+  }
   if (s.mode === 'time' && s.bestDuration !== null) return { value: formatSeconds(s.bestDuration), caption: 'Best time' };
   if (s.mode === 'weight' && s.oneRm !== null) return { value: formatOneRm(s.oneRm), caption: 'Est. 1RM kg' };
   if (s.mode === 'assisted' && s.bestWeight !== null) return { value: formatKg(s.bestWeight), caption: 'Best kg (assist)' };
