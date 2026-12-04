@@ -9,21 +9,25 @@ import { AppState } from 'react-native';
 
 import type { Store } from '@/store/store';
 
-import { formatRestChip, type NextSet, type RestState, type RestSwitches } from './rest';
+import { REST_END_VIBRATION, formatRestChip, type NextSet, type RestState, type RestSwitches } from './rest';
 import { adjustCurrentRest, skipCurrentRest, type RestNotifier } from './service';
 
 const RESTING_CHANNEL = 'rest_running';
-/** Channel settings cannot change after creation, so each sound and vibration choice has its own channel. */
-const END_CHANNELS = {
-  both: 'rest_end_sound_vibrate',
-  sound: 'rest_end_sound',
-  vibrate: 'rest_end_vibrate',
-  none: 'rest_end_silent',
+/**
+ * Channel settings cannot change after creation, so each sound and vibration choice has its own
+ * channel. U8 (D35) made the sound and the vibration longer, so the channels got new ids (_v2) and
+ * the U2 channels are deleted.
+ */
+export const END_CHANNELS = {
+  both: 'rest_end_sound_vibrate_v2',
+  sound: 'rest_end_sound_v2',
+  vibrate: 'rest_end_vibrate_v2',
+  none: 'rest_end_silent_v2',
 } as const;
+export const OLD_END_CHANNELS = ['rest_end_sound_vibrate', 'rest_end_sound', 'rest_end_vibrate', 'rest_end_silent'];
 const CATEGORY = 'rest_actions';
 const RESTING_ID = 'rest_resting';
 const END_ID = 'rest_end';
-const VIBRATION = [0, 400, 200, 400];
 const SOUND = 'rest_end.wav';
 
 let setUp: Promise<void> | null = null;
@@ -31,7 +35,7 @@ let setUp: Promise<void> | null = null;
 function setUpOnce(): Promise<void> {
   if (!setUp) {
     setUp = (async () => {
-
+      for (const id of OLD_END_CHANNELS) await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
       await Notifications.setNotificationChannelAsync(RESTING_CHANNEL, {
         name: 'Resting',
         importance: AndroidImportance.LOW,
@@ -44,7 +48,7 @@ function setUpOnce(): Promise<void> {
         importance: AndroidImportance.MAX,
         sound: sound ? SOUND : null,
         enableVibrate: vibrate,
-        vibrationPattern: vibrate ? VIBRATION : undefined,
+        vibrationPattern: vibrate ? REST_END_VIBRATION : undefined,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       });
       await Notifications.setNotificationChannelAsync(END_CHANNELS.both, end('Rest over', true, true));

@@ -8,7 +8,7 @@ import { Store } from '@/store/store';
 import { WorkoutView } from '@/workout/workout-view';
 import { addExercise, loadWorkout, searchExercises, startWorkout } from '@/workout/workouts';
 
-import { getRestSwitches, loadRestState } from '../rest';
+import { getRestSwitches, getWarmUpRest, loadRestState } from '../rest';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -45,6 +45,11 @@ describe('rest bar and rest time sheet', () => {
     await fireEvent.press(await screen.findByText('2:00'));
     await fireEvent.press(screen.getByLabelText('Rest 15 seconds longer'));
     await fireEvent(screen.getByLabelText('Sound at the end'), 'valueChange', false);
+    expect((await screen.findByLabelText('Warm-up rest time')).props.children).toBe('1:00');
+    await fireEvent.press(screen.getByLabelText('Warm-up rest 15 seconds shorter'));
+    await waitFor(async () => expect(await getWarmUpRest(store)).toBe(45));
+    expect(screen.getByLabelText('Warm-up rest time').props.children).toBe('0:45');
+    expect(screen.getByText('Used after every warm-up set, for all exercises.')).toBeTruthy();
     await waitFor(async () => expect((await store.get<{ rest_s: number } & { id: string; created_at: string; updated_at: string; deleted_at: null }>('exercise', squat.id))?.rest_s).toBe(135));
     await waitFor(async () => expect((await getRestSwitches(store)).sound).toBe(false));
     await fireEvent.press(screen.getByText('Done'));

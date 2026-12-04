@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { addPlanExercise, ensurePlanDay, loadPlanDay } from '@/plan/plan';
 import { openNodeDriver } from '@/store/__testutils__/node-driver';
 import { Store } from '@/store/store';
-import { getRestSwitches, setRestSwitch } from '@/rest/rest';
+import { getRestSwitches, getWarmUpRest, setRestSwitch, setWarmUpRest } from '@/rest/rest';
 import {
   addExercise,
   deleteWorkout,
@@ -200,6 +200,7 @@ describe('two devices', () => {
     await setRestSwitch(b.store, 'sound', true);
     await setRestSwitch(b.store, 'vibrate', false);
     await a.store.setSetting('first_start_at', 'device-a');
+    await setWarmUpRest(a.store, 30);
 
     await syncOnce(a.store, server.api());
     await syncOnce(b.store, server.api());
@@ -207,7 +208,12 @@ describe('two devices', () => {
 
     expect(await getRestSwitches(a.store)).toEqual({ sound: true, vibrate: false });
     expect(await b.store.getSetting('first_start_at')).toBeNull();
-    expect([...server.rows.keys()].filter((k) => k.startsWith('settings|')).sort()).toEqual(['settings|key:rest_sound', 'settings|key:rest_vibrate']);
+    expect(await getWarmUpRest(b.store)).toBe(30);
+    expect([...server.rows.keys()].filter((k) => k.startsWith('settings|')).sort()).toEqual([
+      'settings|key:rest_sound',
+      'settings|key:rest_vibrate',
+      'settings|key:rest_warmup_s',
+    ]);
   });
 });
 

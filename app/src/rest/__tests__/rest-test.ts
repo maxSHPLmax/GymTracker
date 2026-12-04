@@ -16,6 +16,9 @@ import {
   formatRest,
   formatRestChip,
   getRestSwitches,
+  getWarmUpRest,
+  setWarmUpRest,
+  DEFAULT_WARM_UP_REST_S,
   isOver,
   loadRestState,
   nextOpenSet,
@@ -91,10 +94,13 @@ describe('timer logic', () => {
     expect(r.dismissed).toBe(true);
   });
 
-  test('rest seconds: own time, default 1:30, warm-up 0:45; clamped to 0:15..5:00 in 15 s steps', () => {
+  test('rest seconds: own time, default 1:30, warm-up from the setting (1:00 by default); clamped to 0:15..5:00 in 15 s steps', () => {
     expect(restSecondsFor({ rest_s: null }, 'normal')).toBe(DEFAULT_REST_S);
     expect(restSecondsFor({ rest_s: 120 }, 'normal')).toBe(120);
-    expect(restSecondsFor({ rest_s: 120 }, 'warm_up')).toBe(45);
+    expect(restSecondsFor({ rest_s: 120 }, 'warm_up')).toBe(60);
+    expect(DEFAULT_WARM_UP_REST_S).toBe(60);
+    expect(restSecondsFor({ rest_s: 120 }, 'warm_up', 30)).toBe(30);
+    expect(restSecondsFor({ rest_s: 120 }, 'normal', 30)).toBe(120);
     expect(clampRestSeconds(0)).toBe(15);
     expect(clampRestSeconds(301)).toBe(300);
     expect(clampRestSeconds(97)).toBe(90);
@@ -197,7 +203,20 @@ describe('rest service with a mock notifier', () => {
     return { w, squat1: tree.exercises[0].sets[0], warm: tree.exercises[0].sets[1], pull1: tree.exercises[1].sets[0] };
   }
 
-  test('a tick starts the exercise rest and schedules; a new tick replaces it; warm-up rests 0:45', async () => {
+  test('warm-up rest setting: 1:00 by default, changed, kept within 0:15..5:00, bad values ignored', async () => {
+    const store = await newStore();
+    expect(await getWarmUpRest(store)).toBe(60);
+    await setWarmUpRest(store, 30);
+    expect(await getWarmUpRest(store)).toBe(30);
+    await setWarmUpRest(store, 5);
+    expect(await getWarmUpRest(store)).toBe(15);
+    await setWarmUpRest(store, 999);
+    expect(await getWarmUpRest(store)).toBe(300);
+    await store.setSetting('rest_warmup_s', 'abc');
+    expect(await getWarmUpRest(store)).toBe(60);
+  });
+
+  test('a tick starts the exercise rest and schedules; a new tick replaces it; warm-up rests 1:00, then the setting', async () => {
     const store = await newStore();
     const { calls } = mockNotifier();
     const { w, squat1, pull1, warm } = await workoutWith(store);
@@ -212,7 +231,12 @@ describe('rest service with a mock notifier', () => {
     expect(state.endAt - state.startedAt).toBe(90000);
 
     await beginRest(store, w.id, warm.id);
-    expect(calls).toEqual(['show Squat set 1 120', 'show Pull-up set 1 90', 'show Squat warm-up 45']);
+    expect(calls).toEqual(['show Squat set 1 120', 'show Pull-up set 1 90', 'show Squat warm-up 60']);
+    await setWarmUpRest(store, 30);
+    await beginRest(store, w.id, warm.id);
+    expect(calls.at(-1)).toBe('show Squat warm-up 30');
+    await beginRest(store, w.id, squat1.id);
+    expect(calls.at(-1)).toBe('show Squat set 1 120');
     expect(backgroundAlertsOff()).toBe(false);
   });
 
