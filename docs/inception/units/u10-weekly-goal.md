@@ -1,6 +1,6 @@
 # Unit U10: Weekly goal
 
-**Status: proposed (waiting for the owner's "please implement U10").**
+**Status: approved for build (owner: "please implement U10", 4 Dec 2026). Built 4 Dec 2026 on `unit/u10-weekly-goal` (D42).**
 
 Decisions: D22 (weekly goal fixed at 3, replaced here), D30 (synced settings), D39 (weekly goal rules). Mock: `mocks/v2/HomeTemplates.html` screens 1 (Home, visits tile "2 / 4" with a goal bar) and 2 (Weekly goal sheet). Depends on U1, U5.
 
@@ -34,3 +34,10 @@ Build record: D42. Next free: D45.
 
 ## Open questions
 None.
+
+## Builder notes (4 Dec 2026)
+- Setting `weekly_goal` (a whole number as text), read by `getWeeklyGoal` (default 3; missing or bad values give 3; kept within 1 to 7) and written by `setWeeklyGoal`, in `app/src/workout/workouts.ts`. Added to `SYNCED_SETTINGS`; the server stores any settings key, so `server/` is unchanged. The constant `WEEKLY_GOAL` is gone.
+- Home: the visits tile reads "1 / 4" and "visits ›", with one bar segment per goal visit; visits beyond the goal still count in the number. Tapping it opens the sheet (`goal-sheet.tsx`).
+- The Plan tab header ("This week · goal 4") also reads the setting.
+- No screen shows goals for past weeks, so one setting is enough (rule 4). The sheet note leaves out the mock's sentence "Past weeks keep the goal they had", because no past goal is stored or shown.
+- Checked in the browser: tile, sheet, + and −, the tile follows at once. Android by the CI APK build only.

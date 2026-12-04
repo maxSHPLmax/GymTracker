@@ -9,6 +9,7 @@ import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { openTodaysWorkout, planDoneToday, weekPlan } from '@/plan/plan';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
+import { GoalSheet } from './goal-sheet';
 import { formatClock, formatDay, formatDuration, formatShortDate, formatVolume } from './format';
 import {
   DEFAULT_WORKOUT_NAME,
@@ -57,6 +58,7 @@ export function HomeView({
     planDone: await planDoneToday(s),
   }));
   const now = useNow();
+  const [goalSheet, setGoalSheet] = useState(false);
 
   const start = async () => {
     const w = await startWorkout(store);
@@ -153,7 +155,21 @@ export function HomeView({
           <View style={styles.section}>
             <Text style={Type.section}>This week</Text>
             <View style={styles.stats}>
-              <Stat value={String(data.week.visits)} label={`${data.week.visits === 1 ? 'visit' : 'visits'}, goal ${data.week.goal}`} />
+              <Pressable
+                onPress={() => setGoalSheet(true)}
+                style={styles.stat}
+                accessibilityRole="button"
+                accessibilityLabel={`${data.week.visits} of ${data.week.goal} visits this week. Change the weekly goal`}>
+                <Text style={styles.statValue}>
+                  {data.week.visits} / {data.week.goal}
+                </Text>
+                <Text style={styles.statLabel}>{data.week.goal === 1 ? 'visit' : 'visits'} ›</Text>
+                <View style={styles.goalBar}>
+                  {Array.from({ length: data.week.goal }, (_, i) => (
+                    <View key={i} style={[styles.goalPart, i < data.week.visits && styles.goalPartOn]} />
+                  ))}
+                </View>
+              </Pressable>
               <Stat value={formatDuration(data.week.timeMs)} label="in the gym" />
               <Stat value={String(data.week.sets)} label="sets" />
             </View>
@@ -204,6 +220,7 @@ export function HomeView({
           </View>
         ) : null}
       </ScrollView>
+      {goalSheet ? <GoalSheet onClose={() => setGoalSheet(false)} /> : null}
     </SafeAreaView>
   );
 }
@@ -258,6 +275,9 @@ const styles = StyleSheet.create({
   },
   statValue: { color: Colors.text, fontSize: 26, fontWeight: '700', fontFamily: Fonts.display },
   statLabel: { color: Colors.textMuted, fontSize: 12, fontFamily: Fonts.text },
+  goalBar: { flexDirection: 'row', gap: 3, marginTop: 2 },
+  goalPart: { flex: 1, height: 4, borderRadius: 2, backgroundColor: Colors.border },
+  goalPartOn: { backgroundColor: Colors.accent },
   days: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 2 },
   day: { alignItems: 'center', gap: 6 },
   dayLabel: { color: Colors.textMuted, fontSize: 12, fontFamily: Fonts.text },

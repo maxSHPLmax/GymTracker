@@ -11,11 +11,13 @@ import {
   addExercise,
   deleteWorkout,
   finishWorkout,
+  getWeeklyGoal,
   liveSets,
   loadWorkout,
   recentVisits,
   renameWorkout,
   searchExercises,
+  setWeeklyGoal,
   startWorkout,
   updateSet,
 } from '@/workout/workouts';
@@ -221,6 +223,7 @@ describe('two devices', () => {
     await setRestSwitch(b.store, 'vibrate', false);
     await a.store.setSetting('first_start_at', 'device-a');
     await setWarmUpRest(a.store, 30);
+    await setWeeklyGoal(a.store, 4);
 
     await syncOnce(a.store, server.api());
     await syncOnce(b.store, server.api());
@@ -229,10 +232,12 @@ describe('two devices', () => {
     expect(await getRestSwitches(a.store)).toEqual({ sound: true, vibrate: false });
     expect(await b.store.getSetting('first_start_at')).toBeNull();
     expect(await getWarmUpRest(b.store)).toBe(30);
+    expect(await getWeeklyGoal(b.store)).toBe(4);
     expect([...server.rows.keys()].filter((k) => k.startsWith('settings|')).sort()).toEqual([
       'settings|key:rest_sound',
       'settings|key:rest_vibrate',
       'settings|key:rest_warmup_s',
+      'settings|key:weekly_goal',
     ]);
   });
 });
