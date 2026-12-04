@@ -47,3 +47,4 @@ Build record: D33. Answers to the open questions: D34. Next free after this: D35
 - The web zip is built in `android.yml` (same run as the APK) and holds `build.txt` (run number, branch, commit, time), which `check.sh` shows.
 - CI runs `update-web.sh` for real with synthetic zips: install twice, a zip with `../evil.txt` refused, rollback, dry run.
 - Checked locally: the exported web build served by the server on 127.0.0.1 with the real headers; the browser database works (data and sign-in survive a reload, a deep link such as `/account` opens), the Account screen fills in the page's address, sign-in and sync with a synthetic account. Not checked: the Pi itself, `tailscale serve` with the web build, phone and web syncing with each other (acceptance 1, 2 and 5 are the owner's check after the update).
+- Owner check on the Pi (4 Dec 2026): "works" after the update to release 37.
