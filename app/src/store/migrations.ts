@@ -10,6 +10,12 @@ export interface Migration {
   version: number;
   name: string;
   sql: string;
+  /**
+   * The migration rebuilds a table that other tables point at (SQLite cannot change a CHECK in
+   * place). Foreign keys are switched off around its transaction, as SQLite's docs prescribe, and
+   * checked before the commit.
+   */
+  rebuildsTables?: boolean;
 }
 
 const SYNC_COLUMNS = `
@@ -208,6 +214,52 @@ WHERE NOT EXISTS (SELECT 1 FROM exercise WHERE lower(name) = 'plank' AND deleted
   AND NOT EXISTS (SELECT 1 FROM exercise WHERE id = '05837910-cad9-4556-903b-e65bf122bdaf');
 `,
   },
+  {
+    // U9 (D37): cardio. The exercise kind 'cardio' needs a new CHECK, so the exercise table is
+    // rebuilt with the same columns and rows. Sets and planned sets get distance, speed and level
+    // (only what was typed is stored). Nine built-in cardio exercises with fixed ids and a fixed
+    // time, each only if no live exercise has that name yet.
+    version: 7,
+    name: 'cardio',
+    rebuildsTables: true,
+    sql: `
+CREATE TABLE exercise_u9 (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  muscle_group TEXT,
+  equipment TEXT,
+  kind TEXT NOT NULL DEFAULT 'weight_reps' CHECK (kind IN ('weight_reps', 'reps', 'time', 'cardio')),
+  is_custom INTEGER NOT NULL DEFAULT 0,${SYNC_COLUMNS},
+  rest_s INTEGER CHECK (rest_s IS NULL OR rest_s BETWEEN 15 AND 300),
+  hidden_at TEXT
+);
+INSERT INTO exercise_u9 (id, name, muscle_group, equipment, kind, is_custom, created_at, updated_at, deleted_at, rest_s, hidden_at)
+SELECT id, name, muscle_group, equipment, kind, is_custom, created_at, updated_at, deleted_at, rest_s, hidden_at FROM exercise;
+DROP TABLE exercise;
+ALTER TABLE exercise_u9 RENAME TO exercise;
+ALTER TABLE "set" ADD COLUMN distance_m REAL;
+ALTER TABLE "set" ADD COLUMN speed_kmh REAL;
+ALTER TABLE "set" ADD COLUMN level REAL;
+ALTER TABLE plan_set ADD COLUMN distance_m REAL;
+ALTER TABLE plan_set ADD COLUMN speed_kmh REAL;
+ALTER TABLE plan_set ADD COLUMN level REAL;
+INSERT INTO exercise (id, name, muscle_group, equipment, kind, is_custom, created_at, updated_at)
+SELECT v.column1, v.column2, 'Cardio', v.column3, 'cardio', 0, '2026-12-03T00:00:00.000Z', '2026-12-03T00:00:00.000Z'
+FROM (VALUES
+  ('bc57da64-0c01-4d1a-bd8d-a6db0080fd99', 'Running (treadmill)', 'treadmill'),
+  ('f4afbf90-c310-4d5e-879e-10ef384785b6', 'Running (outdoors)', 'outdoors'),
+  ('a17675bc-abc9-400a-9bf8-2623975dd296', 'Walking (incline)', 'treadmill'),
+  ('254fdecf-7bd0-45f6-b60d-2f631de1e8cd', 'Stair stepper', 'stair_stepper'),
+  ('29ec7194-63b2-4087-8dfd-3edcd896774c', 'Exercise bike', 'exercise_bike'),
+  ('e4a4640d-5236-47df-93d7-66277060b622', 'Rowing machine', 'rowing_machine'),
+  ('ea84930b-751f-4ae5-8129-fb4f6e19ca69', 'Elliptical', 'elliptical'),
+  ('1ca47388-cf57-4c05-8e71-a2fcae79a92a', 'Jump rope', 'other'),
+  ('42836751-81eb-4a7c-b57c-08a1c7b65a45', 'Swimming', 'other')
+) AS v
+WHERE NOT EXISTS (SELECT 1 FROM exercise e WHERE lower(e.name) = lower(v.column2) AND e.deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM exercise e WHERE e.id = v.column1);
+`,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -238,10 +290,19 @@ export async function migrate(
   for (const m of migrations) {
     if (m.version <= current || m.version > target) continue;
     if (m.version !== current + 1) throw new Error(`Migration ${current + 1} is missing.`);
-    await db.transaction(async () => {
-      await db.exec(m.sql);
-      await db.exec(`PRAGMA user_version = ${m.version}`);
-    });
+    if (m.rebuildsTables) await db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      await db.transaction(async () => {
+        await db.exec(m.sql);
+        if (m.rebuildsTables) {
+          const broken = await db.all('PRAGMA foreign_key_check');
+          if (broken.length) throw new Error(`Migration ${m.version} broke ${broken.length} links between tables.`);
+        }
+        await db.exec(`PRAGMA user_version = ${m.version}`);
+      });
+    } finally {
+      if (m.rebuildsTables) await db.exec('PRAGMA foreign_keys = ON');
+    }
     current = m.version;
   }
   return current;

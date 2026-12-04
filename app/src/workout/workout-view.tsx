@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CardioFields, CardioHeader } from '@/cardio/cardio-fields';
 import { confirm } from '@/components/confirm';
 import { CheckIcon, ChevronDownIcon, MoreIcon, PlayIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
@@ -239,19 +240,30 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
     <View style={styles.card}>
       <View style={styles.cardTop}>
         <Text style={styles.exerciseName}>{block.exercise.name}</Text>
-        <Pressable
-          onPress={() => setRestSheet(true)}
-          style={styles.chip}
-          accessibilityRole="button"
-          accessibilityLabel={`Rest time for ${block.exercise.name}`}>
-          <Text style={styles.chipText}>
-            Rest <Text style={styles.chipValue}>{formatRestChip(block.exercise.rest_s ?? DEFAULT_REST_S)}</Text>
-          </Text>
-        </Pressable>
+        {kind === 'cardio' ? (
+          <Text style={[styles.chip, styles.chipText]}>no rest timer</Text>
+        ) : (
+          <Pressable
+            onPress={() => setRestSheet(true)}
+            style={styles.chip}
+            accessibilityRole="button"
+            accessibilityLabel={`Rest time for ${block.exercise.name}`}>
+            <Text style={styles.chipText}>
+              Rest <Text style={styles.chipValue}>{formatRestChip(block.exercise.rest_s ?? DEFAULT_REST_S)}</Text>
+            </Text>
+          </Pressable>
+        )}
         <Pressable onPress={options} style={styles.more} accessibilityLabel={`Remove ${block.exercise.name}`} accessibilityRole="button">
           <MoreIcon color={Colors.textMuted} />
         </Pressable>
       </View>
+      {kind === 'cardio' ? (
+        <View style={styles.grid}>
+          <Text style={[styles.head, styles.colSet]}>Set</Text>
+          <CardioHeader equipment={block.exercise.equipment} />
+          <View style={styles.colDone} />
+        </View>
+      ) : (
       <View style={styles.grid}>
         <Text style={[styles.head, styles.colSet]}>Set</Text>
         <Text style={[styles.head, styles.colPrev]}>Previous</Text>
@@ -263,8 +275,22 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
         )}
         <View style={styles.colDone} />
       </View>
+      )}
       {block.sets.map((s) => {
         const label = s.set_type === 'warm_up' ? 'W' : String(++working);
+        if (kind === 'cardio') {
+          return (
+            <CardioSetRow
+              key={s.id}
+              set={s}
+              equipment={block.exercise.equipment}
+              label={label}
+              ready={ready}
+              workoutId={workoutId}
+              highlighted={s.id === highlight}
+            />
+          );
+        }
         return (
           <SetRow key={s.id} set={s} kind={kind} label={label} ready={ready} workoutId={workoutId} highlighted={s.id === highlight} />
         );
@@ -285,7 +311,7 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
 
 interface SetRowProps {
   set: SetView;
-  /** U3: weight and reps, reps only (no kg field) or time (an m:ss field). */
+  /** U3: weight and reps, reps only (no kg field) or time (an m:ss field); cardio has its own row. */
   kind: ExerciseKind;
   label: string;
   ready: boolean;
@@ -375,21 +401,62 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
           selectTextOnFocus
         />
       )}
+      <DoneButton set={set} label={label} ready={ready} workoutId={workoutId} />
+    </View>
+  );
+}
+
+/** Done mark shared by both rows: ticking starts the rest (none for cardio), unticking stops it. */
+function DoneButton({ set, label, ready, workoutId }: { set: SetView; label: string; ready: boolean; workoutId: string }) {
+  const store = useStore();
+  const done = !!set.done;
+  return (
+    <Pressable
+      onPress={async () => {
+        await updateSet(store, set.id, { done: !done });
+        notifyChange();
+        // U2: ticking a set starts the rest; unticking it stops the rest it started.
+        if (!done) await beginRest(store, workoutId, set.id);
+        else await stopRestForSet(store, set.id);
+      }}
+      disabled={ready}
+      style={[styles.check, styles.colDone, done ? styles.checkOn : styles.checkOff, ready && styles.checkDisabled]}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done, disabled: ready }}
+      accessibilityHint={ready ? 'Start the workout to mark sets done' : undefined}
+      accessibilityLabel={`Set ${label} done`}>
+      <CheckIcon color={done ? Colors.onAccent : Colors.textFaint} />
+    </Pressable>
+  );
+}
+
+/** U9: a cardio set (time, km, km/h, level or incline); no warm-up, no rest timer. */
+function CardioSetRow({ set, equipment, label, ready, workoutId, highlighted }: Omit<SetRowProps, 'kind'> & { equipment: string | null }) {
+  const store = useStore();
+  return (
+    <View style={[styles.grid, styles.row, !!set.done && styles.rowDone, highlighted && styles.rowNext]}>
       <Pressable
-        onPress={async () => {
-          await write({ done: !done });
-          // U2: ticking a set starts the rest; unticking it stops the rest it started.
-          if (!done) await beginRest(store, workoutId, set.id);
-          else await stopRestForSet(store, set.id);
+        style={styles.colSet}
+        onLongPress={async () => {
+          if (!(await confirm('Remove set?', `Set ${label} is removed from this workout.`, 'Remove', true))) return;
+          await removeSet(store, set.id);
+          notifyChange();
         }}
-        disabled={ready}
-        style={[styles.check, styles.colDone, done ? styles.checkOn : styles.checkOff, ready && styles.checkDisabled]}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: done, disabled: ready }}
-        accessibilityHint={ready ? 'Start the workout to mark sets done' : undefined}
-        accessibilityLabel={`Set ${label} done`}>
-        <CheckIcon color={done ? Colors.onAccent : Colors.textFaint} />
+        accessibilityLabel={`Set ${label}`}
+        accessibilityHint="Long press to remove">
+        <Text style={styles.setLabel}>{label}</Text>
       </Pressable>
+      <CardioFields
+        values={set}
+        equipment={equipment}
+        previous={set.previous}
+        label={`Set ${label}`}
+        onChange={async (patch) => {
+          await updateSet(store, set.id, patch);
+          notifyChange();
+        }}
+      />
+      <DoneButton set={set} label={label} ready={ready} workoutId={workoutId} />
     </View>
   );
 }

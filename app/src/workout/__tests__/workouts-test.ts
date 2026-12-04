@@ -86,7 +86,7 @@ describe('schema for U1', () => {
   test('migrations 2 and 3: set_type, workout name, 30 built-in exercises', async () => {
     const { store } = await setup();
     expect(LATEST_VERSION).toBeGreaterThanOrEqual(3);
-    const all = (await searchExercises(store, '')).filter((e) => e.name !== 'Plank'); // Plank: migration 6 (U3)
+    const all = (await searchExercises(store, '')).filter((e) => e.name !== 'Plank' && e.kind !== 'cardio'); // Plank: migration 6 (U3); cardio: migration 7 (U9)
     expect(all).toHaveLength(30);
     expect(all.every((e) => e.is_custom === 0 && UUID.test(e.id))).toBe(true);
     expect(new Set(all.map((e) => e.name)).size).toBe(30);

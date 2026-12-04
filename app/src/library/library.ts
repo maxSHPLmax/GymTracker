@@ -5,10 +5,12 @@
  * built-in exercises change only their rest time and are hidden instead of removed, so old visits
  * stay whole. No UI code here.
  */
+import { CARDIO_EQUIPMENT, CARDIO_EQUIPMENT_LABELS } from '@/cardio/cardio';
 import type { Store } from '@/store/store';
 import { previousSets, type Exercise, type WorkoutSet } from '@/workout/workouts';
 
-export const MUSCLE_GROUPS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] as const;
+/** U9 (D37) adds Cardio. */
+export const MUSCLE_GROUPS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Cardio'] as const;
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
 
 /** Filter chips of the Exercises tab and the picker. "Mine" means own exercises. */
@@ -18,26 +20,33 @@ export type GroupFilter = (typeof GROUP_FILTERS)[number];
 export const EQUIPMENT = ['barbell', 'dumbbell', 'machine', 'cable', 'body_weight', 'other'] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
-const EQUIPMENT_LABELS: Record<Equipment, string> = {
+const EQUIPMENT_LABELS: Record<string, string> = {
   barbell: 'barbell',
   dumbbell: 'dumbbell',
   machine: 'machine',
   cable: 'cable',
   body_weight: 'body weight',
   other: 'other',
+  ...CARDIO_EQUIPMENT_LABELS,
 };
 
-export const KINDS = ['weight_reps', 'reps', 'time'] as const;
+export const KINDS = ['weight_reps', 'reps', 'time', 'cardio'] as const;
 export type ExerciseKind = (typeof KINDS)[number];
 
 const KIND_LABELS: Record<ExerciseKind, string> = {
   weight_reps: 'Weight × reps',
   reps: 'Reps only',
   time: 'Time',
+  cardio: 'Cardio',
 };
 
+/** The equipment the form offers: the cardio list for cardio exercises (U9), else the strength list. */
+export function equipmentOptions(kind: ExerciseKind): readonly string[] {
+  return kind === 'cardio' ? CARDIO_EQUIPMENT : EQUIPMENT;
+}
+
 export function equipmentLabel(value: string | null | undefined): string | null {
-  return value && value in EQUIPMENT_LABELS ? EQUIPMENT_LABELS[value as Equipment] : (value ?? null);
+  return value && value in EQUIPMENT_LABELS ? EQUIPMENT_LABELS[value] : (value ?? null);
 }
 
 export function kindLabel(kind: string): string {
@@ -237,6 +246,7 @@ export function exerciseMeta(e: Pick<LibraryExercise, 'muscle_group' | 'equipmen
   const kind = kindOf(e);
   if (kind === 'time') parts.push('time');
   if (kind === 'reps') parts.push('reps only');
+  if (kind === 'cardio' && e.muscle_group !== 'Cardio') parts.push('cardio');
   if (!parts.length && e.is_custom) parts.push('own exercise');
   return parts.join(' · ');
 }

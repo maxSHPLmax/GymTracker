@@ -69,7 +69,7 @@ async function publish(store: Store, state: RestState | null) {
   }
 }
 
-/** A set was ticked done: start (or restart) the rest with its exercise's time. */
+/** A set was ticked done: start (or restart) the rest with its exercise's time. Cardio sets start none. */
 export async function beginRest(store: Store, workoutId: string, setId: string): Promise<RestState | null> {
   const tree = await loadWorkout(store, workoutId);
   if (!tree) return null;
@@ -78,6 +78,8 @@ export async function beginRest(store: Store, workoutId: string, setId: string):
   const where = setLabelIn(tree, setId);
   if (!block || !set || !where) return null;
   const exercise = (await store.get<Exercise>('exercise', block.exercise.id, true)) ?? block.exercise;
+  // U9 (D37): no rest timer after a cardio set; a rest that is running keeps running.
+  if (exercise.kind === 'cardio') return null;
   const state = startRest(Date.now(), {
     workoutId,
     setId,

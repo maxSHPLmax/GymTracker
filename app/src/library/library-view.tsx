@@ -16,8 +16,9 @@ import { GroupChips } from './parts';
 
 export function libraryMeta(e: LibraryExercise): string {
   const base = exerciseMeta(e);
-  const tail = e.hidden_at ? 'hidden' : `rest ${formatRestChip(e.rest_s ?? DEFAULT_REST_S)}`;
-  return base ? `${base} · ${tail}` : tail;
+  // U9: cardio has no rest timer, so no rest time either.
+  const tail = e.hidden_at ? 'hidden' : e.kind === 'cardio' ? '' : `rest ${formatRestChip(e.rest_s ?? DEFAULT_REST_S)}`;
+  return [base, tail].filter(Boolean).join(' · ');
 }
 
 export function LibraryView({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => void }) {

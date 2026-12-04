@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatCardioSet } from '@/cardio/cardio';
 import { confirm } from '@/components/confirm';
 import { ChevronLeftIcon, MoreIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
@@ -143,7 +144,9 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
               {done.map((s) => (
                 <View key={s.id} style={styles.setRow}>
                   <Text style={styles.setLabel}>{isWorkingSet(s) ? String(++working) : 'W'}</Text>
-                  <Text style={styles.setValue}>{formatSetKg(s)}</Text>
+                  <Text style={styles.setValue}>
+                    {block.exercise.kind === 'cardio' ? formatCardioSet(s, block.exercise.equipment) : formatSetKg(s)}
+                  </Text>
                 </View>
               ))}
               {block.item.notes ? <Text style={styles.notes}>{block.item.notes}</Text> : null}

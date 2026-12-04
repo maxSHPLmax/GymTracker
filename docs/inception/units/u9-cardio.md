@@ -1,6 +1,6 @@
 # Unit U9: Cardio
 
-**Status: proposed (design session, 4 Dec 2026); mock and open questions approved in D37. Build only after the owner says "please implement U9" and this line is changed.**
+**Status: approved for build (owner: "please implement U9", 4 Dec 2026). Built 4 Dec 2026 on `unit/u9-cardio` (D38).**
 
 Decisions: D22 (set types, body weight), D28 (timed exercises), D32 (library mock approved), D26 (rest time per exercise). The owner's request (4 Dec 2026): more exercises and equipment for cardio, for example running and a stair stepper. Mock: `mocks/v2/Cardio.html` (library with the Cardio chip, cardio set row, exercise form, progress page; approved, D37). Depends on U3.
 
@@ -42,3 +42,17 @@ Build record: D38. Answers to the open questions: D37. Next free after this: D39
 2. The built-in cardio list: **Answered: OK (owner, 4 Dec 2026, D37).**
 3. Fields of a cardio set: time, distance, level or incline, and speed (the owner asked for speed, 4 Dec 2026, D37). **Answered.**
 4. No rest timer after a cardio set: **Answered: OK; the owner rests while doing other exercises (D37).**
+
+## Builder notes (4 Dec 2026)
+- Code: `app/src/cardio/cardio.ts` (equipment, level or incline, calculation, pace, parsing, text) and `cardio-fields.tsx` (the set fields, shared by the workout and the plan). Exercise kind `cardio`, group `Cardio`, equipment values `treadmill`, `stair_stepper`, `exercise_bike`, `rowing_machine`, `elliptical`, `outdoors`, `other`.
+- Store migration 7: SQLite cannot change the `kind` CHECK in place, so the `exercise` table is rebuilt with the same columns and rows (foreign keys off around that one migration, as SQLite prescribes, and checked before the commit). `set` and `plan_set` get `distance_m` (metres), `speed_kmh` and `level`. Checked in the browser on a database that was at version 6.
+- Built-in names follow the approved mock: "Walking (incline)" (the brief said "Walking (incline treadmill)"). Like Plank, each is added only if no exercise with that name exists, with the seed rows' fixed time so sync does not resend them.
+- Columns: Time, Km, Km/h on every cardio row, plus Level (stair stepper, exercise bike, elliptical) or Incline % (treadmill). The mock's stair stepper row had no Km column; the brief lists distance for all, so Km is shown for all.
+- Typing: time as `30:00`, `1:05:00` or plain minutes (`30` is 30:00; for the U3 "Time" kind a plain number is still seconds); km and km/h with a dot or comma; incline may be negative.
+- With two of time, distance and speed typed, the third shows in a dashed read-only cell and is not stored; with all three typed, all show as typed.
+- No warm-up on cardio rows (tapping the set number does nothing; long press still removes). No rest timer: ticking a cardio set starts none and leaves a running rest alone; the card shows "no rest timer" instead of the rest chip; the library leaves out the rest time for cardio.
+- Progress for cardio: per session the distances and times add up (intervals) and the best speed is the highest of the sets (typed, or distance / time); pace comes from that speed. Tiles: best distance, best km/h, longest; chart views Distance, Time, Speed; the Progress list shows best km, or longest time without distance.
+- History shows each cardio set as typed: "30:00 · 5.2 km · incline 1%". Volume, 1RM and New best ignore cardio (no kg).
+- Fix on the way: Finish removed a not-done set that had only a time (Plank too); a set with any typed value is now kept.
+- An app or web build older than this one cannot store a cardio exercise from sync (its CHECK refuses the kind): update the phone and run `update-web.sh` on the Pi.
+- Checked in the browser: Cardio chip and nine exercises, picker, cardio rows with 10.4 km/h calculated from 30:00 and 5.2 km, no rest bar after the tick, Finish, Progress page (5.2 km, 10.4, 30:00, pace 5:46), the form with the Cardio type and cardio equipment. Not checked: Android on a device; two devices syncing cardio (covered by a test).

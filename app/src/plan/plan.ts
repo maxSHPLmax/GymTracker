@@ -40,6 +40,10 @@ export interface PlanSet extends SyncedRow {
   reps: number | null;
   /** U3: target time of a timed exercise. */
   duration_s: number | null;
+  /** U9: cardio targets. */
+  distance_m: number | null;
+  speed_kmh: number | null;
+  level: number | null;
 }
 
 export interface PlanBlock {
@@ -68,6 +72,15 @@ export interface PlanDaySummary {
 
 export const DEFAULT_PLAN_NAME = 'Workout';
 const LIVE = 'deleted_at IS NULL';
+
+/** The values a planned set and a logged set share (types and targets, not the done mark). */
+const SET_VALUES = ['set_type', 'weight_kg', 'reps', 'duration_s', 'distance_m', 'speed_kmh', 'level'] as const;
+
+function setValues(s: Partial<Record<(typeof SET_VALUES)[number], string | number | null>>): Record<string, string | number | null> {
+  const out: Record<string, string | number | null> = {};
+  for (const k of SET_VALUES) out[k] = s[k] ?? (k === 'set_type' ? 'normal' : null);
+  return out;
+}
 
 export function weekdayOf(d: Date): Weekday {
   return (((d.getDay() + 6) % 7) + 1) as Weekday;
@@ -180,17 +193,10 @@ export async function addPlanExercise(store: Store, weekday: Weekday, exerciseId
   await store.transaction(async () => {
     const position = await nextPosition(store, 'plan_exercise', 'plan_day_id', day.id);
     item = await store.insert<PlanExercise>('plan_exercise', { plan_day_id: day.id, exercise_id: exerciseId, position });
-    const sets = previous.length ? previous : [{ set_type: 'normal' as SetType, weight_kg: null, reps: null, duration_s: null }];
+    const sets = previous.length ? previous : [{ set_type: 'normal' as SetType }];
     let p = 1;
     for (const s of sets) {
-      await store.insert('plan_set', {
-        plan_exercise_id: item.id,
-        position: p++,
-        set_type: s.set_type,
-        weight_kg: s.weight_kg,
-        reps: s.reps,
-        duration_s: s.duration_s,
-      });
+      await store.insert('plan_set', { plan_exercise_id: item.id, position: p++, ...setValues(s) });
     }
   });
   return item!;
@@ -204,10 +210,8 @@ export async function addPlanSet(store: Store, planExerciseId: string): Promise<
   return store.insert<PlanSet>('plan_set', {
     plan_exercise_id: planExerciseId,
     position,
+    ...setValues(last ?? {}),
     set_type: 'normal',
-    weight_kg: last ? last.weight_kg : null,
-    reps: last ? last.reps : null,
-    duration_s: last ? last.duration_s : null,
   });
 }
 
@@ -215,6 +219,9 @@ export interface PlanSetPatch {
   weight_kg?: number | null;
   reps?: number | null;
   duration_s?: number | null;
+  distance_m?: number | null;
+  speed_kmh?: number | null;
+  level?: number | null;
   set_type?: SetType;
 }
 
@@ -223,6 +230,9 @@ export async function updatePlanSet(store: Store, planSetId: string, patch: Plan
   if ('weight_kg' in patch) values.weight_kg = patch.weight_kg ?? null;
   if ('reps' in patch) values.reps = patch.reps ?? null;
   if ('duration_s' in patch) values.duration_s = patch.duration_s ?? null;
+  if ('distance_m' in patch) values.distance_m = patch.distance_m ?? null;
+  if ('speed_kmh' in patch) values.speed_kmh = patch.speed_kmh ?? null;
+  if ('level' in patch) values.level = patch.level ?? null;
   if (patch.set_type) values.set_type = patch.set_type;
   if (Object.keys(values).length) await store.update('plan_set', planSetId, values);
 }
@@ -284,15 +294,7 @@ export async function openTodaysWorkout(store: Store): Promise<Workout | null> {
       });
       let p = 1;
       for (const s of block.sets) {
-        await store.insert('set', {
-          workout_exercise_id: item.id,
-          position: p++,
-          set_type: s.set_type,
-          weight_kg: s.weight_kg,
-          reps: s.reps,
-          duration_s: s.duration_s,
-          done: 0,
-        });
+        await store.insert('set', { workout_exercise_id: item.id, position: p++, ...setValues(s), done: 0 });
       }
     }
   });
@@ -324,14 +326,7 @@ export async function saveWorkoutToPlan(store: Store, workoutId: string): Promis
       });
       let p = 1;
       for (const s of await liveSets(store, item.id)) {
-        await store.insert('plan_set', {
-          plan_exercise_id: copy.id,
-          position: p++,
-          set_type: s.set_type,
-          weight_kg: s.weight_kg,
-          reps: s.reps,
-          duration_s: s.duration_s,
-        });
+        await store.insert('plan_set', { plan_exercise_id: copy.id, position: p++, ...setValues(s) });
       }
     }
   });
