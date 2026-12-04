@@ -1,0 +1,220 @@
+<title>GymTracker Templates Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE work: app screens for the owner to approve
+   IDEA the shipped app itself, same tokens as the approved v1/v2 mocks
+   PICTURE six 390x844 phone artboards
+   COLOUR app dark theme (single look by choice, as in earlier mocks): #0F1115 ground, lime accent
+   TYPE Space Grotesk + Inter
+   LAYOUT artboards in a wrapping row; one column on a phone */
+:root{--bg:#0B0D10;--surface:#171A20;--field:#0F1115;--line:#262B33;--muted:#9AA3AF;--dim:#6B7380;--text:#F2F4F7;--accent:#C8F25A;--accent-ink:#0F1115;--warn:#F2B35A;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;margin:0;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 30px 'Space Grotesk',sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+.lead{color:var(--muted);font-size:15px;margin:0 0 20px;max-width:75ch;line-height:1.5}
+.boards{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.board{flex:0 1 390px}
+.cap{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:600}
+.phone{width:390px;max-width:100%;height:844px;background:#0F1115;border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{padding:18px 20px 10px;display:flex;justify-content:space-between;align-items:flex-end}
+.top h2{font:600 24px 'Space Grotesk',sans-serif;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.body{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;border-top:1px solid var(--line);background:#12151A;padding:10px 0 14px}
+.tabs span{flex:1;text-align:center;font-size:12px;color:var(--dim)}.tabs .on{color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:14px;height:56px;display:flex;align-items:center;justify-content:center;font-size:17px;gap:8px}
+.ghost{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:15px;font-weight:500}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sec{font:600 15px 'Space Grotesk',sans-serif;margin:6px 0 0}
+.stats{display:flex;gap:8px}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:700 22px 'Space Grotesk',sans-serif;white-space:nowrap}.stat span{font-size:12px;color:var(--muted)}
+.stat.tap{border-color:#3A4150}
+.goalbar{display:flex;gap:4px;margin-top:8px}.goalbar i{flex:1;height:5px;border-radius:3px;background:#2A2F37}.goalbar i.on{background:var(--accent)}
+.days{display:flex;justify-content:space-between;padding:2px 4px}.days div{text-align:center;font-size:12px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:5px;margin:6px auto 0;background:#2A2F37}.dot.on{background:var(--accent)}.dot.td{background:none;border:2px solid var(--accent)}.dot.pl{background:none;border:2px solid var(--dim)}
+.big{font:700 30px 'Space Grotesk',sans-serif;white-space:nowrap}
+.chg{font-size:13px;color:var(--accent);white-space:nowrap}
+.m{font-size:12px;color:var(--muted)}
+.add{color:var(--accent);font-size:14px;font-weight:600}
+.chev{color:var(--dim)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}.seg span{flex:1;text-align:center;font-size:13px;padding:8px 0;border-radius:9px;color:var(--muted)}.seg .on{background:#1D2129;color:var(--text);font-weight:600}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.li .m{margin-top:2px}
+.tpl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.tpl b{font-size:15px}.tpl .x{font-size:13px;color:#C3C9D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:#262B33;color:var(--muted);white-space:nowrap}
+.pill.acc{background:rgba(200,242,90,.14);color:var(--accent)}
+.dim{position:absolute;inset:0;background:rgba(5,6,8,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#171A20;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 18px 22px;display:flex;flex-direction:column;gap:12px}
+.grab{width:40px;height:4px;border-radius:2px;background:#3A4150;margin:0 auto 4px}
+.sheet h3{font:600 19px 'Space Grotesk',sans-serif;margin:0}
+.stepper{display:flex;align-items:center;justify-content:center;gap:26px;padding:8px 0}
+.sb{width:52px;height:52px;border-radius:26px;border:1px solid var(--line);background:var(--field);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--text)}
+.sv{font:700 56px 'Space Grotesk',sans-serif;line-height:1;text-align:center}
+.f{display:flex;flex-direction:column;gap:6px}.f label{font-size:12px;color:var(--muted)}
+.inp{height:48px;border-radius:10px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px}
+.inp.focus{border-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.fig{height:190px}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ex b{font-size:15px;font-weight:600}
+.menu{position:absolute;right:14px;top:62px;width:230px;background:#1D2129;border:1px solid #3A4150;border-radius:12px;padding:4px 0}
+.menu div{padding:12px 14px;font-size:15px}.menu .hl{color:var(--accent);font-weight:600}
+.legend{margin-top:28px;max-width:75ch;color:var(--muted);font-size:14px;line-height:1.55}
+.legend b{color:var(--text)}
+@media(max-width:600px){h1{font-size:24px}}
+</style>
+
+<h1>Weekly goal, body weight and templates</h1>
+<p class="lead">Six screens for three units: weekly goal, body weight and workout templates. Tap the visits tile on Home to change the goal. The body weight card opens its own screen. Templates live in a new tab on the Plan screen and start from Home. All data is synthetic.</p>
+
+<div class="boards">
+
+<!-- 1 Home -->
+<div class="board"><p class="cap">1 · Home</p><div class="phone">
+<div class="top"><div><p class="sub">Friday, 4 December</p><h2>Gym</h2></div><span class="chev" style="font-size:20px">⚙</span></div>
+<div class="body">
+ <div class="btn">▶ Start workout</div>
+ <div class="ghost"><span>Start from template</span><span class="chev">›</span></div>
+ <div class="ghost"><span>Repeat last: Pull day · 2 Dec</span><span class="chev">›</span></div>
+ <p class="sec">This week</p>
+ <div class="stats">
+  <div class="stat tap"><b>2 / 4</b><span>visits ✎</span><div class="goalbar"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+  <div class="stat"><b>2h 41m</b><span>in the gym</span></div>
+  <div class="stat"><b>38</b><span>sets</span></div>
+ </div>
+ <div class="days"><div>M<div class="dot on"></div></div><div>T<div class="dot"></div></div><div>W<div class="dot on"></div></div><div>T<div class="dot"></div></div><div>F<div class="dot td"></div></div><div>S<div class="dot pl"></div></div><div>S<div class="dot"></div></div></div>
+ <p class="sec">Body weight</p>
+ <div class="card" style="padding:12px 14px">
+  <div class="row"><div><span class="big">81.6</span> <span class="m">kg · today</span></div><span class="chev">›</span></div>
+  <div class="row" style="margin-top:2px"><span class="chg">−1.2 kg in 30 days</span><span class="m">+ Log</span></div>
+  <svg viewBox="0 0 330 46" width="100%" height="46" preserveAspectRatio="none" style="margin-top:6px;display:block"><polyline fill="none" stroke="#C8F25A" stroke-width="2" points="0,10 30,8 60,14 90,12 120,18 150,16 180,22 210,24 240,22 270,30 300,32 330,36"/></svg>
+ </div>
+ <p class="sec">Recent visits</p>
+ <div class="card" style="padding:11px 14px"><div class="row"><b style="font-size:15px">Pull day</b><span class="m">Wed 2 Dec</span></div><div class="m" style="margin-top:4px">58 min · 19 sets · 6,420 kg</div></div>
+</div>
+<div class="tabs"><span class="on">Home</span><span>Plan</span><span>Exercises</span><span>History</span><span>Progress</span></div>
+</div></div>
+
+<!-- 2 Goal sheet -->
+<div class="board"><p class="cap">2 · Weekly goal (tap the visits tile)</p><div class="phone">
+<div class="top"><div><p class="sub">Friday, 4 December</p><h2>Gym</h2></div></div>
+<div class="body"><div class="btn">▶ Start workout</div></div>
+<div class="dim"></div>
+<div class="sheet">
+ <div class="grab"></div>
+ <h3>Weekly goal</h3>
+ <p class="note" style="margin:0">Gym visits per week, Monday to Sunday.</p>
+ <div class="stepper"><div class="sb">−</div><div><div class="sv">4</div><div class="m" style="text-align:center;margin-top:4px">visits a week</div></div><div class="sb">+</div></div>
+ <p class="note" style="margin:0">From 1 to 7. The change counts from this week. Past weeks keep the goal they had. The goal syncs to the web.</p>
+ <div class="btn" style="height:50px">Done</div>
+</div>
+</div></div>
+
+<!-- 3 Body weight screen -->
+<div class="board"><p class="cap">3 · Body weight</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Home</p><h2>Body weight</h2></div><span class="add">+ Log</span></div>
+<div class="body">
+ <div class="row" style="align-items:flex-end"><div><span class="big" style="font-size:40px">81.6</span> <span class="m">kg · today</span></div><span class="chg">−1.2 kg / 30 days</span></div>
+ <div class="seg"><span>1M</span><span class="on">3M</span><span>1Y</span><span>All</span></div>
+ <div class="fig" id="bwfig"></div>
+ <div class="stats">
+  <div class="stat"><b>81.1</b><span>lowest</span></div>
+  <div class="stat"><b>84.0</b><span>highest</span></div>
+  <div class="stat"><b>82.6</b><span>average</span></div>
+ </div>
+ <p class="sec">Entries</p>
+ <div class="li"><span>Fri 4 Dec</span><b>81.6 kg</b></div>
+ <div class="li"><span>Tue 1 Dec</span><b>81.9 kg</b></div>
+ <div class="li"><span>Fri 27 Nov</span><b>82.2 kg</b></div>
+ <div class="li"><span>Mon 23 Nov</span><b>82.0 kg</b></div>
+ <p class="note">Tap an entry to edit it. Long-press to delete it.</p>
+</div>
+<div class="tabs"><span class="on">Home</span><span>Plan</span><span>Exercises</span><span>History</span><span>Progress</span></div>
+</div></div>
+
+<!-- 4 Log weight -->
+<div class="board"><p class="cap">4 · Log weight</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Home</p><h2>Body weight</h2></div></div>
+<div class="body"></div>
+<div class="dim"></div>
+<div class="sheet">
+ <div class="grab"></div>
+ <h3>Log weight</h3>
+ <div class="f"><label>Date</label><div class="inp"><span>Today, Fri 4 Dec</span><span class="chev">›</span></div></div>
+ <div class="f"><label>Weight</label><div class="inp focus"><span>81.6</span><span class="m">kg</span></div></div>
+ <p class="note" style="margin:0">There is one entry per day. If you log again on the same day, the new value replaces the old one.</p>
+ <div class="btn" style="height:50px">Save</div>
+</div>
+</div></div>
+
+<!-- 5 Plan > Templates -->
+<div class="board"><p class="cap">5 · Plan tab, Templates</p><div class="phone">
+<div class="top"><div><p class="sub">3 templates</p><h2>Plan</h2></div><span class="add">+ New</span></div>
+<div class="body">
+ <div class="seg"><span>Week</span><span class="on">Templates</span></div>
+ <div class="tpl"><div class="row"><b>Push day</b><span class="pill acc">Mon</span></div><div class="x">Bench press, Incline dumbbell press, Shoulder press, Triceps pushdown</div><div class="m">4 exercises · 14 sets</div></div>
+ <div class="tpl"><div class="row"><b>Pull day</b><span class="pill acc">Wed</span></div><div class="x">Lat pulldown, Seated row, Assisted pull-up, Biceps curl</div><div class="m">4 exercises · 13 sets</div></div>
+ <div class="tpl"><div class="row"><b>Legs and cardio</b><span class="pill">not in plan</span></div><div class="x">Squat, Leg press, Leg curl, Treadmill</div><div class="m">4 exercises · 12 sets</div></div>
+ <p class="note">A template is a named list of exercises with target sets, edited in the same way as a plan day. "Mon" means that day of the week plan was filled from this template.</p>
+ <p class="sec">Start from template (from Home)</p>
+ <div class="card" style="padding:4px 14px">
+  <div class="li"><span>Push day</span><span class="add">Start</span></div>
+  <div class="li"><span>Pull day</span><span class="add">Start</span></div>
+  <div class="li" style="border:0"><span>Legs and cardio</span><span class="add">Start</span></div>
+ </div>
+</div>
+<div class="tabs"><span>Home</span><span class="on">Plan</span><span>Exercises</span><span>History</span><span>Progress</span></div>
+</div></div>
+
+<!-- 6 Template editor + save from visit -->
+<div class="board"><p class="cap">6 · Edit template, and Save as template</p><div class="phone">
+<div class="top"><div><p class="sub">‹ Templates</p><h2>Push day</h2></div><span class="chev" style="font-size:20px">⋯</span></div>
+<div class="body">
+ <div class="ex"><div><b>Bench press</b><div class="m">4 sets · 80 kg × 8</div></div><span class="chev">↑↓</span></div>
+ <div class="ex"><div><b>Incline dumbbell press</b><div class="m">3 sets · 26 kg × 10</div></div><span class="chev">↑↓</span></div>
+ <div class="ex"><div><b>Shoulder press</b><div class="m">4 sets · 40 kg × 10</div></div><span class="chev">↑↓</span></div>
+ <div class="ex"><div><b>Triceps pushdown</b><div class="m">3 sets · 25 kg × 12</div></div><span class="chev">↑↓</span></div>
+ <span class="add">+ Add exercise</span>
+ <div class="btn" style="margin-top:6px">▶ Start this workout</div>
+ <div class="ghost"><span>Put on a weekday in the plan</span><span class="chev">›</span></div>
+ <p class="note">"Put on a weekday" copies the template into that day of the week plan, replacing what is there. Later edits to the template do not change the plan day.</p>
+ <p class="sec">From History: a past visit, ⋯ menu</p>
+ <div class="card" style="padding:4px 0">
+  <div class="li" style="padding:11px 14px"><span>Repeat this workout</span></div>
+  <div class="li" style="padding:11px 14px;color:var(--accent);font-weight:600"><span>Save as template</span></div>
+  <div class="li" style="padding:11px 14px;border:0;color:#F28B82"><span>Delete visit</span></div>
+ </div>
+</div>
+<div class="tabs"><span>Home</span><span class="on">Plan</span><span>Exercises</span><span>History</span><span>Progress</span></div>
+</div></div>
+
+</div>
+
+<div class="legend">
+<p><b>Rules shown (provisional until you confirm):</b></p>
+<p>1. <b>Weekly goal:</b> 1 to 7 visits, default 3. Tap the visits tile on Home to change it. The goal is synced. A change counts from the current week.</p>
+<p>2. <b>Body weight:</b> kg only (D6), one entry per day (the last one wins), synced. Home shows the latest value, the change over 30 days and a small line. BW sets keep counting 0 kg in volume, so this weight is not used there for now.</p>
+<p>3. <b>Templates:</b> a template is a name plus exercises with target sets, the same shape as a plan day. You can make one with "+ New" or with "Save as template" on a past visit. Start one from Home or from the template itself. "Put on a weekday" copies the template into the plan and does not keep a link to it. Templates are synced, and this replaces D7.</p>
+<p>Build order: weekly goal (U10), body weight (U11), templates (U12).</p>
+</div>
+
+<script>
+{
+const s=document.getElementById('bwfig');
+const d=[84.0,83.8,83.9,83.5,83.6,83.2,83.3,83.0,82.8,83.0,82.6,82.7,82.4,82.5,82.2,82.0,82.2,81.9,81.8,81.9,81.6,81.1,81.6];
+const draw=()=>{
+ const W=s.clientWidth,H=s.clientHeight,L=34,R=6,T=10,B=22;
+ const lo=81,hi=84.5,x=i=>L+i*(W-L-R)/(d.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ const pts=d.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+ const g=[82,83,84].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#262B33"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#9AA3AF">${v}</text>`).join('');
+ const lab=[['Sep',0],['Oct',8],['Nov',16]].map(([t,i])=>`<text x="${x(i)}" y="${H-4}" font-size="12" fill="#9AA3AF">${t}</text>`).join('');
+ const last=d.length-1;
+ s.innerHTML=`<svg width="${W}" height="${H}">${g}${lab}<polygon points="${L},${H-B} ${pts} ${W-R},${H-B}" fill="rgba(200,242,90,.10)"/><polyline points="${pts}" fill="none" stroke="#C8F25A" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(last)}" cy="${y(d[last])}" r="4.5" fill="#C8F25A"/></svg>`;
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
