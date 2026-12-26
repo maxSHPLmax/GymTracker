@@ -44,6 +44,8 @@ The APK is a release-type build signed with Expo's template debug key (D16: no r
 
 Local data: SQLite through `expo-sqlite` on Android and in the browser (WebAssembly, stored in the browser's private file system). The web build needs the headers `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin`; the dev server sets them in `app/metro.config.js`, and any web host must set them too.
 
+`app/patches/` holds a small patch of `expo-notifications` (the rest alert is labelled as an alarm, so Android 16 and newer play it in Vibrate mode); `npm ci` applies it and the APK builds that library from source. Check it when you update the library.
+
 The end-of-rest sound `app/assets/sounds/rest_end.wav` is generated: `node scripts/make-rest-sound.js` (from `app/`).
 
 ## Server

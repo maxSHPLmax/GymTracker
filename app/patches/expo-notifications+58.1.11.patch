@@ -1,0 +1,28 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index 769b552..2fce60c 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -5,6 +5,7 @@ import android.content.Context
+ import android.content.pm.PackageManager
+ import android.graphics.Bitmap
+ import android.graphics.BitmapFactory
++import android.media.AudioAttributes
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.Parcel
+@@ -114,6 +115,15 @@ open class ExpoNotificationBuilder(
+ 
+     applySoundsAndVibrations(content, builder)
+ 
++    // GymTracker patch (U14): Android 16 plays a channel with USAGE_ALARM as an alarm only when the
++    // notification has CATEGORY_ALARM; otherwise it is a normal notification, silent in Vibrate mode.
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      val usage = notificationsChannelManager.getNotificationChannel(channelId)?.audioAttributes?.usage
++      if (usage == AudioAttributes.USAGE_ALARM) {
++        builder.setCategory(NotificationCompat.CATEGORY_ALARM)
++      }
++    }
++
+     content.group?.let {
+       builder.setGroup(it)
+       builder.setDeleteIntent(NotificationsService.createGroupedNotificationDeletedIntent(context, notification))
