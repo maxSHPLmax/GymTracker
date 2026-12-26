@@ -26,10 +26,10 @@ describe('end-of-rest sound (U8, D35)', () => {
     expect(peak).toBeLessThan(32767);
   });
 
-  test('the vibration follows the sound: three pairs, about as long', () => {
+  test('the vibration is five separate long pulses, at least as long as the sound (U14, D47)', () => {
     const total = REST_END_VIBRATION.reduce((a, b) => a + b, 0);
-    expect(REST_END_VIBRATION.filter((_, i) => i % 2 === 1)).toHaveLength(6);
-    expect(total).toBeGreaterThan(2000);
-    expect(total).toBeLessThan(3500);
+    expect(REST_END_VIBRATION.filter((_, i) => i % 2 === 1)).toEqual([600, 600, 600, 600, 600]);
+    expect(total).toBeGreaterThan(2800);
+    expect(total).toBeLessThan(6000);
   });
 });

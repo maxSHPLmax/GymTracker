@@ -17,8 +17,8 @@ export async function playRestEnd(switches: RestSwitches): Promise<void> {
   if (!switches.sound) return;
   try {
     if (!modeSet) {
-      // Mix with the user's music instead of stopping it; respect the silent switch.
-      await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'duckOthers' });
+      // Mix with the user's music instead of stopping it; play in Vibrate and Silent mode too (D47).
+      await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' });
       modeSet = true;
     }
     if (!player) player = createAudioPlayer(require('../../assets/sounds/rest_end.wav'));

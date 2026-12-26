@@ -4,7 +4,7 @@
  * with the screen off. Fixed identifiers, so a new rest replaces the old notifications.
  */
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
+import { AndroidAudioContentType, AndroidAudioUsage, AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { AppState } from 'react-native';
 
 import { getLang, tr, type Lang } from '@/i18n';
@@ -17,16 +17,18 @@ import { adjustCurrentRest, skipCurrentRest, type RestNotifier } from './service
 const RESTING_CHANNEL = 'rest_running';
 /**
  * Channel settings cannot change after creation, so each sound and vibration choice has its own
- * channel. U8 (D35) made the sound and the vibration longer, so the channels got new ids (_v2) and
- * the U2 channels are deleted.
+ * channel. A change of sound, vibration or audio usage needs new ids, and the old channels are
+ * deleted: _v2 in U8 (D35, longer sound), _v3 in U14 (D47, alarm usage and five vibrations).
  */
 export const END_CHANNELS = {
-  both: 'rest_end_sound_vibrate_v2',
-  sound: 'rest_end_sound_v2',
-  vibrate: 'rest_end_vibrate_v2',
-  none: 'rest_end_silent_v2',
+  both: 'rest_end_sound_vibrate_v3',
+  sound: 'rest_end_sound_v3',
+  vibrate: 'rest_end_vibrate_v3',
+  none: 'rest_end_silent_v3',
 } as const;
-export const OLD_END_CHANNELS = ['rest_end_sound_vibrate', 'rest_end_sound', 'rest_end_vibrate', 'rest_end_silent'];
+export const OLD_END_CHANNELS = ['rest_end_sound_vibrate', 'rest_end_sound', 'rest_end_vibrate', 'rest_end_silent'].flatMap(
+  (id) => [id, `${id}_v2`],
+);
 const CATEGORY = 'rest_actions';
 const RESTING_ID = 'rest_resting';
 const END_ID = 'rest_end';
@@ -56,6 +58,8 @@ function setUpOnce(): Promise<void> {
         name,
         importance: AndroidImportance.MAX,
         sound: sound ? SOUND : null,
+        // An alarm, not a notification sound: Android mutes those in Vibrate and Silent mode (D47).
+        audioAttributes: { usage: AndroidAudioUsage.ALARM, contentType: AndroidAudioContentType.SONIFICATION },
         enableVibrate: vibrate,
         vibrationPattern: vibrate ? REST_END_VIBRATION : undefined,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
