@@ -25,21 +25,34 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(() => Promise.resolve('')),
 }));
 
-test('setup deletes the U2 and _v2 end channels and creates the _v3 ones as alarms with the long sound and vibration', async () => {
+test('setup deletes the older end channels and creates the _v4 ones as alarms that do not vibrate themselves', async () => {
   await platformNotifier.prepare();
   const deleted = (Notifications.deleteNotificationChannelAsync as jest.Mock).mock.calls.map((c) => c[0]);
   expect(deleted).toEqual(OLD_END_CHANNELS);
-  expect(deleted).toEqual(expect.arrayContaining(['rest_end_sound_vibrate', 'rest_end_sound_vibrate_v2', 'rest_end_silent_v2']));
+  expect(deleted).toEqual(expect.arrayContaining(['rest_end_sound_vibrate', 'rest_end_sound_vibrate_v2', 'rest_end_sound_vibrate_v3']));
   const created = new Map((Notifications.setNotificationChannelAsync as jest.Mock).mock.calls.map((c) => [c[0], c[1]]));
   for (const id of Object.values(END_CHANNELS)) {
-    expect(id).toMatch(/_v3$/);
-    expect(created.get(id)).toMatchObject({ audioAttributes: { usage: 4, contentType: 4 } });
+    expect(id).toMatch(/_v4$/);
+    expect(created.get(id)).toMatchObject({ enableVibrate: false, audioAttributes: { usage: 4, contentType: 4 } });
   }
   for (const old of OLD_END_CHANNELS) expect(created.has(old)).toBe(false);
-  expect(created.get(END_CHANNELS.both)).toMatchObject({ sound: 'rest_end.wav', enableVibrate: true, vibrationPattern: REST_END_VIBRATION });
-  expect(created.get(END_CHANNELS.sound)).toMatchObject({ sound: 'rest_end.wav', enableVibrate: false });
-  expect(created.get(END_CHANNELS.vibrate)).toMatchObject({ sound: null, vibrationPattern: REST_END_VIBRATION });
-  expect(created.get(END_CHANNELS.none)).toMatchObject({ sound: null, enableVibrate: false });
+  expect(created.get(END_CHANNELS.sound)).toMatchObject({ sound: 'rest_end.wav' });
+  expect(created.get(END_CHANNELS.none)).toMatchObject({ sound: null });
+});
+
+test.each([
+  [true, true, END_CHANNELS.sound, REST_END_VIBRATION],
+  [true, false, END_CHANNELS.sound, undefined],
+  [false, true, END_CHANNELS.none, REST_END_VIBRATION],
+  [false, false, END_CHANNELS.none, undefined],
+])('switches: sound %s, vibrate %s', async (sound, vibrate, channelId, pattern) => {
+  jest.clearAllMocks();
+  const endAt = Date.now() + 60000;
+  const state = { workoutId: 'w', setId: 's', exerciseId: 'own', exerciseName: 'Own lift', setNo: 1, startedAt: endAt - 60000, endAt, totalMs: 60000, dismissed: false };
+  await platformNotifier.show(state as never, null, { sound, vibrate });
+  const end = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.map((c) => c[0]).find((n) => n.identifier === 'rest_end');
+  expect(end.trigger.channelId).toBe(channelId);
+  expect(end.content.vibrate).toEqual(pattern);
 });
 
 test('U13: after a language change the channels, buttons and texts come in the new language', async () => {
