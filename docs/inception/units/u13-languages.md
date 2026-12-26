@@ -1,6 +1,6 @@
 # Unit U13: English, Polish and Russian
 
-**Status: proposed (mock and rules approved, owner "looks good", 26 Dec 2026; waiting for "please implement U13").** Build order: before U11 and U12 (owner, 26 Dec 2026: "First of all").
+**Status: approved for build (owner: "please implement", 26 Dec 2026).** Mock and rules approved (owner "looks good", 26 Dec 2026). Build order: before U11 and U12 (owner, 26 Dec 2026: "First of all").
 
 Decisions: D45 (languages), D30 (synced settings), D32 (library), D26 and D35 (rest notifications). Mock: `mocks/v2/Languages.html` (approved, owner "looks good", 26 Dec 2026). Depends on U0 to U10.
 
