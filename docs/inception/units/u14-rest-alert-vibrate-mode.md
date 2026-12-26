@@ -1,0 +1,50 @@
+# Unit U14: Rest alert in Vibrate mode
+
+**Status: approved for build (owner, 26 Dec 2026, answering the card "Please implement: ring like an alarm" in words: "In sound mode it is working. in Vibrate mode I need the sound and vibration. Is it possible to make vibration longer? now it is only one time. I need at least 5"). Built 26 Dec 2026 (D48).**
+
+Decisions: D26 (rest timer), D35 (end sound), D47 (this unit). No mock: no screen changes. Depends on U2, U8, U13.
+
+## Goal
+The end of a rest is noticed with the screen off, also when the phone's ringer is in Vibrate mode.
+
+## Owner reports (26 Dec 2026)
+1. "notification when rest is finished doesn't work when screen is off. no sound as well"
+2. "seems like notification is not working when the phone in Vibrate mode"
+
+## Findings
+- **Sound, explained by the code:** the U2 brief asks for "phone silent mode respected". The end channels set no audio usage, so Android treats the sound as an ordinary notification sound, which it mutes in Vibrate and Silent mode. The in-app beep is also muted there (`playsInSilentMode: false` in `alert.ts`).
+- **Vibration and the notification itself, not explained:** both should still come in Vibrate mode. A phone setting that turns off vibration for notifications would explain a missing vibration. Not confirmed on the phone.
+- **Ruled out:** a general delay while the phone sleeps. The owner confirmed that the alert works in normal sound mode. Phone model and Android version: **[TBD]**.
+- **"Only one time":** the U8 pattern was six short pulses in three close pairs, but the owner feels one vibration. Either they blur together or the phone replaces the pattern with its own. Not confirmed.
+
+## What to build
+1. The end channels with sound or vibration use the alarm audio usage (`AndroidAudioUsage.ALARM`), so sound follows the alarm volume and vibration counts as an alarm. This is the same for Vibrate and Silent mode; a channel cannot tell them apart.
+2. Channel settings cannot change after creation: new ids `_v3`; the U2 and `_v2` channels are deleted at setup.
+3. The in-app beep plays in Vibrate and Silent mode too (`playsInSilentMode: true`), so screen on and screen off behave the same.
+4. The "Sound at the end" and "Vibrate at the end" switches keep working and are the way to have no sound.
+5. Vibration: five separate long pulses (0.6 s on, 0.4 s off, 4.6 s in total), in the app and in the notification, in every ringer mode. The sound stays about 3 s.
+6. Channel names stay as they are in English, Polish and Russian.
+
+## Acceptance criteria
+1. Vibrate mode, screen off, both switches on: at the end the phone rings at alarm volume, vibrates five times and shows "Rest over" (owner's check on the phone).
+2. Normal mode: the same, once, with no second alert on unlock.
+3. Sound switch off: vibration only, in every mode.
+4. Typecheck, lint and tests pass; the APK builds; the web version is unchanged.
+
+## May touch
+`app/src/rest/notifier.native.ts`, `app/src/rest/alert.ts`, `app/src/rest/__tests__/`, `README.md`, this brief, the build record row in `lifecycle.md`.
+
+## Left out
+A volume control, a different sound, a foreground service or own native alarm code (only if the alert is still late after this unit), changes to the phone's Do Not Disturb settings.
+
+## Reserved IDs
+Decision: D47. Build record: D48. Next free after this: D49.
+
+## Open questions
+1. In Vibrate and Silent mode, should the end of a rest ring like an alarm (recommended) or only vibrate? **[Answered: D47, sound and vibration]**
+
+## Builder notes (26 Dec 2026)
+- Built on the branch `claude/project-thread-uxktv0`, the one this session may push to.
+- `END_CHANNELS` are `rest_end_*_v3` with `AndroidAudioUsage.ALARM`; `OLD_END_CHANNELS` lists the U2 and `_v2` ids. Custom changes made to the old channels in the phone's settings are not carried over.
+- In the app the beep uses the media volume; on the locked screen it uses the alarm volume.
+- Not verified on a phone: sound and the five pulses in Vibrate mode. If the phone still vibrates once, it ignores the app's pattern and needs its own vibration code (a new unit).

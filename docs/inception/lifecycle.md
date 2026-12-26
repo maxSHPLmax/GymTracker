@@ -55,6 +55,7 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | U10 Weekly goal | Weekly visit goal you set yourself, 1 to 7 (mock `mocks/v2/HomeTemplates.html` screens 1, 2; brief: `units/u10-weekly-goal.md`, built, D42) | U1, U5 |
 | U11 Body weight | Body weight log, Home card, chart screen (mock `mocks/v2/HomeTemplates.html` screens 1, 3, 4; brief: `units/u11-body-weight.md`, proposed) | U4, U5 |
 | U13 Languages | The whole app in English, Polish and Russian, built before U11 and U12 (mock `mocks/v2/Languages.html`; brief: `units/u13-languages.md`, built, D46) | U0 to U10 |
+| U14 Rest alert in Vibrate mode | The end-of-rest alert in the phone's Vibrate and Silent mode (brief: `units/u14-rest-alert-vibrate-mode.md`, built, D48) | U2, U8, U13 |
 | U12 Templates | Workout templates: make, edit, start, put on a weekday, save a visit as a template (mock `mocks/v2/HomeTemplates.html` screens 1, 5, 6; brief: `units/u12-templates.md`, proposed) | U6 |
 
 ## 6. Decision log
@@ -107,8 +108,10 @@ Later candidates (not in V1): templates or routines (O5), body weight, calendar 
 | D42 | **Build record U10 Weekly goal (owner: "please implement U10", 4 Dec 2026; built 4 Dec 2026 on `unit/u10-weekly-goal`).** Synced setting `weekly_goal` (1 to 7, default 3) replaces the fixed goal of D22; Home visits tile "x / goal" with a goal bar opens the Weekly goal sheet (− and +, saved at once); the Plan tab header reads the same setting. Builder notes in `units/u10-weekly-goal.md`. Tests: 127 app tests. Checked in the browser; Android by the CI APK build. |
 | D45 | **Languages (owner, 26 Dec 2026: "First of all, I need to make the app in three languages: EN, PL, RU").** The app is available in English, Polish and Russian; this comes before U11 and U12. Mock `mocks/v2/Languages.html` and the proposals approved (owner "looks good", 26 Dec 2026): a Language setting (Device language by default, English when the device uses another language) on the gear screen, which is renamed Settings; the choice syncs between phone and web; built-in exercise names, muscle groups and equipment are translated, names the owner typed are not; later units ship their texts in all three languages. Details in `units/u13-languages.md`. |
 | D46 | **Build record U13 Languages (owner: "please implement", 26 Dec 2026; built 26 Dec 2026 on `unit/u13-languages`).** The app in English, Polish and Russian: typed dictionaries in `app/src/i18n/`, synced setting `language` (`auto`, `en`, `pl`, `ru`), Settings screen with the Language sheet, translated built-in exercise names by id (no migration), search and sorting in TypeScript, rest timer and notifications in the chosen language. New package `expo-localization`. Builder notes in `units/u13-languages.md`. Tests: 143 app tests. Checked in the browser at 360 px in the three languages; Android by the CI APK build. |
+| D47 | **Rest alert in Vibrate mode (owner, 26 Dec 2026: "in Vibrate mode I need the sound and vibration ... I need at least 5").** The end of a rest rings like an alarm (alarm volume) and vibrates five times in every ringer mode, Silent included; the Sound and Vibrate switches in the rest sheet turn each part off. Replaces "phone silent mode respected" from the U2 brief. Details in `units/u14-rest-alert-vibrate-mode.md`. |
+| D48 | **Build record U14 Rest alert in Vibrate mode (owner's go-ahead 26 Dec 2026; built 26 Dec 2026).** End channels `_v3` with the alarm audio usage, older channels deleted; five pulses of 0.6 s; the in-app beep plays in Vibrate and Silent mode. Builder notes in the brief. Tests: 145 app tests. Android by the CI APK build; not checked on a phone. |
 
-Next free ID: D47 (D43, D44 and D46 reserved for the U11, U12 and U13 build records).
+Next free ID: D49 (D43 and D44 reserved for the U11 and U12 build records).
 
 ## 7. Open questions
 

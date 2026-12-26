@@ -15,10 +15,10 @@ export const MAX_REST_S = 300;
 export const REST_PRESETS_S = [60, 90, 120, 180];
 export const ADJUST_S = 15;
 /**
- * Vibration at the end of a rest, in ms (wait, on, off, on, ...): three pairs that follow the three
- * beep pairs of rest_end.wav (U8, about 3 s; made by scripts/make-rest-sound.js).
+ * Vibration at the end of a rest, in ms (wait, on, off, on, ...): five long pulses with clear gaps
+ * (U14, D47), 4.6 s in total, so it goes on after the sound (rest_end.wav, about 3 s).
  */
-export const REST_END_VIBRATION = [0, 250, 80, 350, 300, 250, 80, 350, 300, 250, 80, 350];
+export const REST_END_VIBRATION = [0, 600, 400, 600, 400, 600, 400, 600, 400, 600];
 /** The bar shows mm:ss, so a running rest stays below 100 minutes. */
 const MAX_REMAINING_MS = (99 * 60 + 59) * 1000;
 

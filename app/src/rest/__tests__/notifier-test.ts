@@ -1,6 +1,6 @@
 /**
- * Android end-alert channels (U8, D35): a channel's sound cannot change after it is created, so the
- * longer sound comes with new channel ids and the U2 channels are deleted.
+ * Android end-alert channels (U8, U14): a channel's settings cannot change after it is created, so
+ * each change comes with new channel ids and the older channels are deleted.
  */
 import * as Notifications from 'expo-notifications';
 
@@ -10,6 +10,8 @@ import { REST_END_VIBRATION } from '../rest';
 import { END_CHANNELS, OLD_END_CHANNELS, platformNotifier } from '../notifier.native';
 
 jest.mock('expo-notifications', () => ({
+  AndroidAudioUsage: { ALARM: 4 },
+  AndroidAudioContentType: { SONIFICATION: 4 },
   AndroidImportance: { LOW: 2, MAX: 5 },
   AndroidNotificationVisibility: { PUBLIC: 1 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
@@ -23,12 +25,16 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(() => Promise.resolve('')),
 }));
 
-test('setup deletes the U2 end channels and creates the _v2 ones with the long sound and vibration', async () => {
+test('setup deletes the U2 and _v2 end channels and creates the _v3 ones as alarms with the long sound and vibration', async () => {
   await platformNotifier.prepare();
   const deleted = (Notifications.deleteNotificationChannelAsync as jest.Mock).mock.calls.map((c) => c[0]);
   expect(deleted).toEqual(OLD_END_CHANNELS);
+  expect(deleted).toEqual(expect.arrayContaining(['rest_end_sound_vibrate', 'rest_end_sound_vibrate_v2', 'rest_end_silent_v2']));
   const created = new Map((Notifications.setNotificationChannelAsync as jest.Mock).mock.calls.map((c) => [c[0], c[1]]));
-  for (const id of Object.values(END_CHANNELS)) expect(id).toMatch(/_v2$/);
+  for (const id of Object.values(END_CHANNELS)) {
+    expect(id).toMatch(/_v3$/);
+    expect(created.get(id)).toMatchObject({ audioAttributes: { usage: 4, contentType: 4 } });
+  }
   for (const old of OLD_END_CHANNELS) expect(created.has(old)).toBe(false);
   expect(created.get(END_CHANNELS.both)).toMatchObject({ sound: 'rest_end.wav', enableVibrate: true, vibrationPattern: REST_END_VIBRATION });
   expect(created.get(END_CHANNELS.sound)).toMatchObject({ sound: 'rest_end.wav', enableVibrate: false });
