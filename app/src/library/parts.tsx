@@ -1,11 +1,13 @@
 /** Small pieces shared by the library screens (U3): group chips and the pick-up of a new exercise. */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { Colors, Fonts } from '@/constants/theme';
 
 import { GROUP_FILTERS, type GroupFilter } from './library';
 
 export function GroupChips({ value, onChange }: { value: GroupFilter; onChange: (g: GroupFilter) => void }) {
+  const t = useT();
   return (
     <View style={styles.chips}>
       {GROUP_FILTERS.map((g) => {
@@ -17,7 +19,7 @@ export function GroupChips({ value, onChange }: { value: GroupFilter; onChange: 
             style={[styles.chip, on && styles.chipOn]}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}>
-            <Text style={[styles.chipText, on && styles.chipTextOn]}>{g}</Text>
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{t.groups[g]}</Text>
           </Pressable>
         );
       })}

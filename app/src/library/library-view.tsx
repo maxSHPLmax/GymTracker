@@ -7,6 +7,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChevronRightIcon } from '@/components/icons';
+import { exerciseName, tr, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { DEFAULT_REST_S, formatRestChip } from '@/rest/rest';
 import { useStoreQuery } from '@/store/context';
@@ -17,11 +18,12 @@ import { GroupChips } from './parts';
 export function libraryMeta(e: LibraryExercise): string {
   const base = exerciseMeta(e);
   // U9: cardio has no rest timer, so no rest time either.
-  const tail = e.hidden_at ? 'hidden' : e.kind === 'cardio' ? '' : `rest ${formatRestChip(e.rest_s ?? DEFAULT_REST_S)}`;
+  const tail = e.hidden_at ? tr().library.hidden : e.kind === 'cardio' ? '' : tr().library.rest(formatRestChip(e.rest_s ?? DEFAULT_REST_S));
   return [base, tail].filter(Boolean).join(' · ');
 }
 
 export function LibraryView({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => void }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [group, setGroup] = useState<GroupFilter>('All');
   const list = useStoreQuery((s) => listExercises(s, { text, group, includeHidden: true }), `${text}|${group}`);
@@ -32,22 +34,22 @@ export function LibraryView({ onOpen, onNew }: { onOpen: (id: string) => void; o
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <View>
-            <Text style={Type.caption}>{total === undefined ? ' ' : `${total} exercises`}</Text>
+            <Text style={Type.caption}>{total === undefined ? ' ' : t.nExercises(total)}</Text>
             <Text style={Type.title} accessibilityRole="header">
-              Exercises
+              {t.library.title}
             </Text>
           </View>
-          <Pressable onPress={onNew} style={styles.new} accessibilityRole="button" accessibilityLabel="New exercise">
-            <Text style={styles.newText}>+ New</Text>
+          <Pressable onPress={onNew} style={styles.new} accessibilityRole="button" accessibilityLabel={t.newExercise}>
+            <Text style={styles.newText}>{t.plusNew}</Text>
           </Pressable>
         </View>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Search exercises"
+          placeholder={t.searchExercises}
           placeholderTextColor={Colors.textFaint}
           style={styles.search}
-          accessibilityLabel="Search exercises"
+          accessibilityLabel={t.searchExercises}
           autoCorrect={false}
         />
         <GroupChips value={group} onChange={setGroup} />
@@ -57,21 +59,21 @@ export function LibraryView({ onOpen, onNew }: { onOpen: (id: string) => void; o
         keyExtractor={(e) => e.id}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={list ? <Text style={styles.empty}>No exercise matches.</Text> : undefined}
+        ListEmptyComponent={list ? <Text style={styles.empty}>{t.library.empty}</Text> : undefined}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => onOpen(item.id)}
             style={[styles.row, item.hidden_at ? styles.hidden : null]}
             accessibilityRole="button"
-            accessibilityLabel={`${item.name}, ${libraryMeta(item)}${item.is_custom ? ', mine' : ''}`}>
+            accessibilityLabel={`${exerciseName(item)}, ${libraryMeta(item)}${item.is_custom ? `, ${t.library.mine}` : ''}`}>
             <View style={styles.rowText}>
-              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.name}>{exerciseName(item)}</Text>
               <Text style={styles.meta}>{libraryMeta(item)}</Text>
             </View>
             {item.is_custom ? (
-              <Text style={styles.tag}>mine</Text>
+              <Text style={styles.tag}>{t.library.mine}</Text>
             ) : item.hidden_at ? (
-              <Text style={styles.tag}>hidden</Text>
+              <Text style={styles.tag}>{t.library.hidden}</Text>
             ) : (
               <ChevronRightIcon color={Colors.textFaint} />
             )}

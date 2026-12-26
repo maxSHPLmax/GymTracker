@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
 import { playRestEnd } from './alert';
@@ -20,6 +21,7 @@ import {
   overtimeMs,
   progress,
   remainingMs,
+  restNames,
   shouldPlayInApp,
 } from './rest';
 
@@ -35,6 +37,7 @@ export interface RestBarProps {
 }
 
 export function RestBar({ state, now, next, switches, alertsOff, onAdjust, onSkip, onDismiss }: RestBarProps) {
+  const t = useT();
   const over = isOver(state, now);
   const wasOver = useRef(over);
 
@@ -49,53 +52,55 @@ export function RestBar({ state, now, next, switches, alertsOff, onAdjust, onSki
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const before = document.title;
-    document.title = over ? 'Rest over · GymTracker' : `${formatRest(left)} rest · GymTracker`;
+    document.title = over ? t.rest.pageTitleOver : t.rest.pageTitle(formatRest(left));
     return () => {
       document.title = before;
     };
-  }, [over, left]);
+  }, [over, left, t]);
 
   if (over) {
+    const go = next ? restNames(next) : null;
     return (
       <View style={[styles.bar, styles.over]} accessibilityLiveRegion="polite">
         <Text style={[styles.label, styles.overLabel]}>
-          Rest over · {formatRestChip(Math.round(state.totalMs / 1000))} done
+          {t.rest.overDone(formatRestChip(Math.round(state.totalMs / 1000)))}
         </Text>
-        <Text style={[styles.time, styles.overText]} numberOfLines={1} accessibilityLabel="Rest over">
-          {next ? `Go: ${next.exerciseName} ${next.label}` : 'Rest over'}
+        <Text style={[styles.time, styles.overText]} numberOfLines={1} accessibilityLabel={t.rest.over}>
+          {go ? t.rest.go(go.name, go.set) : t.rest.over}
         </Text>
         <View style={styles.row}>
-          <Text style={[styles.extra, styles.overText]} accessibilityLabel="Extra rest time">
+          <Text style={[styles.extra, styles.overText]} accessibilityLabel={t.rest.extra}>
             +{formatRest(overtimeMs(state, now))}
           </Text>
           <Pressable onPress={onDismiss} style={[styles.button, styles.overButton, styles.wide]} accessibilityRole="button">
-            <Text style={[styles.buttonText, styles.overText]}>Dismiss</Text>
+            <Text style={[styles.buttonText, styles.overText]}>{t.rest.dismiss}</Text>
           </Pressable>
         </View>
       </View>
     );
   }
 
+  const after = restNames(state);
   return (
     <View style={styles.bar}>
+      <Text style={styles.label} numberOfLines={2}>
+        {t.rest.after(after.name, after.set)}
+      </Text>
       <View style={styles.row}>
         <View style={styles.texts}>
-          <Text style={styles.label} numberOfLines={1}>
-            Rest · after {state.exerciseName} {state.setLabel}
-          </Text>
-          <Text style={styles.time} accessibilityLabel="Rest time left">
+          <Text style={styles.time} accessibilityLabel={t.rest.left}>
             {formatRest(left)}
           </Text>
         </View>
         <View style={styles.buttons}>
-          <Pressable onPress={() => onAdjust(-1)} style={styles.button} accessibilityRole="button" accessibilityLabel="15 seconds less">
+          <Pressable onPress={() => onAdjust(-1)} style={styles.button} accessibilityRole="button" accessibilityLabel={t.rest.less}>
             <Text style={styles.buttonText}>−15</Text>
           </Pressable>
-          <Pressable onPress={() => onAdjust(1)} style={styles.button} accessibilityRole="button" accessibilityLabel="15 seconds more">
+          <Pressable onPress={() => onAdjust(1)} style={styles.button} accessibilityRole="button" accessibilityLabel={t.rest.more}>
             <Text style={styles.buttonText}>+15</Text>
           </Pressable>
           <Pressable onPress={onSkip} style={[styles.button, styles.skip]} accessibilityRole="button">
-            <Text style={[styles.buttonText, styles.skipText]}>Skip</Text>
+            <Text style={[styles.buttonText, styles.skipText]}>{t.rest.skip}</Text>
           </Pressable>
         </View>
       </View>
@@ -103,7 +108,7 @@ export function RestBar({ state, now, next, switches, alertsOff, onAdjust, onSki
         <View style={[styles.fill, { width: `${Math.round(progress(state, now) * 100)}%` }]} />
       </View>
       {alertsOff && Platform.OS !== 'web' ? (
-        <Text style={styles.note}>Notifications are off, so there is no alert with the screen off.</Text>
+        <Text style={styles.note}>{t.rest.notificationsOff}</Text>
       ) : null}
     </View>
   );
@@ -129,16 +134,17 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   over: { backgroundColor: Colors.accent, borderColor: Colors.accent, gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md },
+  // Wraps when a long word or a large system font needs the room (U13).
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   texts: { flexShrink: 1 },
   label: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.text },
   overLabel: { color: '#2B3410' },
   time: { fontSize: 32, fontWeight: '700', color: Colors.text, fontFamily: Fonts.display },
   overText: { color: Colors.onAccent },
   extra: { fontSize: 18, fontWeight: '700', fontFamily: Fonts.display },
-  buttons: { flexDirection: 'row', gap: Spacing.sm },
+  buttons: { flexDirection: 'row', gap: 6 },
   button: {
-    minWidth: 52,
+    minWidth: 44,
     height: 44,
     borderRadius: Radius.sm,
     borderWidth: 1,
@@ -146,11 +152,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
   },
   wide: { paddingHorizontal: Spacing.lg },
   overButton: { backgroundColor: 'rgba(15,17,21,0.12)', borderColor: 'rgba(15,17,21,0.25)' },
-  buttonText: { color: Colors.text, fontWeight: '600', fontSize: 15, fontFamily: Fonts.text },
+  buttonText: { color: Colors.text, fontWeight: '600', fontSize: 14, fontFamily: Fonts.text },
   skip: { backgroundColor: Colors.accent, borderColor: Colors.accent, minWidth: 64 },
   skipText: { color: Colors.onAccent, fontWeight: '700' },
   track: { height: 6, borderRadius: 3, backgroundColor: '#2A2F37', overflow: 'hidden' },

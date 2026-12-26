@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { withLanguage } from '@/i18n';
 import { Weekday } from '@/plan/plan';
 import { PlanDayView } from '@/plan/plan-day-view';
 
-export default function PlanDayScreen() {
+function PlanDayScreen() {
   const { weekday } = useLocalSearchParams<{ weekday: string }>();
   const day = Math.min(7, Math.max(1, Number(weekday) || 1)) as Weekday;
   return (
@@ -14,3 +15,5 @@ export default function PlanDayScreen() {
     />
   );
 }
+
+export default withLanguage(PlanDayScreen);

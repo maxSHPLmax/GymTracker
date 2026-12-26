@@ -4,6 +4,7 @@
  */
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
@@ -11,6 +12,7 @@ import { MAX_WEEKLY_GOAL, MIN_WEEKLY_GOAL, getWeeklyGoal, setWeeklyGoal } from '
 
 export function GoalSheet({ onClose }: { onClose: () => void }) {
   const store = useStore();
+  const t = useT();
   const goal = useStoreQuery((s) => getWeeklyGoal(s));
 
   const change = async (value: number) => {
@@ -20,13 +22,13 @@ export function GoalSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.shade} onPress={onClose} accessibilityLabel="Close weekly goal" />
+      <Pressable style={styles.shade} onPress={onClose} accessibilityLabel={t.goal.close} />
       <View style={styles.sheet}>
         <View style={styles.grab} />
         <Text style={styles.title} accessibilityRole="header">
-          Weekly goal
+          {t.goal.title}
         </Text>
-        <Text style={styles.note}>Gym visits per week, Monday to Sunday.</Text>
+        <Text style={styles.note}>{t.goal.intro}</Text>
         {goal !== undefined ? (
           <View style={styles.stepper}>
             <Pressable
@@ -34,28 +36,28 @@ export function GoalSheet({ onClose }: { onClose: () => void }) {
               disabled={goal <= MIN_WEEKLY_GOAL}
               style={[styles.step, goal <= MIN_WEEKLY_GOAL && styles.disabled]}
               accessibilityRole="button"
-              accessibilityLabel="One visit fewer">
+              accessibilityLabel={t.goal.fewer}>
               <Text style={styles.stepText}>−</Text>
             </Pressable>
             <View>
-              <Text style={styles.value} accessibilityLabel="Weekly goal">
+              <Text style={styles.value} accessibilityLabel={t.goal.title}>
                 {goal}
               </Text>
-              <Text style={styles.unit}>{goal === 1 ? 'visit a week' : 'visits a week'}</Text>
+              <Text style={styles.unit}>{t.goal.unit(goal)}</Text>
             </View>
             <Pressable
               onPress={() => change(goal + 1)}
               disabled={goal >= MAX_WEEKLY_GOAL}
               style={[styles.step, goal >= MAX_WEEKLY_GOAL && styles.disabled]}
               accessibilityRole="button"
-              accessibilityLabel="One visit more">
+              accessibilityLabel={t.goal.more}>
               <Text style={styles.stepText}>+</Text>
             </Pressable>
           </View>
         ) : null}
-        <Text style={styles.note}>From 1 to 7. The change counts from this week. The goal syncs to the web.</Text>
+        <Text style={styles.note}>{t.goal.note}</Text>
         <Pressable onPress={onClose} style={styles.done} accessibilityRole="button">
-          <Text style={styles.doneText}>Done</Text>
+          <Text style={styles.doneText}>{t.done}</Text>
         </Pressable>
       </View>
     </Modal>

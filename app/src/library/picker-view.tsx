@@ -10,6 +10,7 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CheckIcon, ChevronLeftIcon } from '@/components/icons';
+import { exerciseName, tr, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { notifyChange, useStoreQuery } from '@/store/context';
 
@@ -35,11 +36,12 @@ export interface PickerViewProps {
 }
 
 export function addButtonText(n: number): string {
-  if (n === 0) return 'Choose exercises';
-  return `Add ${n} ${n === 1 ? 'exercise' : 'exercises'}`;
+  if (n === 0) return tr().library.choose;
+  return tr().library.add(n);
 }
 
 export function PickerView({ onPick, onClose, onNew, workoutId }: PickerViewProps) {
+  const t = useT();
   const [text, setText] = useState('');
   const [group, setGroup] = useState<GroupFilter>('All');
   const [selected, setSelected] = useState<string[]>([]);
@@ -56,8 +58,8 @@ export function PickerView({ onPick, onClose, onNew, workoutId }: PickerViewProp
 
   const filtering = text.trim() !== '' || group !== 'All';
   const sections = [
-    ...(!filtering && recent?.length ? [{ title: 'Recent', data: recent }] : []),
-    { title: 'All · A to Z', data: all ?? [] },
+    ...(!filtering && recent?.length ? [{ key: 'recent', title: t.library.recent, data: recent }] : []),
+    { key: 'all', title: t.library.all, data: all ?? [] },
   ];
 
   const add = async () => {
@@ -75,24 +77,24 @@ export function PickerView({ onPick, onClose, onNew, workoutId }: PickerViewProp
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
-        <Pressable onPress={onClose} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={onClose} style={styles.back} accessibilityRole="button" accessibilityLabel={t.back}>
           <ChevronLeftIcon color={Colors.textSoft} />
         </Pressable>
         <Text style={styles.title} accessibilityRole="header">
-          Add exercise
+          {t.library.addTitle}
         </Text>
-        <Pressable onPress={onNew} style={styles.newButton} accessibilityRole="button" accessibilityLabel="New exercise">
-          <Text style={styles.newText}>+ New</Text>
+        <Pressable onPress={onNew} style={styles.newButton} accessibilityRole="button" accessibilityLabel={t.newExercise}>
+          <Text style={styles.newText}>{t.plusNew}</Text>
         </Pressable>
       </View>
       <View style={styles.filters}>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Search exercises"
+          placeholder={t.searchExercises}
           placeholderTextColor={Colors.textMuted}
           style={styles.search}
-          accessibilityLabel="Search exercises"
+          accessibilityLabel={t.searchExercises}
           autoCorrect={false}
           returnKeyType="search"
         />
@@ -113,7 +115,7 @@ export function PickerView({ onPick, onClose, onNew, workoutId }: PickerViewProp
           />
         )}
         renderSectionFooter={({ section }) =>
-          section.title !== 'Recent' && !section.data.length && all ? <Text style={styles.empty}>No exercise matches. Tap “+ New” to create it.</Text> : null
+          section.key !== 'recent' && !section.data.length && all ? <Text style={styles.empty}>{t.library.pickerEmpty}</Text> : null
         }
       />
       <View style={styles.footer}>
@@ -131,20 +133,22 @@ export function PickerView({ onPick, onClose, onNew, workoutId }: PickerViewProp
 }
 
 function PickRow({ exercise, order, onToggle }: { exercise: LibraryExercise; order: number; onToggle: () => void }) {
+  const t = useT();
+  const name = exerciseName(exercise);
   const on = order >= 0;
-  const meta = exerciseMeta(exercise) + (exercise.is_custom ? ' · mine' : '');
+  const meta = exerciseMeta(exercise) + (exercise.is_custom ? ` · ${t.library.mine}` : '');
   return (
     <Pressable
       onPress={onToggle}
       style={styles.row}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={exercise.name}>
+      accessibilityLabel={name}>
       <View style={styles.badge}>
-        <Text style={styles.badgeText}>{initials(exercise.name)}</Text>
+        <Text style={styles.badgeText}>{initials(name)}</Text>
       </View>
       <View style={styles.rowText}>
-        <Text style={styles.name}>{exercise.name}</Text>
+        <Text style={styles.name}>{name}</Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
       </View>
       <View style={[styles.box, on ? styles.boxOn : styles.boxOff]}>{on ? <CheckIcon color={Colors.onAccent} size={16} /> : null}</View>

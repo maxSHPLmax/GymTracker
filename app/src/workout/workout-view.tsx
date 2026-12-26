@@ -11,9 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CardioFields, CardioHeader } from '@/cardio/cardio-fields';
 import { confirm } from '@/components/confirm';
 import { CheckIcon, ChevronDownIcon, MoreIcon, PlayIcon } from '@/components/icons';
+import { exerciseName, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { kindOf, type ExerciseKind } from '@/library/library';
-import { WEEKDAY_NAMES, saveWorkoutToPlan, workoutPlanWeekday } from '@/plan/plan';
+import { saveWorkoutToPlan, workoutPlanWeekday } from '@/plan/plan';
 import { DEFAULT_REST_S, formatRestChip, getRestSwitches, isOver, loadRestState, nextOpenSet } from '@/rest/rest';
 import { RestBar } from '@/rest/rest-bar';
 import { RestSheet } from '@/rest/rest-sheet';
@@ -30,7 +31,6 @@ import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
 import { formatClock, formatMinSec, formatPrevious, formatWeight, parseDuration, parseReps, parseWeight } from './format';
 import {
-  DEFAULT_WORKOUT_NAME,
   ExerciseBlock,
   SetView,
   Workout,
@@ -57,6 +57,7 @@ export interface WorkoutViewProps {
 
 export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: WorkoutViewProps) {
   const store = useStore();
+  const t = useT();
   const tree = useStoreQuery((s) => loadWorkout(s, workoutId), workoutId);
   const planWeekday = useStoreQuery(
     async (s) => {
@@ -79,9 +80,9 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
   if (tree === null) {
     return (
       <SafeAreaView style={[styles.screen, styles.missing]}>
-        <Text style={styles.muted}>This workout no longer exists.</Text>
+        <Text style={styles.muted}>{t.workout.missing}</Text>
         <Pressable onPress={onDone} style={styles.addExercise} accessibilityRole="button">
-          <Text style={styles.addExerciseText}>Back to Home</Text>
+          <Text style={styles.addExerciseText}>{t.workout.backHome}</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -90,7 +91,7 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
   const { workout } = tree;
   const finished = workout.ended_at !== null;
   const ready = workout.status === 'ready' && !finished;
-  const dayName = planWeekday ? WEEKDAY_NAMES[planWeekday - 1] : null;
+  const dayName = planWeekday ? t.weekdays[planWeekday - 1] : null;
   const shownRest = rest && rest.workoutId === workoutId && !rest.dismissed && !finished ? rest : null;
   const next = shownRest ? nextOpenSet(tree, shownRest.setId) : null;
   const highlight = shownRest && isOver(shownRest, now) ? (next?.setId ?? null) : null;
@@ -100,13 +101,13 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
     notifyChange();
   };
   const saveToPlan = async () => {
-    if (!(await confirm(`Save to ${dayName}'s plan?`, `${dayName}'s plan is replaced by today's exercises and sets.`, 'Save'))) return;
+    if (!dayName || !(await confirm(t.workout.saveToPlanTitle(dayName), t.workout.saveToPlanText(dayName), t.save))) return;
     await saveWorkoutToPlan(store, workoutId);
     setSavedToPlan(true);
     notifyChange();
   };
   const discard = async () => {
-    if (!(await confirm('Discard workout?', "Today's copy is removed. The plan stays as it is.", 'Discard', true))) return;
+    if (!(await confirm(t.workout.discardTitle, t.workout.discardPlanText, t.discard, true))) return;
     await deleteWorkout(store, workoutId);
     await clearRest(store, workoutId);
     notifyChange();
@@ -116,10 +117,10 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
 
   const finish = async () => {
     if (isEmptyWorkout(tree)) {
-      if (!(await confirm('Discard workout?', 'Nothing was logged in this workout.', 'Discard', true))) return;
+      if (!(await confirm(t.workout.discardTitle, t.workout.discardEmptyText, t.discard, true))) return;
       await deleteWorkout(store, workoutId);
     } else {
-      if (!(await confirm('Finish workout?', 'Sets without values are removed.', 'Finish'))) return;
+      if (!(await confirm(t.workout.finishTitle, t.workout.finishText, t.workout.finish))) return;
       await finishWorkout(store, workoutId);
     }
     await clearRest(store, workoutId);
@@ -130,7 +131,7 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Pressable onPress={onClose} style={styles.iconButton} accessibilityLabel="Minimise workout" accessibilityRole="button">
+        <Pressable onPress={onClose} style={styles.iconButton} accessibilityLabel={t.workout.minimise} accessibilityRole="button">
           <ChevronDownIcon color={Colors.textSoft} />
         </Pressable>
         <View style={styles.titleBox}>
@@ -143,16 +144,16 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
             }}
           />
           {ready ? (
-            <Text style={styles.notStarted}>Not started · today only</Text>
+            <Text style={styles.notStarted}>{t.workout.notStarted}</Text>
           ) : (
-            <Text style={styles.clock} accessibilityLabel="Workout time">
+            <Text style={styles.clock} accessibilityLabel={t.workout.time}>
               {formatClock(elapsed)}
             </Text>
           )}
         </View>
         {!finished && !ready ? (
           <Pressable onPress={finish} style={styles.finish} accessibilityRole="button">
-            <Text style={styles.finishText}>Finish</Text>
+            <Text style={styles.finishText}>{t.workout.finish}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -162,23 +163,23 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
           <ExerciseCard key={block.item.id} block={block} ready={ready} workoutId={workoutId} highlight={highlight} />
         ))}
         <Pressable onPress={onAddExercise} style={styles.addExercise} accessibilityRole="button">
-          <Text style={styles.addExerciseText}>+ Add exercise</Text>
+          <Text style={styles.addExerciseText}>{t.addExercise}</Text>
         </Pressable>
       </ScrollView>
       {ready ? (
         <View style={styles.footer}>
           <Pressable onPress={start} style={styles.start} accessibilityRole="button">
             <PlayIcon color={Colors.onAccent} />
-            <Text style={styles.startText}>Start workout</Text>
+            <Text style={styles.startText}>{t.workout.start}</Text>
           </Pressable>
           <View style={styles.footerLinks}>
             {dayName ? (
               <Pressable onPress={saveToPlan} accessibilityRole="button" style={styles.footerLink}>
-                <Text style={styles.linkText}>{savedToPlan ? `Saved to ${dayName}'s plan` : `Save changes to ${dayName}'s plan`}</Text>
+                <Text style={styles.linkText}>{savedToPlan ? t.workout.savedToPlan(dayName) : t.workout.saveChanges(dayName)}</Text>
               </Pressable>
             ) : null}
             <Pressable onPress={discard} accessibilityRole="button" style={styles.footerLink}>
-              <Text style={styles.discardText}>Discard</Text>
+              <Text style={styles.discardText}>{t.discard}</Text>
             </Pressable>
           </View>
         </View>
@@ -200,6 +201,7 @@ export function WorkoutView({ workoutId, onClose, onAddExercise, onDone }: Worko
 }
 
 function TitleInput({ value, onCommit }: { value: string; onCommit: (name: string) => void }) {
+  const t = useT();
   const [text, setText] = useState(value);
   return (
     <TextInput
@@ -207,10 +209,10 @@ function TitleInput({ value, onCommit }: { value: string; onCommit: (name: strin
       onChangeText={setText}
       onEndEditing={() => text !== value && onCommit(text)}
       onBlur={() => text !== value && onCommit(text)}
-      placeholder={DEFAULT_WORKOUT_NAME}
+      placeholder={t.workoutName}
       placeholderTextColor={Colors.text}
       style={styles.title}
-      accessibilityLabel="Workout name"
+      accessibilityLabel={t.workoutNameLabel}
       returnKeyType="done"
     />
   );
@@ -227,11 +229,13 @@ interface ExerciseCardProps {
 function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps) {
   const store = useStore();
   const [restSheet, setRestSheet] = useState(false);
+  const t = useT();
+  const name = exerciseName(block.exercise);
   const kind = kindOf(block.exercise);
   let working = 0;
 
   const options = async () => {
-    if (!(await confirm(`Remove ${block.exercise.name}?`, 'Its sets in this workout are removed too.', 'Remove', true))) return;
+    if (!(await confirm(t.workout.removeTitle(name), t.workout.removeText, t.remove, true))) return;
     await removeExercise(store, block.item.id);
     notifyChange();
   };
@@ -239,45 +243,45 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
   return (
     <View style={styles.card}>
       <View style={styles.cardTop}>
-        <Text style={styles.exerciseName}>{block.exercise.name}</Text>
+        <Text style={styles.exerciseName}>{name}</Text>
         {kind === 'cardio' ? (
-          <Text style={[styles.chip, styles.chipText]}>no rest timer</Text>
+          <Text style={[styles.chip, styles.chipText]}>{t.workout.noRestTimer}</Text>
         ) : (
           <Pressable
             onPress={() => setRestSheet(true)}
             style={styles.chip}
             accessibilityRole="button"
-            accessibilityLabel={`Rest time for ${block.exercise.name}`}>
+            accessibilityLabel={t.workout.restFor(name)}>
             <Text style={styles.chipText}>
-              Rest <Text style={styles.chipValue}>{formatRestChip(block.exercise.rest_s ?? DEFAULT_REST_S)}</Text>
+              {t.workout.restChip} <Text style={styles.chipValue}>{formatRestChip(block.exercise.rest_s ?? DEFAULT_REST_S)}</Text>
             </Text>
           </Pressable>
         )}
-        <Pressable onPress={options} style={styles.more} accessibilityLabel={`Remove ${block.exercise.name}`} accessibilityRole="button">
+        <Pressable onPress={options} style={styles.more} accessibilityLabel={t.workout.removeLabel(name)} accessibilityRole="button">
           <MoreIcon color={Colors.textMuted} />
         </Pressable>
       </View>
       {kind === 'cardio' ? (
         <View style={styles.grid}>
-          <Text style={[styles.head, styles.colSet]}>Set</Text>
+          <Text style={[styles.head, styles.colSet]}>{t.workout.head.set}</Text>
           <CardioHeader equipment={block.exercise.equipment} />
           <View style={styles.colDone} />
         </View>
       ) : (
       <View style={styles.grid}>
-        <Text style={[styles.head, styles.colSet]}>Set</Text>
-        <Text style={[styles.head, styles.colPrev]}>Previous</Text>
-        {kind === 'weight_reps' ? <Text style={[styles.head, styles.colKg]}>kg</Text> : null}
+        <Text style={[styles.head, styles.colSet]}>{t.workout.head.set}</Text>
+        <Text style={[styles.head, styles.colPrev]}>{t.workout.head.previous}</Text>
+        {kind === 'weight_reps' ? <Text style={[styles.head, styles.colKg]}>{t.workout.head.kg}</Text> : null}
         {kind === 'time' ? (
-          <Text style={[styles.head, styles.colTime]}>Time</Text>
+          <Text style={[styles.head, styles.colTime]}>{t.workout.head.time}</Text>
         ) : (
-          <Text style={[styles.head, styles.colReps]}>Reps</Text>
+          <Text style={[styles.head, styles.colReps]}>{t.workout.head.reps}</Text>
         )}
         <View style={styles.colDone} />
       </View>
       )}
       {block.sets.map((s) => {
-        const label = s.set_type === 'warm_up' ? 'W' : String(++working);
+        const label = s.set_type === 'warm_up' ? t.warmUpMark : String(++working);
         if (kind === 'cardio') {
           return (
             <CardioSetRow
@@ -302,7 +306,7 @@ function ExerciseCard({ block, ready, workoutId, highlight }: ExerciseCardProps)
         }}
         style={styles.addSet}
         accessibilityRole="button">
-        <Text style={styles.addSetText}>+ Add set</Text>
+        <Text style={styles.addSetText}>{t.addSet}</Text>
       </Pressable>
       {restSheet ? <RestSheet exercise={block.exercise} onClose={() => setRestSheet(false)} /> : null}
     </View>
@@ -321,6 +325,7 @@ interface SetRowProps {
 
 function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps) {
   const store = useStore();
+  const t = useT();
   const [kg, setKg] = useState(set.weight_kg === null ? '' : formatWeight(set.weight_kg));
   const [reps, setReps] = useState(set.reps === null ? '' : String(set.reps));
   const [time, setTime] = useState(set.duration_s === null ? '' : formatMinSec(set.duration_s));
@@ -331,7 +336,7 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
     notifyChange();
   };
 
-  const kgPlaceholder = set.previous ? formatWeight(set.previous.weight_kg) : 'BW';
+  const kgPlaceholder = set.previous ? formatWeight(set.previous.weight_kg) : t.bw;
   const repsPlaceholder = set.previous?.reps != null ? String(set.previous.reps) : '';
   const timePlaceholder = set.previous?.duration_s ? formatMinSec(set.previous.duration_s) : '0:00';
 
@@ -341,12 +346,12 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
         style={styles.colSet}
         onPress={() => write({ set_type: set.set_type === 'warm_up' ? 'normal' : 'warm_up' })}
         onLongPress={async () => {
-          if (!(await confirm('Remove set?', `Set ${label} is removed from this workout.`, 'Remove', true))) return;
+          if (!(await confirm(t.workout.removeSetTitle, t.workout.removeSetText(label), t.remove, true))) return;
           await removeSet(store, set.id);
           notifyChange();
         }}
-        accessibilityLabel={`Set ${label}`}
-        accessibilityHint="Tap to switch warm-up, long press to remove">
+        accessibilityLabel={t.workout.set(label)}
+        accessibilityHint={t.workout.hintSet}>
         <Text style={styles.setLabel}>{label}</Text>
       </Pressable>
       <Text style={[styles.prev, styles.colPrev]} numberOfLines={1}>
@@ -355,9 +360,9 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
       {kind === 'weight_reps' ? (
         <TextInput
           value={kg}
-          onChangeText={(t) => {
-            setKg(t);
-            const v = parseWeight(t);
+          onChangeText={(typed) => {
+            setKg(typed);
+            const v = parseWeight(typed);
             if (v !== undefined) write({ weight_kg: v });
           }}
           placeholder={kgPlaceholder}
@@ -365,31 +370,31 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
           keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
           inputMode="decimal"
           style={[styles.cell, styles.colKg]}
-          accessibilityLabel={`Set ${label} kg`}
+          accessibilityLabel={`${t.workout.set(label)} ${t.field.kg}`}
           selectTextOnFocus
         />
       ) : null}
       {kind === 'time' ? (
         <TextInput
           value={time}
-          onChangeText={(t) => {
-            setTime(t);
-            const v = parseDuration(t);
+          onChangeText={(typed) => {
+            setTime(typed);
+            const v = parseDuration(typed);
             if (v !== undefined) write({ duration_s: v });
           }}
           placeholder={timePlaceholder}
           placeholderTextColor={Colors.textFaint}
           keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
           style={[styles.cell, styles.colTime]}
-          accessibilityLabel={`Set ${label} time`}
+          accessibilityLabel={`${t.workout.set(label)} ${t.field.time}`}
           selectTextOnFocus
         />
       ) : (
         <TextInput
           value={reps}
-          onChangeText={(t) => {
-            setReps(t);
-            const v = parseReps(t);
+          onChangeText={(typed) => {
+            setReps(typed);
+            const v = parseReps(typed);
             if (v !== undefined) write({ reps: v });
           }}
           placeholder={repsPlaceholder}
@@ -397,7 +402,7 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
           keyboardType="number-pad"
           inputMode="numeric"
           style={[styles.cell, styles.colReps]}
-          accessibilityLabel={`Set ${label} reps`}
+          accessibilityLabel={`${t.workout.set(label)} ${t.field.reps}`}
           selectTextOnFocus
         />
       )}
@@ -409,6 +414,7 @@ function SetRow({ set, kind, label, ready, workoutId, highlighted }: SetRowProps
 /** Done mark shared by both rows: ticking starts the rest (none for cardio), unticking stops it. */
 function DoneButton({ set, label, ready, workoutId }: { set: SetView; label: string; ready: boolean; workoutId: string }) {
   const store = useStore();
+  const t = useT();
   const done = !!set.done;
   return (
     <Pressable
@@ -423,8 +429,8 @@ function DoneButton({ set, label, ready, workoutId }: { set: SetView; label: str
       style={[styles.check, styles.colDone, done ? styles.checkOn : styles.checkOff, ready && styles.checkDisabled]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done, disabled: ready }}
-      accessibilityHint={ready ? 'Start the workout to mark sets done' : undefined}
-      accessibilityLabel={`Set ${label} done`}>
+      accessibilityHint={ready ? t.workout.hintStart : undefined}
+      accessibilityLabel={t.workout.setDone(label)}>
       <CheckIcon color={done ? Colors.onAccent : Colors.textFaint} />
     </Pressable>
   );
@@ -433,24 +439,25 @@ function DoneButton({ set, label, ready, workoutId }: { set: SetView; label: str
 /** U9: a cardio set (time, km, km/h, level or incline); no warm-up, no rest timer. */
 function CardioSetRow({ set, equipment, label, ready, workoutId, highlighted }: Omit<SetRowProps, 'kind'> & { equipment: string | null }) {
   const store = useStore();
+  const t = useT();
   return (
     <View style={[styles.grid, styles.row, !!set.done && styles.rowDone, highlighted && styles.rowNext]}>
       <Pressable
         style={styles.colSet}
         onLongPress={async () => {
-          if (!(await confirm('Remove set?', `Set ${label} is removed from this workout.`, 'Remove', true))) return;
+          if (!(await confirm(t.workout.removeSetTitle, t.workout.removeSetText(label), t.remove, true))) return;
           await removeSet(store, set.id);
           notifyChange();
         }}
-        accessibilityLabel={`Set ${label}`}
-        accessibilityHint="Long press to remove">
+        accessibilityLabel={t.workout.set(label)}
+        accessibilityHint={t.workout.hintRemove}>
         <Text style={styles.setLabel}>{label}</Text>
       </Pressable>
       <CardioFields
         values={set}
         equipment={equipment}
         previous={set.previous}
-        label={`Set ${label}`}
+        label={t.workout.set(label)}
         onChange={async (patch) => {
           await updateSet(store, set.id, patch);
           notifyChange();

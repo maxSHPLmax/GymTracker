@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { withLanguage } from '@/i18n';
 import { VisitView } from '@/history/visit-view';
 
-export default function VisitScreen() {
+function VisitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <VisitView
@@ -12,3 +13,5 @@ export default function VisitScreen() {
     />
   );
 }
+
+export default withLanguage(VisitScreen);

@@ -3,6 +3,7 @@
  * switches, and the running rest kept in the store so it survives the app being killed.
  * The end time is an absolute timestamp; everything else is computed from it.
  */
+import { exerciseName, tr } from '@/i18n';
 import type { Store } from '@/store/store';
 import type { Exercise, SetType, WorkoutTree } from '@/workout/workouts';
 
@@ -25,9 +26,11 @@ export interface RestState {
   workoutId: string;
   /** The set whose tick started the rest. */
   setId: string;
+  /** With the name as stored, so a language change shows at once (U13). */
+  exerciseId: string;
   exerciseName: string;
-  /** "set 2" or "warm-up". */
-  setLabel: string;
+  /** Number of the working set; null for a warm-up. */
+  setNo: number | null;
   /** Planned length in ms, after ±15 (for the progress bar). */
   totalMs: number;
   startedAt: number;
@@ -53,14 +56,15 @@ export function clampRestSeconds(s: number): number {
 
 export function startRest(
   now: number,
-  p: { workoutId: string; setId: string; exerciseName: string; setLabel: string; seconds: number },
+  p: { workoutId: string; setId: string; exerciseId: string; exerciseName: string; setNo: number | null; seconds: number },
 ): RestState {
   const totalMs = p.seconds * 1000;
   return {
     workoutId: p.workoutId,
     setId: p.setId,
+    exerciseId: p.exerciseId,
     exerciseName: p.exerciseName,
-    setLabel: p.setLabel,
+    setNo: p.setNo,
     totalMs,
     startedAt: now,
     endAt: now + totalMs,
@@ -131,24 +135,34 @@ export function formatRestChip(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** Label of a set in its exercise: "warm-up" or "set n" (n counts working sets only, as on screen). */
-export function setLabelIn(tree: WorkoutTree, setId: string): { exerciseName: string; label: string } | null {
+/** Which exercise and set, without wording; restNames() gives the texts in the app's language. */
+export interface SetPlace {
+  exerciseId: string;
+  exerciseName: string;
+  setNo: number | null;
+}
+
+/** "Squat" and "set 2" or "warm-up" in the current language. */
+export function restNames(p: SetPlace): { name: string; set: string } {
+  return { name: exerciseName({ id: p.exerciseId, name: p.exerciseName }), set: tr().setNo(p.setNo) };
+}
+
+/** Place of a set in its exercise: null for a warm-up, else n (counts working sets only, as on screen). */
+export function setPlaceIn(tree: WorkoutTree, setId: string): SetPlace | null {
   for (const block of tree.exercises) {
     let working = 0;
     for (const s of block.sets) {
       if (s.set_type !== 'warm_up') working++;
       if (s.id === setId) {
-        return { exerciseName: block.exercise.name, label: s.set_type === 'warm_up' ? 'warm-up' : `set ${working}` };
+        return { exerciseId: block.exercise.id, exerciseName: block.exercise.name, setNo: s.set_type === 'warm_up' ? null : working };
       }
     }
   }
   return null;
 }
 
-export interface NextSet {
+export interface NextSet extends SetPlace {
   setId: string;
-  exerciseName: string;
-  label: string;
   weight_kg: number | null;
   reps: number | null;
 }
@@ -166,8 +180,8 @@ export function nextOpenSet(tree: WorkoutTree, afterSetId: string): NextSet | nu
   for (const block of order) {
     const open = block.sets.find((s) => !s.done);
     if (open) {
-      const where = setLabelIn(tree, open.id)!;
-      return { setId: open.id, exerciseName: where.exerciseName, label: where.label, weight_kg: open.weight_kg, reps: open.reps };
+      const where = setPlaceIn(tree, open.id)!;
+      return { setId: open.id, ...where, weight_kg: open.weight_kg, reps: open.reps };
     }
   }
   return null;
@@ -215,8 +229,14 @@ export async function loadRestState(store: Store): Promise<RestState | null> {
   const raw = await store.getSetting(REST_STATE_KEY);
   if (!raw) return null;
   try {
-    const s = JSON.parse(raw) as RestState;
-    return typeof s.endAt === 'number' && typeof s.workoutId === 'string' ? s : null;
+    const s = JSON.parse(raw) as RestState & { setLabel?: string };
+    if (typeof s.endAt !== 'number' || typeof s.workoutId !== 'string') return null;
+    if (s.setNo === undefined) {
+      // Saved by a version before U13, which stored "set 2" or "warm-up".
+      const n = /^set (\d+)$/.exec(s.setLabel ?? '');
+      return { ...s, exerciseId: '', setNo: n ? Number(n[1]) : null };
+    }
+    return s;
   } catch {
     return null;
   }

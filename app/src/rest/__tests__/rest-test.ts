@@ -25,6 +25,7 @@ import {
   overtimeMs,
   progress,
   remainingMs,
+  restNames,
   restSecondsFor,
   setExerciseRest,
   setRestSwitch,
@@ -47,7 +48,7 @@ import {
 const T0 = new Date(2026, 11, 3, 23, 59, 30).getTime(); // 30 s before midnight
 
 function rest(seconds = 90): RestState {
-  return startRest(T0, { workoutId: 'w', setId: 's', exerciseName: 'Squat', setLabel: 'set 2', seconds });
+  return startRest(T0, { workoutId: 'w', setId: 's', exerciseId: 'x', exerciseName: 'Squat', setNo: 2, seconds });
 }
 
 describe('timer logic', () => {
@@ -166,10 +167,10 @@ describe('next set to do', () => {
     const [s1, s2] = tree.exercises[0].sets;
     await updateSet(store, s1.id, { done: true, weight_kg: 80, reps: 8 });
     tree = (await loadWorkout(store, w.id))!;
-    expect(nextOpenSet(tree, s1.id)).toMatchObject({ exerciseName: 'Squat', label: 'set 2' });
+    expect(nextOpenSet(tree, s1.id)).toMatchObject({ exerciseName: 'Squat', setNo: 2 });
     await updateSet(store, s2.id, { done: true });
     tree = (await loadWorkout(store, w.id))!;
-    expect(nextOpenSet(tree, s2.id)).toMatchObject({ exerciseName: 'Pull-up', label: 'set 1' });
+    expect(nextOpenSet(tree, s2.id)).toMatchObject({ exerciseName: 'Pull-up', setNo: 1 });
     await updateSet(store, tree.exercises[1].sets[0].id, { done: true });
     tree = (await loadWorkout(store, w.id))!;
     expect(nextOpenSet(tree, s2.id)).toBeNull();
@@ -182,7 +183,7 @@ describe('rest service with a mock notifier', () => {
     const n: RestNotifier = {
       prepare: jest.fn(async () => granted),
       show: jest.fn(async (s: RestState) => {
-        calls.push(`show ${s.exerciseName} ${s.setLabel} ${Math.round((s.endAt - s.startedAt) / 1000)}`);
+        calls.push(`show ${restNames(s).name} ${restNames(s).set} ${Math.round((s.endAt - s.startedAt) / 1000)}`);
       }),
       clear: jest.fn(async () => {
         calls.push('clear');
@@ -223,7 +224,7 @@ describe('rest service with a mock notifier', () => {
 
     await beginRest(store, w.id, squat1.id);
     let state = (await loadRestState(store))!;
-    expect(state).toMatchObject({ exerciseName: 'Squat', setLabel: 'set 1', dismissed: false });
+    expect(state).toMatchObject({ exerciseName: 'Squat', setNo: 1, dismissed: false });
     expect(state.endAt - state.startedAt).toBe(120000);
 
     await beginRest(store, w.id, pull1.id);

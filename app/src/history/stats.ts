@@ -1,4 +1,6 @@
 import { effective, formatCardioTime, formatKm, formatSpeed } from '@/cardio/cardio';
+import { decimal, tr } from '@/i18n';
+import { formatWhole } from '@/workout/format';
 
 /**
  * U4 calculations (pure, no store): estimated 1RM, volume, best weight, best reps and best time
@@ -157,17 +159,6 @@ export function exerciseSummary(sessions: Session[], kind?: string | null): Exer
 
 export type Metric = 'oneRm' | 'volume' | 'bestWeight' | 'bestReps' | 'bestDuration' | 'distance' | 'totalTime' | 'bestSpeed';
 
-export const METRIC_LABELS: Record<Metric, string> = {
-  oneRm: 'Est. 1RM',
-  volume: 'Volume',
-  bestWeight: 'Best weight',
-  bestReps: 'Best reps',
-  bestDuration: 'Best time',
-  distance: 'Distance',
-  totalTime: 'Time',
-  bestSpeed: 'Speed',
-};
-
 /** Chart views per mode: body weight has no 1RM or volume view (brief U4, rule 4). */
 export function metricsFor(mode: ExerciseMode): Metric[] {
   switch (mode) {
@@ -201,12 +192,7 @@ export function seriesOf(sessions: Session[], metric: Metric, mode: ExerciseMode
 }
 
 export type Range = '1m' | '3m' | '1y' | 'all';
-export const RANGES: { key: Range; label: string }[] = [
-  { key: '1m', label: '1 month' },
-  { key: '3m', label: '3 months' },
-  { key: '1y', label: '1 year' },
-  { key: 'all', label: 'All' },
-];
+export const RANGES: readonly Range[] = ['1m', '3m', '1y', 'all'];
 
 /** Start of a range counted back from `now`; null for All. */
 export function rangeStart(range: Range, now: Date): number | null {
@@ -260,12 +246,12 @@ export function newBests(entries: { workoutId: string; exerciseId: string; start
 
 /** "91.8". */
 export function formatOneRm(kg: number): string {
-  return (Math.round(kg * 10) / 10).toFixed(1);
+  return decimal((Math.round(kg * 10) / 10).toFixed(1));
 }
 
 /** "72.5", "-15", "80". */
 export function formatKg(kg: number): string {
-  return String(Math.round(kg * 100) / 100);
+  return decimal(String(Math.round(kg * 100) / 100));
 }
 
 /** "1:15". */
@@ -277,27 +263,28 @@ export function formatSeconds(s: number): string {
 /** "72.5 × 8", "BW × 10", "-20 × 8", "1:15". */
 export function formatSet(s: StatSet): string {
   if ((s.reps === null || s.reps === undefined) && s.duration_s) return formatSeconds(s.duration_s);
-  const kg = s.weight_kg === null || s.weight_kg === undefined ? 'BW' : formatKg(s.weight_kg);
+  const kg = s.weight_kg === null || s.weight_kg === undefined ? tr().bw : formatKg(s.weight_kg);
   return `${kg} × ${s.reps ?? '—'}`;
 }
 
 export function formatMetric(metric: Metric, v: number): string {
+  const { unit } = tr();
   switch (metric) {
     case 'oneRm':
-      return `${formatOneRm(v)} kg`;
+      return `${formatOneRm(v)} ${unit.kg}`;
     case 'volume':
-      return `${Math.round(v).toLocaleString('en-GB')} kg`;
+      return `${formatWhole(v)} ${unit.kg}`;
     case 'bestWeight':
-      return `${formatKg(v)} kg`;
+      return `${formatKg(v)} ${unit.kg}`;
     case 'bestReps':
-      return `${v} reps`;
+      return tr().nReps(v);
     case 'bestDuration':
       return formatSeconds(v);
     case 'distance':
-      return `${formatKm(v)} km`;
+      return `${formatKm(v)} ${unit.km}`;
     case 'totalTime':
       return formatCardioTime(v);
     case 'bestSpeed':
-      return `${formatSpeed(v)} km/h`;
+      return `${formatSpeed(v)} ${unit.kmh}`;
   }
 }

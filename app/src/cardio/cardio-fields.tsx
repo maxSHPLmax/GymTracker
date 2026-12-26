@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { decimal, tr, useT } from '@/i18n';
 import { Colors, Fonts } from '@/constants/theme';
 
 import {
@@ -33,17 +34,18 @@ export type CardioPatch = Partial<CardioSetValues>;
 
 export function levelHeader(equipment: string | null | undefined): string | null {
   const kind = levelKind(equipment);
-  return kind === 'incline' ? 'Incline' : kind === 'level' ? 'Level' : null;
+  return kind === 'incline' ? tr().cardio.head.incline : kind === 'level' ? tr().cardio.head.level : null;
 }
 
 /** Column titles in the same widths as the fields. */
 export function CardioHeader({ equipment }: { equipment: string | null | undefined }) {
+  const { head } = useT().cardio;
   const level = levelHeader(equipment);
   return (
     <>
-      <Text style={[styles.head, styles.col]}>Time</Text>
-      <Text style={[styles.head, styles.col]}>Km</Text>
-      <Text style={[styles.head, styles.col]}>Km/h</Text>
+      <Text style={[styles.head, styles.col]}>{head.time}</Text>
+      <Text style={[styles.head, styles.col]}>{head.km}</Text>
+      <Text style={[styles.head, styles.col]}>{head.kmh}</Text>
       {level ? <Text style={[styles.head, styles.col]}>{level}</Text> : null}
     </>
   );
@@ -66,10 +68,12 @@ interface Props {
 }
 
 export function CardioFields({ values, equipment, onChange, label, previous }: Props) {
+  const t = useT();
+  const names: Record<CardioField | 'level', string> = { duration_s: t.field.time, distance_m: t.field.km, speed_kmh: t.field.kmh, level: t.field.level };
   const [time, setTime] = useState(text(values.duration_s, formatCardioTime));
   const [km, setKm] = useState(text(values.distance_m, formatKm));
   const [speed, setSpeed] = useState(text(values.speed_kmh, formatSpeed));
-  const [level, setLevel] = useState(text(values.level, (n) => String(n)));
+  const [level, setLevel] = useState(text(values.level, (n) => decimal(String(n))));
   const kind = levelKind(equipment);
 
   // The calculated value follows what is typed now, also before the store has it.
@@ -81,7 +85,7 @@ export function CardioFields({ values, equipment, onChange, label, previous }: P
   const calc = derived(now);
 
   const calculated = (field: CardioField, shown: string) => (
-    <View style={[styles.cell, styles.col, styles.derived]} accessibilityLabel={`${label} ${names[field]} (calculated) ${shown}`}>
+    <View style={[styles.cell, styles.col, styles.derived]} accessibilityLabel={`${label} ${t.cardio.calculated(names[field], shown)}`}>
       <Text style={styles.derivedText} numberOfLines={1}>
         {shown}
       </Text>
@@ -91,16 +95,16 @@ export function CardioFields({ values, equipment, onChange, label, previous }: P
   const field = (
     f: CardioField | 'level',
     value: string,
-    set: (t: string) => void,
-    parse: (t: string) => number | null | undefined,
+    set: (typed: string) => void,
+    parse: (typed: string) => number | null | undefined,
     placeholder: string,
     keyboard: 'default' | 'numeric' | 'numbers-and-punctuation',
   ) => (
     <TextInput
       value={value}
-      onChangeText={(t) => {
-        set(t);
-        const v = parse(t);
+      onChangeText={(typed) => {
+        set(typed);
+        const v = parse(typed);
         if (v !== undefined) onChange({ [f]: v });
       }}
       placeholder={placeholder}
@@ -118,33 +122,26 @@ export function CardioFields({ values, equipment, onChange, label, previous }: P
     <>
       {calc?.field === 'duration_s'
         ? calculated('duration_s', formatCardioTime(calc.value))
-        : field('duration_s', time, setTime, parseCardioTime, text(p.duration_s, formatCardioTime) || 'mm:ss', Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default')}
+        : field('duration_s', time, setTime, parseCardioTime, text(p.duration_s, formatCardioTime) || t.cardio.timePlaceholder, Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default')}
       {calc?.field === 'distance_m'
         ? calculated('distance_m', formatKm(calc.value))
-        : field('distance_m', km, setKm, parseKm, text(p.distance_m, formatKm) || 'km', keyboardDecimal)}
+        : field('distance_m', km, setKm, parseKm, text(p.distance_m, formatKm) || t.unit.km, keyboardDecimal)}
       {calc?.field === 'speed_kmh'
         ? calculated('speed_kmh', formatSpeed(calc.value))
-        : field('speed_kmh', speed, setSpeed, parseSpeed, text(p.speed_kmh, formatSpeed) || 'km/h', keyboardDecimal)}
+        : field('speed_kmh', speed, setSpeed, parseSpeed, text(p.speed_kmh, formatSpeed) || t.unit.kmh, keyboardDecimal)}
       {kind
         ? field(
             'level',
             level,
             setLevel,
             parseLevel,
-            text(p.level, (n) => formatLevel(n, equipment)) || (kind === 'incline' ? '%' : 'level'),
+            text(p.level, (n) => formatLevel(n, equipment)) || (kind === 'incline' ? '%' : t.cardio.levelPlaceholder),
             keyboardDecimal,
           )
         : null}
     </>
   );
 }
-
-const names: Record<CardioField | 'level', string> = {
-  duration_s: 'time',
-  distance_m: 'km',
-  speed_kmh: 'km/h',
-  level: 'level',
-};
 
 const styles = StyleSheet.create({
   head: { fontSize: 11, color: Colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, fontFamily: Fonts.text },

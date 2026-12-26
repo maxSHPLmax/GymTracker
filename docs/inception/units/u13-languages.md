@@ -1,6 +1,6 @@
 # Unit U13: English, Polish and Russian
 
-**Status: approved for build (owner: "please implement", 26 Dec 2026).** Mock and rules approved (owner "looks good", 26 Dec 2026). Build order: before U11 and U12 (owner, 26 Dec 2026: "First of all").
+**Status: approved for build (owner: "please implement", 26 Dec 2026). Built 26 Dec 2026 on `unit/u13-languages` (D46).** Mock and rules approved (owner "looks good", 26 Dec 2026). Build order: before U11 and U12 (owner, 26 Dec 2026: "First of all").
 
 Decisions: D45 (languages), D30 (synced settings), D32 (library), D26 and D35 (rest notifications). Mock: `mocks/v2/Languages.html` (approved, owner "looks good", 26 Dec 2026). Depends on U0 to U10.
 
@@ -94,6 +94,14 @@ Needs the new APK on the phone and `deploy/update-web.sh` on the Pi. Update both
 | Elliptical | Orbitrek | Эллиптический тренажёр |
 | Jump rope | Skakanka | Скакалка |
 | Swimming | Pływanie | Плавание |
+
+## Builder notes
+- `app/src/i18n/`: `en.ts` defines the keys (`Dict`), `pl.ts` and `ru.ts` must match it; `plural.ts`; `exercises.ts` (names by id); `index.ts` (current language, `useT()` in components, `tr()` elsewhere, search and sorting); `language.ts` (setting and device); `language-row.tsx` (row and sheet). Each route is wrapped in `withLanguage`, which mounts the screen again on a change; Settings is not, so typed sign-in text stays.
+- `expo-localization` needs no config plugin here, so `app.json` is unchanged.
+- The running rest now stores the exercise id and set number. A rest saved by an older version is still read.
+- Sync and sign-in errors are stored as codes or error objects and worded when shown.
+- Shorter wording than a direct translation where 360 px or the grammar needed it: the resume button on Home leaves out the workout name in Polish and Russian ("Wróć do treningu", "Продолжить"), and "Nach." / "Накл." head the incline column. The rest bar buttons are slightly narrower in all languages, as in the mock.
+- Not verified on a phone: Android notifications, their buttons and channel names (covered by tests with a mock only).
 
 ## Reserved IDs
 Build record: D46. Next free: D47.

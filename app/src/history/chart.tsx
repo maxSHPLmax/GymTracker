@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
+import { tr } from '@/i18n';
 import { Colors, Fonts } from '@/constants/theme';
 
 import type { Point } from './stats';
@@ -47,7 +48,7 @@ export function dateLabels(points: Point[]): { t: number; label: string }[] {
   const last = points[points.length - 1].t;
   const months = last - first > 62 * DAY;
   const fmt = (t: number) =>
-    new Date(t).toLocaleDateString('en-GB', months ? { month: 'short' } : { day: 'numeric', month: 'short' });
+    new Date(t).toLocaleDateString(tr().locale, months ? { month: 'short' } : { day: 'numeric', month: 'short' });
   const picks = points.length === 1 ? [first] : last - first < 2 * DAY ? [first, last] : [first, (first + last) / 2, last];
   const out: { t: number; label: string }[] = [];
   for (const t of picks) {

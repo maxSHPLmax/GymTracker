@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { withLanguage } from '@/i18n';
 import { WorkoutView } from '@/workout/workout-view';
 
-export default function WorkoutScreen() {
+function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const home = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
@@ -14,3 +15,5 @@ export default function WorkoutScreen() {
     />
   );
 }
+
+export default withLanguage(WorkoutScreen);

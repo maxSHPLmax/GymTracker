@@ -23,6 +23,7 @@ import {
   CloseIcon,
   MoreIcon,
 } from "@/components/icons";
+import { exerciseName, useT } from "@/i18n";
 import { Colors, Fonts, Radius, Spacing } from "@/constants/theme";
 import { notifyChange, useStore, useStoreQuery } from "@/store/context";
 import { kindOf, type ExerciseKind } from "@/library/library";
@@ -35,10 +36,8 @@ import {
 } from "@/workout/format";
 
 import {
-  DEFAULT_PLAN_NAME,
   PlanBlock,
   PlanSet,
-  WEEKDAY_NAMES,
   Weekday,
   addPlanSet,
   loadPlanDay,
@@ -62,6 +61,7 @@ export function PlanDayView({
   onAddExercise,
 }: PlanDayViewProps) {
   const store = useStore();
+  const t = useT();
   const tree = useStoreQuery((s) => loadPlanDay(s, weekday), String(weekday));
   const rest = !tree?.day || !!tree.day.is_rest;
 
@@ -76,13 +76,13 @@ export function PlanDayView({
         <Pressable
           onPress={onBack}
           style={styles.iconButton}
-          accessibilityLabel="Back to plan"
+          accessibilityLabel={t.plan.back}
           accessibilityRole="button"
         >
           <ChevronLeftIcon color={Colors.textSoft} />
         </Pressable>
         <Text style={styles.headerTitle} accessibilityRole="header">
-          {WEEKDAY_NAMES[weekday - 1]}
+          {t.weekdays[weekday - 1]}
         </Text>
         <View style={styles.iconSpace} />
       </View>
@@ -103,7 +103,7 @@ export function PlanDayView({
                 accessibilityState={{ checked: on }}
               >
                 <Text style={[styles.segmentText, on && styles.segmentTextOn]}>
-                  {value ? "Rest day" : "Workout"}
+                  {value ? t.plan.restDay : t.plan.workoutDay}
                 </Text>
               </Pressable>
             );
@@ -112,10 +112,7 @@ export function PlanDayView({
 
         {tree === undefined ? null : rest ? (
           <Text style={styles.note}>
-            Rest day.{" "}
-            {tree.exercises.length
-              ? "The planned exercises are kept; switch to Workout to see them."
-              : "Switch to Workout to plan exercises."}
+            {tree.exercises.length ? t.plan.restKept : t.plan.restEmpty}
           </Text>
         ) : (
           <>
@@ -140,7 +137,7 @@ export function PlanDayView({
               style={styles.addExercise}
               accessibilityRole="button"
             >
-              <Text style={styles.addExerciseText}>+ Add exercise</Text>
+              <Text style={styles.addExerciseText}>{t.addExercise}</Text>
             </Pressable>
           </>
         )}
@@ -156,6 +153,7 @@ function NameInput({
   value: string;
   onCommit: (name: string) => void;
 }) {
+  const t = useT();
   const [text, setText] = useState(value);
   return (
     <TextInput
@@ -163,10 +161,10 @@ function NameInput({
       onChangeText={setText}
       onEndEditing={() => text !== value && onCommit(text)}
       onBlur={() => text !== value && onCommit(text)}
-      placeholder={DEFAULT_PLAN_NAME}
+      placeholder={t.workoutName}
       placeholderTextColor={Colors.textMuted}
       style={styles.name}
-      accessibilityLabel="Workout name"
+      accessibilityLabel={t.workoutNameLabel}
       returnKeyType="done"
     />
   );
@@ -182,6 +180,8 @@ function PlanExerciseCard({
   last: boolean;
 }) {
   const store = useStore();
+  const t = useT();
+  const name = exerciseName(block.exercise);
   const kind = kindOf(block.exercise);
   let working = 0;
 
@@ -192,9 +192,9 @@ function PlanExerciseCard({
   const remove = async () => {
     if (
       !(await confirm(
-        `Remove ${block.exercise.name}?`,
-        "It is removed from this day of the plan.",
-        "Remove",
+        t.workout.removeTitle(name),
+        t.plan.removeText,
+        t.remove,
         true,
       ))
     )
@@ -206,13 +206,13 @@ function PlanExerciseCard({
   return (
     <View style={styles.card}>
       <View style={styles.cardTop}>
-        <Text style={styles.exerciseName}>{block.exercise.name}</Text>
+        <Text style={styles.exerciseName}>{name}</Text>
         <View style={styles.cardActions}>
           <Pressable
             onPress={() => move(-1)}
             disabled={first}
             style={[styles.small, first && styles.disabled]}
-            accessibilityLabel={`Move ${block.exercise.name} up`}
+            accessibilityLabel={t.plan.moveUp(name)}
             accessibilityRole="button"
           >
             <ArrowUpIcon color={Colors.textMuted} />
@@ -221,7 +221,7 @@ function PlanExerciseCard({
             onPress={() => move(1)}
             disabled={last}
             style={[styles.small, last && styles.disabled]}
-            accessibilityLabel={`Move ${block.exercise.name} down`}
+            accessibilityLabel={t.plan.moveDown(name)}
             accessibilityRole="button"
           >
             <ArrowDownIcon color={Colors.textMuted} />
@@ -229,7 +229,7 @@ function PlanExerciseCard({
           <Pressable
             onPress={remove}
             style={styles.small}
-            accessibilityLabel={`Remove ${block.exercise.name}`}
+            accessibilityLabel={t.workout.removeLabel(name)}
             accessibilityRole="button"
           >
             <MoreIcon color={Colors.textMuted} />
@@ -238,24 +238,24 @@ function PlanExerciseCard({
       </View>
       {kind === "cardio" ? (
         <View style={styles.grid}>
-          <Text style={[styles.head, styles.colSet]}>Set</Text>
+          <Text style={[styles.head, styles.colSet]}>{t.workout.head.set}</Text>
           <CardioHeader equipment={block.exercise.equipment} />
           <View style={styles.colX} />
         </View>
       ) : (
       <View style={styles.grid}>
-        <Text style={[styles.head, styles.colSet]}>Set</Text>
+        <Text style={[styles.head, styles.colSet]}>{t.workout.head.set}</Text>
         {kind === "weight_reps" ? (
-          <Text style={[styles.head, styles.colKg]}>Target kg</Text>
+          <Text style={[styles.head, styles.colKg]}>{t.plan.targetKg}</Text>
         ) : null}
         <Text style={[styles.head, styles.colReps]}>
-          {kind === "time" ? "Target time" : "Reps"}
+          {kind === "time" ? t.plan.targetTime : t.workout.head.reps}
         </Text>
         <View style={styles.colX} />
       </View>
       )}
       {block.sets.map((s) => {
-        const label = s.set_type === "warm_up" ? "W" : String(++working);
+        const label = s.set_type === "warm_up" ? t.warmUpMark : String(++working);
         if (kind === "cardio") {
           return (
             <PlanCardioRow
@@ -263,7 +263,7 @@ function PlanExerciseCard({
               set={s}
               equipment={block.exercise.equipment}
               label={label}
-              exercise={block.exercise.name}
+              exercise={name}
             />
           );
         }
@@ -273,7 +273,7 @@ function PlanExerciseCard({
             set={s}
             kind={kind}
             label={label}
-            exercise={block.exercise.name}
+            exercise={name}
           />
         );
       })}
@@ -284,9 +284,9 @@ function PlanExerciseCard({
         }}
         style={styles.addSet}
         accessibilityRole="button"
-        accessibilityLabel={`Add set to ${block.exercise.name}`}
+        accessibilityLabel={t.plan.addSetTo(name)}
       >
-        <Text style={styles.addSetText}>+ Add set</Text>
+        <Text style={styles.addSetText}>{t.addSet}</Text>
       </Pressable>
     </View>
   );
@@ -316,7 +316,8 @@ function PlanSetRow({
     await updatePlanSet(store, set.id, patch);
     notifyChange();
   };
-  const a11y = `${exercise} set ${label}`;
+  const t = useT();
+  const a11y = t.plan.set(exercise, label);
 
   return (
     <View style={[styles.grid, styles.row]}>
@@ -326,7 +327,7 @@ function PlanSetRow({
           write({ set_type: set.set_type === "warm_up" ? "normal" : "warm_up" })
         }
         accessibilityLabel={a11y}
-        accessibilityHint="Tap to switch warm-up"
+        accessibilityHint={t.plan.hintWarmUp}
       >
         <Text
           style={[styles.setLabel, set.set_type === "warm_up" && styles.warmUp]}
@@ -338,19 +339,19 @@ function PlanSetRow({
       <View style={styles.colKg}>
         <TextInput
           value={kg}
-          onChangeText={(t) => {
-            setKg(t);
-            const v = parseWeight(t);
+          onChangeText={(typed) => {
+            setKg(typed);
+            const v = parseWeight(typed);
             if (v !== undefined) write({ weight_kg: v });
           }}
-          placeholder="BW"
+          placeholder={t.bw}
           placeholderTextColor={Colors.textFaint}
           keyboardType={
             Platform.OS === "ios" ? "numbers-and-punctuation" : "numeric"
           }
           inputMode="decimal"
           style={styles.cell}
-          accessibilityLabel={`${a11y} kg`}
+          accessibilityLabel={`${a11y} ${t.field.kg}`}
           selectTextOnFocus
         />
       </View>
@@ -359,9 +360,9 @@ function PlanSetRow({
         {kind === "time" ? (
           <TextInput
             value={time}
-            onChangeText={(t) => {
-              setTime(t);
-              const v = parseDuration(t);
+            onChangeText={(typed) => {
+              setTime(typed);
+              const v = parseDuration(typed);
               if (v !== undefined) write({ duration_s: v });
             }}
             placeholder="0:00"
@@ -370,22 +371,22 @@ function PlanSetRow({
               Platform.OS === "ios" ? "numbers-and-punctuation" : "default"
             }
             style={styles.cell}
-            accessibilityLabel={`${a11y} time`}
+            accessibilityLabel={`${a11y} ${t.field.time}`}
             selectTextOnFocus
           />
         ) : (
         <TextInput
           value={reps}
-          onChangeText={(t) => {
-            setReps(t);
-            const v = parseReps(t);
+          onChangeText={(typed) => {
+            setReps(typed);
+            const v = parseReps(typed);
             if (v !== undefined) write({ reps: v });
           }}
           placeholderTextColor={Colors.textFaint}
           keyboardType="number-pad"
           inputMode="numeric"
           style={styles.cell}
-          accessibilityLabel={`${a11y} reps`}
+          accessibilityLabel={`${a11y} ${t.field.reps}`}
           selectTextOnFocus
         />
         )}
@@ -396,7 +397,7 @@ function PlanSetRow({
           notifyChange();
         }}
         style={[styles.colX, styles.remove]}
-        accessibilityLabel={`Remove ${a11y}`}
+        accessibilityLabel={t.plan.removeSet(a11y)}
         accessibilityRole="button"
       >
         <CloseIcon color={Colors.textFaint} />
@@ -418,7 +419,8 @@ function PlanCardioRow({
   exercise: string;
 }) {
   const store = useStore();
-  const a11y = `${exercise} set ${label}`;
+  const t = useT();
+  const a11y = t.plan.set(exercise, label);
   return (
     <View style={[styles.grid, styles.row]}>
       <View style={styles.colSet} accessibilityLabel={a11y}>
@@ -439,7 +441,7 @@ function PlanCardioRow({
           notifyChange();
         }}
         style={[styles.colX, styles.remove]}
-        accessibilityLabel={`Remove ${a11y}`}
+        accessibilityLabel={t.plan.removeSet(a11y)}
         accessibilityRole="button"
       >
         <CloseIcon color={Colors.textFaint} />

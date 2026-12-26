@@ -1,5 +1,6 @@
 /**
- * Account and sync (mock v2/Account.html): not signed in (server address, user name, password),
+ * Settings, opened with the gear on Home: the language (U13, mock v2/Languages.html) and below it
+ * account and sync (mock v2/Account.html): not signed in (server address, user name, password),
  * signed in (last sync, changes waiting, Sync now, Sign out) and server not reachable (a plain
  * banner, Try again). An expired session asks for the password again; nothing is deleted.
  */
@@ -9,32 +10,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChevronLeftIcon } from '@/components/icons';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
+import { tr, useT, type Dict } from '@/i18n';
+import { LanguageRow } from '@/i18n/language-row';
 import { useStore } from '@/store/context';
 
-import { refreshStatus, signIn, signOut, syncNow, useSyncStatus } from './service';
+import { errorText, messageText, refreshStatus, signIn, signOut, syncNow, useSyncStatus } from './service';
 import { serverFromPage } from './http';
 
 const WARN = '#F2B35A';
 
 /** "today at 15:42", "yesterday at 19:10", "28 Nov at 09:05". */
-export function syncedWhen(iso: string, now = new Date()): string {
+export function syncedWhen(iso: string, now = new Date(), t: Dict = tr()): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' });
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(now) - day(d)) / 86400000);
-  if (diff === 0) return `today at ${time}`;
-  if (diff === 1) return `yesterday at ${time}`;
-  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} at ${time}`;
+  if (diff === 0) return t.account.today(time);
+  if (diff === 1) return t.account.yesterday(time);
+  return t.account.onDay(d.toLocaleDateString(t.locale, { day: 'numeric', month: 'short' }), time);
 }
 
 export function AccountView({ onBack }: { onBack: () => void }) {
   const store = useStore();
+  const t = useT();
   const status = useSyncStatus();
   const [server, setServer] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     void refreshStatus(store).then((s) => {
@@ -53,7 +57,7 @@ export function AccountView({ onBack }: { onBack: () => void }) {
       await signIn(store, server, username, password);
       setPassword('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -62,26 +66,28 @@ export function AccountView({ onBack }: { onBack: () => void }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to Home">
+        <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={t.settings.backToHome}>
           <ChevronLeftIcon color={Colors.textMuted} size={16} />
-          <Text style={Type.caption}>Home</Text>
+          <Text style={Type.caption}>{t.tabs.home}</Text>
         </Pressable>
         <Text style={styles.title} accessibilityRole="header">
-          Account
+          {t.settings.title}
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <LanguageRow />
+        <Text style={[Type.section, styles.section]}>{t.settings.account}</Text>
         {signedIn ? (
           <>
             {offline && status.message ? (
               <View style={styles.banner}>
-                <Text style={styles.bannerText}>{status.message}</Text>
+                <Text style={styles.bannerText}>{messageText(t, status.message)}</Text>
               </View>
             ) : null}
             <View style={[styles.card, styles.gap]}>
               <View style={styles.row}>
                 <Text style={styles.name}>{status.username}</Text>
-                <Text style={styles.pill}>Signed in</Text>
+                <Text style={styles.pill}>{t.account.signedIn}</Text>
               </View>
               <Text style={styles.sub}>{status.server?.replace(/^https?:\/\//, '')}</Text>
               <View style={styles.state}>
@@ -92,44 +98,41 @@ export function AccountView({ onBack }: { onBack: () => void }) {
                 )}
                 <Text style={styles.stateText}>
                   {status.state === 'syncing'
-                    ? 'Syncing…'
+                    ? t.account.syncing
                     : status.lastSyncAt
-                      ? `${offline ? 'Last sync' : 'Synced'} ${syncedWhen(status.lastSyncAt)}`
-                      : 'Not synced yet'}
+                      ? (offline ? t.account.lastSync : t.account.synced)(syncedWhen(status.lastSyncAt, undefined, t))
+                      : t.account.never}
                 </Text>
               </View>
               <Text style={[styles.waiting, status.pending > 0 && offline && styles.warnText]}>
-                {status.pending} {status.pending === 1 ? 'change' : 'changes'} waiting
+                {t.account.waiting(status.pending)}
               </Text>
-              {!offline && status.message ? <Text style={styles.sub}>{status.message}</Text> : null}
+              {!offline && status.message ? <Text style={styles.sub}>{messageText(t, status.message)}</Text> : null}
             </View>
             <Pressable
               onPress={() => syncNow(store)}
               disabled={status.state === 'syncing'}
               style={[styles.primary, status.state === 'syncing' && styles.disabled]}
               accessibilityRole="button">
-              <Text style={styles.primaryText}>{offline ? 'Try again' : 'Sync now'}</Text>
+              <Text style={styles.primaryText}>{offline ? t.account.tryAgain : t.account.syncNow}</Text>
             </Pressable>
             <Pressable onPress={() => signOut(store)} style={styles.ghost} accessibilityRole="button">
-              <Text style={styles.ghostText}>Sign out</Text>
+              <Text style={styles.ghostText}>{t.account.signOut}</Text>
             </Pressable>
-            <Text style={styles.note}>Signing out keeps all data on this device.</Text>
+            <Text style={styles.note}>{t.account.signOutNote}</Text>
           </>
         ) : (
           <>
             {status.state === 'expired' ? (
               <View style={styles.banner}>
-                <Text style={styles.bannerText}>{status.message ?? 'Your session has expired. Sign in again; nothing on this device is lost.'}</Text>
+                <Text style={styles.bannerText}>{status.message ? messageText(t, status.message) : t.account.expired}</Text>
               </View>
             ) : (
               <View style={styles.card}>
-                <Text style={styles.intro}>
-                  Sign in to keep your workouts on your own server and see them on the web. Without signing in, everything stays on this
-                  device.
-                </Text>
+                <Text style={styles.intro}>{t.account.intro}</Text>
               </View>
             )}
-            <Field label="Server address">
+            <Field label={t.account.server}>
               <TextInput
                 value={server}
                 onChangeText={setServer}
@@ -139,20 +142,20 @@ export function AccountView({ onBack }: { onBack: () => void }) {
                 autoCorrect={false}
                 keyboardType="url"
                 style={styles.input}
-                accessibilityLabel="Server address"
+                accessibilityLabel={t.account.server}
               />
             </Field>
-            <Field label="User name">
+            <Field label={t.account.user}>
               <TextInput
                 value={username}
                 onChangeText={setUsername}
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
-                accessibilityLabel="User name"
+                accessibilityLabel={t.account.user}
               />
             </Field>
-            <Field label="Password">
+            <Field label={t.account.password}>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
@@ -160,19 +163,19 @@ export function AccountView({ onBack }: { onBack: () => void }) {
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
-                accessibilityLabel="Password"
+                accessibilityLabel={t.account.password}
                 onSubmitEditing={submit}
               />
             </Field>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text style={styles.error}>{errorText(t, error)}</Text> : null}
             <Pressable
               onPress={submit}
               disabled={busy || !server.trim() || !username.trim() || !password}
               style={[styles.primary, (busy || !server.trim() || !username.trim() || !password) && styles.disabled]}
               accessibilityRole="button">
-              {busy ? <ActivityIndicator color={Colors.onAccent} /> : <Text style={styles.primaryText}>Sign in</Text>}
+              {busy ? <ActivityIndicator color={Colors.onAccent} /> : <Text style={styles.primaryText}>{t.account.signIn}</Text>}
             </Pressable>
-            <Text style={styles.note}>Needs Tailscale to be on.</Text>
+            <Text style={styles.note}>{t.account.needsTailscale}</Text>
           </>
         )}
       </ScrollView>
@@ -196,6 +199,7 @@ const styles = StyleSheet.create({
   title: { color: Colors.text, fontSize: 24, fontWeight: '700', fontFamily: Fonts.display },
   body: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.md },
   card: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: 14 },
+  section: { marginTop: Spacing.sm },
   gap: { gap: 10 },
   intro: { color: Colors.textMuted, fontSize: 13, fontFamily: Fonts.text },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
