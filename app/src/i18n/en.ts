@@ -183,7 +183,6 @@ export const en = {
     sound: 'Sound at the end',
     vibration: 'Vibrate at the end',
     channelResting: 'Resting',
-    channelSilent: 'Rest over (no sound)',
     add15: '+15 s',
     notifyTitle: (time: string) => `Resting · back at ${time}`,
     notifyBody: (name: string, set: string) => `${name} ${set} done`,
