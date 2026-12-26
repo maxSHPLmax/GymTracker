@@ -1,8 +1,8 @@
 # Unit U13: English, Polish and Russian
 
-**Status: proposed (waiting for the owner's "looks good" on the mock and "please implement U13").** Build order: before U11 and U12 (owner, 26 Dec 2026: "First of all").
+**Status: proposed (mock and rules approved, owner "looks good", 26 Dec 2026; waiting for "please implement U13").** Build order: before U11 and U12 (owner, 26 Dec 2026: "First of all").
 
-Decisions: D45 (languages), D30 (synced settings), D32 (library), D26 and D35 (rest notifications). Mock (not approved yet): https://claude.ai/artifact/XUPz46ujctYcQ7decNdrqk. After "looks good" it is copied to `mocks/v2/Languages.html`. Depends on U0 to U10.
+Decisions: D45 (languages), D30 (synced settings), D32 (library), D26 and D35 (rest notifications). Mock: `mocks/v2/Languages.html` (approved, owner "looks good", 26 Dec 2026). Depends on U0 to U10.
 
 ## Goal
 Use the whole app in English, Polish or Russian, on Android and on the web.
@@ -11,12 +11,12 @@ Use the whole app in English, Polish or Russian, on Android and on the web.
 `CLAUDE.md`; `lifecycle.md` D26, D30, D32, D45; the `expo-localization` docs for the installed SDK; `app/src/sync/account-view.tsx`, `sync/engine.ts` (`SYNCED_SETTINGS`), `library/library.ts`, `workout/format.ts`, `rest/notifier.native.ts`, `store/migrations.ts` (built-in exercise ids and names).
 
 ## Rules
-Decided by the owner: the app is in three languages, EN, PL, RU, and this comes first. Everything else here is **proposed** until the owner confirms it.
+Decided by the owner: the app is in three languages, EN, PL, RU, and this comes first. Rules 1 to 5 were proposed by the design session and approved by the owner with the mock ("looks good", 26 Dec 2026).
 
-1. **Choice (proposed):** a Language setting with four options: Device language (default), English, Polski, Русский. With Device language the app takes the first of EN, PL, RU in the device's or browser's language list, else English.
-2. **Place (proposed):** the gear on Home opens the same screen as today, renamed from Account to Settings, with a Language row on top and account and sync below it unchanged. It works signed out too. Tapping the row opens the Language sheet; a choice applies at once, without a restart.
-3. **Sync (proposed):** the choice syncs like the rest settings and the weekly goal. "Device language" syncs as that option, so each device then follows its own language. Trade-off: the phone and the web cannot be set to two different languages by hand.
-4. **What is translated (proposed):** every text the app writes, including errors, confirm questions, accessibility labels, notifications, the browser tab title, muscle groups, equipment and the 40 built-in exercise names (table below).
+1. **Choice:** a Language setting with four options: Device language (default), English, Polski, Русский. With Device language the app takes the first of EN, PL, RU in the device's or browser's language list, else English.
+2. **Place:** the gear on Home opens the same screen as today, renamed from Account to Settings, with a Language row on top and account and sync below it unchanged. It works signed out too. Tapping the row opens the Language sheet; a choice applies at once, without a restart.
+3. **Sync:** the choice syncs like the rest settings and the weekly goal. "Device language" syncs as that option, so each device then follows its own language. Trade-off: the phone and the web cannot be set to two different languages by hand.
+4. **What is translated:** every text the app writes, including errors, confirm questions, accessibility labels, notifications, the browser tab title, muscle groups, equipment and the 40 built-in exercise names (table below).
 5. **What is not translated:** anything the owner typed: own exercises, visit and plan names. The default name "Workout" is translated because it is stored as empty.
 
 ## What to build
@@ -51,7 +51,7 @@ Other languages, translating what the owner typed, a separate language per devic
 ## After the build
 Needs the new APK on the phone and `deploy/update-web.sh` on the Pi. Update both before choosing a language, because an older app ignores the new setting. U11 and U12, and every later unit, ship their texts in all three languages.
 
-## Exercise names (proposed, for the owner to correct)
+## Exercise names (approved with the mock; the owner can still correct any)
 | English | Polski | Русский |
 |---|---|---|
 | Bench press | Wyciskanie sztangi na ławce | Жим штанги лёжа |
@@ -99,5 +99,4 @@ Needs the new APK on the phone and `deploy/update-web.sh` on the Pi. Update both
 Build record: D46. Next free: D47.
 
 ## Open questions
-1. Are rules 1 to 4 right as proposed?
-2. Are the Polish and Russian exercise names the ones the owner uses? They are written by the design session and not checked by a trainer.
+None.

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymTracker Languages Mock</title>
+<meta name="claude:search" content="Mock of a dark gym tracker app in English, Polish and Russian. A switch at the top changes five phone screens: settings with a language row, the language sheet, home, a workout with the rest timer and the exercise library. Below is a table of the 40 built-in exercise names in the three languages.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* The app's own dark theme, same tokens as the approved v1/v2 mocks (one look by choice). */
+:root{--bg:#0B0D10;--app:#0F1115;--surface:#171A20;--raised:#1D2129;--line:#262B33;--line2:#343A44;--muted:#9AA3AF;--dim:#6B7380;--soft:#C3C9D2;--text:#F2F4F7;--accent:#C8F25A;--ink:#0F1115;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,sans-serif;margin:0;padding:24px max(16px,3vw)}
+h1{font:600 30px/1.1 'Space Grotesk',Inter,sans-serif;margin:0 0 8px}
+h2{font:600 22px/1.2 'Space Grotesk',Inter,sans-serif;margin:44px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.sw{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sw button{height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line2);background:var(--surface);font-weight:600}
+.sw button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.boards{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start}
+.board{flex:0 1 390px}
+.cap{font-weight:600;margin:0 0 2px}.why{color:var(--muted);font-size:13px;margin:0 0 10px;min-height:55px}
+.phone{height:844px;background:var(--app);border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{padding:24px 20px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.t{font:700 28px/1.2 'Space Grotesk',Inter,sans-serif}.t.s{font-size:24px}
+.m{color:var(--muted);font-size:13px}
+.body{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.tabs{display:flex;border-top:1px solid var(--line);background:#12151A;padding:12px 0 16px}
+.tabs span{flex:1;text-align:center;font-size:11px;color:var(--muted);white-space:nowrap}.tabs .on{color:var(--accent)}
+.btn{background:var(--accent);color:var(--ink);font-weight:700;border-radius:14px;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:17px;text-align:center}
+.ghost{border:1px solid var(--line);border-radius:12px;min-height:46px;display:flex;align-items:center;justify-content:center;padding:0 14px}
+.ghost.l{justify-content:space-between;background:var(--surface);font-weight:500}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sec{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.set{width:100%;text-align:left;border:1px solid var(--accent);background:var(--surface);border-radius:14px;padding:12px 14px;min-height:60px}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(200,242,90,.14);color:var(--accent);white-space:nowrap}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.stats{display:flex;gap:8px}.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font:700 23px/1.2 'Space Grotesk',Inter,sans-serif;white-space:nowrap}.stat span{font-size:12px;color:var(--muted)}
+.bar{display:flex;gap:3px;margin-top:6px}.bar i{flex:1;height:4px;border-radius:2px;background:var(--line)}.bar .on{background:var(--accent)}
+.days{display:flex;justify-content:space-between;padding:0 4px;font-size:12px;color:var(--muted);text-align:center}
+.days i{display:block;width:10px;height:10px;border-radius:5px;margin:6px auto 0;background:#2A2F37}.days .on{background:var(--accent)}.days .td{background:none;border:2px solid var(--accent)}
+.g{display:grid;grid-template-columns:30px 1.25fr 1fr 1fr 40px;gap:8px;align-items:center;text-align:center;font-size:12px;color:var(--muted)}
+.c{height:38px;border-radius:9px;background:var(--app);border:1px solid var(--line);display:grid;place-items:center;font-weight:600;font-size:15px;color:var(--text)}
+.ck{height:38px;border-radius:9px;background:var(--line)}.ck.d{background:var(--accent)}
+.n{font-weight:600;font-size:15px;color:var(--soft)}
+.chip{flex:none;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--soft);white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips .chip{padding:6px 12px;font-size:13px}
+.rest{position:absolute;left:12px;right:12px;bottom:16px;background:var(--raised);border:1px solid var(--line2);border-radius:18px;padding:14px 16px}
+.rest .r{display:flex;gap:6px;flex:none}.rest .r span{height:42px;min-width:44px;padding:0 10px;border-radius:11px;border:1px solid var(--line2);display:grid;place-items:center;font-weight:600;font-size:14px}.rest .r .k{background:var(--accent);color:var(--ink);border:0}
+.li{padding:11px 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}.li b{display:block}
+.inp{flex:none;height:42px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--dim)}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:22px 22px 0 0;padding:16px 20px 28px;display:flex;flex-direction:column;gap:8px}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 6px}
+.opt{width:100%;text-align:left;min-height:56px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.opt[aria-checked=true]{border-color:var(--accent)}.opt i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);flex:none}.opt[aria-checked=true] i{border:6px solid var(--accent)}
+table{border-collapse:collapse;width:100%;max-width:1100px;font-size:15px}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:13px}
+td:first-child{color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}td,th{padding-right:8px}}
+</style></head><body>
+<h1>GymTracker in three languages</h1>
+<p class="lead">Switch the language here or in the language sheet on screen 2; all five screens follow. The workout data is made up.</p>
+<div class="sw" role="group" aria-label="Language"><button id="b-en">English</button><button id="b-pl">Polski</button><button id="b-ru">Русский</button></div>
+<div class="boards" id="boards"></div>
+<h2>Built-in exercise names</h2>
+<p class="lead">All 40. Tell me any name you would say differently at the gym. Exercises you add yourself keep the name you typed.</p>
+<table><thead><tr><th>English</th><th>Polski</th><th>Русский</th></tr></thead><tbody id="names"></tbody></table>
+<script>
+{
+const N=`Bench press|Wyciskanie sztangi na ławce|Жим штанги лёжа
+Incline bench press|Wyciskanie sztangi na ławce skośnej|Жим штанги на наклонной скамье
+Dumbbell bench press|Wyciskanie hantli na ławce|Жим гантелей лёжа
+Chest fly|Rozpiętki z hantlami|Разведение гантелей лёжа
+Dips|Pompki na poręczach|Отжимания на брусьях
+Push-up|Pompki|Отжимания
+Pull-up|Podciąganie nachwytem|Подтягивания прямым хватом
+Chin-up|Podciąganie podchwytem|Подтягивания обратным хватом
+Lat pulldown|Ściąganie drążka wyciągu górnego|Тяга верхнего блока
+Barbell row|Wiosłowanie sztangą|Тяга штанги в наклоне
+Dumbbell row|Wiosłowanie hantlem|Тяга гантели в наклоне
+Seated cable row|Przyciąganie linki siedząc|Тяга нижнего блока сидя
+Deadlift|Martwy ciąg|Становая тяга
+Overhead press|Wyciskanie sztangi nad głowę|Жим штанги стоя
+Dumbbell shoulder press|Wyciskanie hantli nad głowę|Жим гантелей над головой
+Lateral raise|Unoszenie hantli bokiem|Махи гантелями в стороны
+Face pull|Przyciąganie linki do twarzy|Тяга к лицу
+Barbell curl|Uginanie ramion ze sztangą|Сгибание рук со штангой
+Dumbbell curl|Uginanie ramion z hantlami|Сгибание рук с гантелями
+Hammer curl|Uginanie młotkowe|Молотковые сгибания
+Triceps pushdown|Prostowanie ramion na wyciągu|Разгибание рук на блоке
+Skull crusher|Wyciskanie francuskie|Французский жим
+Squat|Przysiad ze sztangą|Приседания со штангой
+Front squat|Przysiad ze sztangą z przodu|Фронтальные приседания
+Leg press|Wypychanie nóg na suwnicy|Жим ногами
+Romanian deadlift|Rumuński martwy ciąg|Румынская тяга
+Leg curl|Uginanie nóg na maszynie|Сгибание ног в тренажёре
+Leg extension|Prostowanie nóg na maszynie|Разгибание ног в тренажёре
+Calf raise|Wspięcia na palce|Подъёмы на носки
+Hanging leg raise|Unoszenie nóg w zwisie|Подъём ног в висе
+Plank|Deska (plank)|Планка
+Running (treadmill)|Bieg na bieżni|Бег на дорожке
+Running (outdoors)|Bieg na zewnątrz|Бег на улице
+Walking (incline)|Marsz pod górę|Ходьба в горку
+Stair stepper|Stepper|Степпер
+Exercise bike|Rower stacjonarny|Велотренажёр
+Rowing machine|Ergometr wioślarski|Гребной тренажёр
+Elliptical|Orbitrek|Эллиптический тренажёр
+Jump rope|Skakanka|Скакалка
+Swimming|Pływanie|Плавание`.split('\n').map(r=>r.split('|'));
+const T={
+en:{i:0,tabs:['Home','Plan','History','Exercises','Progress'],home:'Home',settings:'Settings',lang:'Language',cur:'English',dev:'Device language',devS:'Now: English',syncNote:'Used on your phone and on the web.',acc:'Account and sync',inn:'Signed in',synced:'Synced today at 15:42',wait:'0 changes waiting',now:'Sync now',out:'Sign out',keep:'Signing out keeps all data on this device.',
+date:'Saturday, 26 December',gym:'Gym',start:'Start workout',rep:'Repeat last: Push day · 25 Dec',week:'This week',visits:'visits',ing:'in the gym',sets:'sets',time:'3h 05',days:'MTWTFSS',recent:'Recent visits',v:[['Fri 25 Dec','58 min · 17 sets · 5,840 kg'],['Wed 23 Dec','1h 04 · 21 sets · 12,310 kg'],['Mon 21 Dec','1h 03 · 9 sets · 2,150 kg']],wo:'Workout',
+fin:'Finish',restL:'Rest',h:['Set','Previous','kg','Reps'],W:'W',add:'+ Add set',addx:'+ Add exercise',after:'after',setw:'set 2',skip:'Skip',d:'.',
+cnt:'41 exercises',ex:'Exercises',nw:'+ New',search:'Search exercises',g:['All','Chest','Back','Legs','Shoulders','Arms','Core','Cardio','Mine'],mine:'mine',eq:{bb:'barbell',db:'dumbbell',ca:'cable',bw:'body weight',ma:'machine',bi:'exercise bike'},rest:'rest'},
+pl:{i:1,tabs:['Start','Plan','Historia','Ćwiczenia','Postępy'],home:'Start',settings:'Ustawienia',lang:'Język',cur:'Polski',dev:'Język urządzenia',devS:'Teraz: angielski',syncNote:'Działa na telefonie i w przeglądarce.',acc:'Konto i synchronizacja',inn:'Zalogowano',synced:'Zsynchronizowano dziś o 15:42',wait:'0 zmian czeka na wysłanie',now:'Synchronizuj teraz',out:'Wyloguj się',keep:'Po wylogowaniu wszystkie dane zostają na tym urządzeniu.',
+date:'Sobota, 26 grudnia',gym:'Siłownia',start:'Rozpocznij trening',rep:'Powtórz ostatni: Push day · 25 gru',week:'Ten tydzień',visits:'wizyty',ing:'na siłowni',sets:'serii',time:'3 h 05',days:'PWŚCPSN',recent:'Ostatnie wizyty',v:[['pt. 25 gru','58 min · 17 serii · 5840 kg'],['śr. 23 gru','1 h 04 · 21 serii · 12 310 kg'],['pon. 21 gru','1 h 03 · 9 serii · 2150 kg']],wo:'Trening',
+fin:'Zakończ',restL:'Przerwa',h:['Seria','Poprzednio','kg','Powt.'],W:'R',add:'+ Dodaj serię',addx:'+ Dodaj ćwiczenie',after:'po:',setw:'seria 2',skip:'Pomiń',d:',',
+cnt:'41 ćwiczeń',ex:'Ćwiczenia',nw:'+ Nowe',search:'Szukaj ćwiczeń',g:['Wszystkie','Klatka','Plecy','Nogi','Barki','Ramiona','Brzuch','Cardio','Moje'],mine:'moje',eq:{bb:'sztanga',db:'hantle',ca:'wyciąg',bw:'masa ciała',ma:'maszyna',bi:'rower stacjonarny'},rest:'przerwa'},
+ru:{i:2,tabs:['Главная','План','История','Упражнения','Прогресс'],home:'Главная',settings:'Настройки',lang:'Язык',cur:'Русский',dev:'Язык устройства',devS:'Сейчас: английский',syncNote:'Действует на телефоне и в браузере.',acc:'Аккаунт и синхронизация',inn:'Вход выполнен',synced:'Синхронизировано сегодня в 15:42',wait:'0 изменений ждут отправки',now:'Синхронизировать',out:'Выйти',keep:'После выхода все данные остаются на этом устройстве.',
+date:'Суббота, 26 декабря',gym:'Зал',start:'Начать тренировку',rep:'Повторить: Push day · 25 дек.',week:'Эта неделя',visits:'визита',ing:'в зале',sets:'подходов',time:'3 ч 05',days:'ПВСЧПСВ',recent:'Последние визиты',v:[['пт, 25 дек.','58 мин · 17 подходов · 5 840 кг'],['ср, 23 дек.','1 ч 04 · 21 подход · 12 310 кг'],['пн, 21 дек.','1 ч 03 · 9 подходов · 2 150 кг']],wo:'Тренировка',
+fin:'Завершить',restL:'Отдых',h:['№','Прошлый','кг','Повт.'],W:'Р',add:'+ Добавить подход',addx:'+ Добавить упражнение',after:'после:',setw:'подход 2',skip:'Пропустить',d:',',
+cnt:'41 упражнение',ex:'Упражнения',nw:'+ Новое',search:'Поиск упражнений',g:['Все','Грудь','Спина','Ноги','Плечи','Руки','Кор','Кардио','Мои'],mine:'моё',eq:{bb:'штанга',db:'гантели',ca:'блок',bw:'вес тела',ma:'тренажёр',bi:'велотренажёр'},rest:'отдых'}};
+const nm=(en,t)=>N.find(r=>r[0]===en)[t.i];
+let cur='pl',auto=false;
+const tabs=(t,on)=>`<div class="tabs">${t.tabs.map((x,i)=>`<span class="${i===on?'on':''}">${x}</span>`).join('')}</div>`;
+const phone=(cap,why,html)=>`<div class="board"><p class="cap">${cap}</p><p class="why">${why}</p><div class="phone">${html}</div></div>`;
+const settings=(t,id)=>`<div class="top"><div><div class="m">‹ ${t.home}</div><div class="t s">${t.settings}</div></div></div><div class="body">
+<button class="set row" ${id?`id="${id}"`:'tabindex="-1"'}><span><b>${t.lang}</b><br><span class="m">${auto?t.dev:t.cur}</span></span><span class="m">›</span></button>
+<div class="sec">${t.acc}</div><div class="card"><div class="row"><b>max</b><span class="pill">${t.inn}</span></div><div class="m">gym.example.ts.net</div><div>${t.synced}</div><div class="m">${t.wait}</div></div>
+<div class="btn">${t.now}</div><div class="ghost">${t.out}</div><div class="m">${t.keep}</div></div>${tabs(t,0)}`;
+function draw(){
+ const t=T[cur],k=s=>s.replace('.',t.d);
+ document.documentElement.lang=cur;
+ for(const l in T)document.getElementById('b-'+l).setAttribute('aria-pressed',l===cur);
+ const opt=(v,a,b)=>`<button class="opt" role="radio" data-l="${v}" aria-checked="${auto?v==='auto':v===cur}"><span>${a}${b?`<br><span class="m">${b}</span>`:''}</span><i></i></button>`;
+ const row=(l,p,a,b,d)=>`<div class="g"><span class="n">${l}</span><span>${p}</span><span class="c">${a}</span><span class="c">${b}</span><span class="ck ${d?'d':''}"></span></div>`;
+ const head=`<div class="g">${t.h.map(x=>`<span>${x}</span>`).join('')}<span></span></div>`;
+ const lib=[['Barbell curl',5,'bb','1:30'],['Barbell row',2,'bb','2:00'],['Bench press',1,'bb','3:00'],['Calf raise',3,'ma','1:30'],['Deadlift',2,'bb','3:00'],['Exercise bike',7,'bi',''],['Face pull',4,'ca','1:00'],['Lat pulldown',2,'ca','1:30']].map(r=>({n:nm(r[0],t),m:[t.g[r[1]],t.eq[r[2]],r[3]&&t.rest+' '+r[3]].filter(Boolean).join(' · ')}));
+ lib.push({n:'Landmine press',m:[t.g[4],t.eq.bb,t.rest+' 1:30'].join(' · '),own:1});
+ lib.sort((a,b)=>a.n.localeCompare(b.n,cur));
+ document.getElementById('boards').innerHTML=
+ phone('1. Settings','The gear on Home opens this. The Account screen is renamed Settings and gets a Language row on top; the rest is unchanged.',settings(t))+
+ phone('2. Language sheet','New. Language names are always written in their own language. The app changes at once, without a restart.',settings(t)+`<div class="shade"></div><div class="sheet" role="radiogroup" aria-label="${t.lang}"><div class="grab"></div><div class="t s">${t.lang}</div>${opt('auto',t.dev,t.devS)}${opt('en','English')}${opt('pl','Polski')}${opt('ru','Русский')}<div class="m">${t.syncNote}</div></div>`)+
+ phone('3. Home','Dates, numbers and plurals follow the language. “Push day” is a name you typed, so it stays as it is.',`<div class="top"><div><div class="m">${t.date}</div><div class="t">${t.gym}</div></div></div><div class="body"><div class="btn">${t.start}</div><div class="ghost l"><span>${t.rep}</span><span>›</span></div><div class="sec">${t.week}</div><div class="stats"><div class="stat"><b>3 / 4</b><span>${t.visits} ›</span><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div><div class="stat"><b>${t.time}</b><span>${t.ing}</span></div><div class="stat"><b>47</b><span>${t.sets}</span></div></div><div class="days">${[...t.days].map((x,i)=>`<div>${x}<i class="${i===5?'td':[0,2,4].includes(i)?'on':''}"></i></div>`).join('')}</div><div class="sec">${t.recent}</div>${[['Push day',['Bench press','Overhead press']],['Legs',['Squat','Leg press']],[t.wo,['Deadlift','Plank']]].map((v,i)=>`<div class="card"><div class="row"><b>${v[0]}</b><span class="m">${t.v[i][0]}</span></div><div style="font-size:13px;color:var(--soft)">${v[1].map(x=>nm(x,t)).join(', ')}</div><div class="m">${t.v[i][1]}</div></div>`).join('')}</div>${tabs(t,0)}`)+
+ phone('4. Workout and rest timer','The tightest screen, so the column heads are short. Long exercise names wrap to a second line.',`<div class="top" style="align-items:center"><div><div class="t s">Push day</div><div class="m" style="color:var(--accent)">00:18:42</div></div><span class="chip on" style="padding:9px 16px;font-size:14px">${t.fin}</span></div><div class="body">${[['Incline bench press','2:00',row(t.W,k('40 × 10'),'40','10',1)+row(1,k('62.5 × 8'),k('62.5'),'8',1)+row(2,k('62.5 × 7'),k('62.5'),'8',1)+row(3,k('62.5 × 7'),k('62.5'),'',0)],['Dumbbell shoulder press','1:30',row(1,'22 × 10','22','',0)+row(2,'22 × 9','22','',0)]].map(x=>`<div class="card"><div class="row"><b>${nm(x[0],t)}</b><span class="chip">${t.restL} ${x[1]}</span></div>${head}${x[2]}<div style="color:var(--accent);font-weight:600;font-size:14px">${t.add}</div></div>`).join('')}<div class="ghost">${t.addx}</div></div><div class="rest"><div class="m">${t.restL} ${t.after} ${nm('Incline bench press',t)}, ${t.setw}</div><div class="row"><div class="t">1:24</div><div class="r"><span>−15</span><span>+15</span><span class="k">${t.skip}</span></div></div></div>`)+
+ phone('5. Exercises','Built-in names, groups and equipment are translated and sorted in the chosen language. “Landmine press” is an own exercise.',`<div class="top"><div><div class="m">${t.cnt}</div><div class="t">${t.ex}</div></div><b style="color:var(--accent)">${t.nw}</b></div><div class="body"><div class="inp">${t.search}</div><div class="chips">${t.g.map((x,i)=>`<span class="chip ${i?'':'on'}">${x}</span>`).join('')}</div><div>${lib.map(e=>`<div class="li"><div><b>${e.n}</b><span class="m">${e.m}</span></div>${e.own?`<span class="tag">${t.mine}</span>`:'<span class="m">›</span>'}</div>`).join('')}</div></div>${tabs(t,3)}`);
+}
+document.getElementById('names').innerHTML=N.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+document.querySelector('.sw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.id.slice(2);auto=false;draw()}});
+document.getElementById('boards').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;auto=b.dataset.l==='auto';cur=auto?'en':b.dataset.l;draw();document.querySelector(`.opt[data-l=${b.dataset.l}]`).focus({preventScroll:true})});
+draw();
+}
+</script></body></html>
