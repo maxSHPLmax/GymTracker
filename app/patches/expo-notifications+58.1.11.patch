@@ -1,0 +1,83 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index 769b552..0ae3219 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -5,6 +5,7 @@ import android.content.Context
+ import android.content.pm.PackageManager
+ import android.graphics.Bitmap
+ import android.graphics.BitmapFactory
++import android.media.AudioAttributes
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.Parcel
+@@ -114,6 +115,15 @@ open class ExpoNotificationBuilder(
+ 
+     applySoundsAndVibrations(content, builder)
+ 
++    // GymTracker patch (U14): Android 16 plays a channel with USAGE_ALARM as an alarm only when the
++    // notification has CATEGORY_ALARM; otherwise it is a normal notification, silent in Vibrate mode.
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      val usage = channelId?.let { notificationsChannelManager.getNotificationChannel(it) }?.audioAttributes?.usage
++      if (usage == AudioAttributes.USAGE_ALARM) {
++        builder.setCategory(NotificationCompat.CATEGORY_ALARM)
++      }
++    }
++
+     content.group?.let {
+       builder.setGroup(it)
+       builder.setDeleteIntent(NotificationsService.createGroupedNotificationDeletedIntent(context, notification))
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
+index e365e8a..f3f5126 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
+@@ -1,11 +1,15 @@
+ package expo.modules.notifications.service.delegates
+ 
+ import android.content.Context
++import android.media.AudioAttributes
+ import android.media.RingtoneManager
+ import android.net.Uri
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.Parcel
++import android.os.VibrationAttributes
++import android.os.VibrationEffect
++import android.os.Vibrator
+ import android.provider.Settings
+ import android.service.notification.StatusBarNotification
+ import android.util.Log
+@@ -118,6 +122,34 @@ open class ExpoPresentationDelegate(
+     }
+     CoroutineScope(Dispatchers.IO).launch {
+       presentNotificationInternal(notification, behavior)
++      if (behavior?.shouldPlaySound != false) {
++        runCatching { vibrateAsAlarm(notification) }
++          .onFailure { Log.e("expo-notifications", "Failed to vibrate for the notification.", it) }
++      }
++    }
++  }
++
++  /**
++   * GymTracker patch (U14): some phones replace or drop a channel's vibration pattern when the app is
++   * in the background. When the content has a pattern and the channel uses USAGE_ALARM, vibrate
++   * directly. The alarm usage lets a background app vibrate, also in Vibrate mode. The channel itself
++   * must have no vibration, so that the two do not cut each other off.
++   */
++  @Suppress("DEPRECATION")
++  private fun vibrateAsAlarm(notification: Notification) {
++    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
++    val request = notification.notificationRequest
++    val pattern = request.content.vibrationPattern ?: return
++    val channel = request.trigger.getNotificationChannel()?.let { notificationManager.getNotificationChannel(it) } ?: return
++    if (channel.audioAttributes?.usage != AudioAttributes.USAGE_ALARM) return
++    if (channel.importance == android.app.NotificationManager.IMPORTANCE_NONE || !notificationManager.areNotificationsEnabled()) return
++
++    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
++    val effect = VibrationEffect.createWaveform(pattern, -1)
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
++      vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
++    } else {
++      vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+     }
+   }
+ 

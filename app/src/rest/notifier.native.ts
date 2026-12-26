@@ -16,18 +16,17 @@ import { adjustCurrentRest, skipCurrentRest, type RestNotifier } from './service
 
 const RESTING_CHANNEL = 'rest_running';
 /**
- * Channel settings cannot change after creation, so each sound and vibration choice has its own
- * channel. A change of sound, vibration or audio usage needs new ids, and the old channels are
- * deleted: _v2 in U8 (D35, longer sound), _v3 in U14 (D47, alarm usage and five vibrations).
+ * Channel settings cannot change after creation, so sound on and off have their own channel, and a
+ * change needs new ids; the old channels are deleted. _v2: U8 (D35, longer sound). _v3: U14 (D47,
+ * alarm usage). _v4: the channels do not vibrate; the app starts the five vibrations itself, because
+ * the phone replaced or dropped the channel's pattern (patches/expo-notifications).
  */
 export const END_CHANNELS = {
-  both: 'rest_end_sound_vibrate_v3',
-  sound: 'rest_end_sound_v3',
-  vibrate: 'rest_end_vibrate_v3',
-  none: 'rest_end_silent_v3',
+  sound: 'rest_end_sound_v4',
+  none: 'rest_end_silent_v4',
 } as const;
 export const OLD_END_CHANNELS = ['rest_end_sound_vibrate', 'rest_end_sound', 'rest_end_vibrate', 'rest_end_silent'].flatMap(
-  (id) => [id, `${id}_v2`],
+  (id) => [id, `${id}_v2`, `${id}_v3`],
 );
 const CATEGORY = 'rest_actions';
 const RESTING_ID = 'rest_resting';
@@ -54,20 +53,17 @@ function setUpOnce(): Promise<void> {
         enableVibrate: false,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       });
-      const end = (name: string, sound: boolean, vibrate: boolean) => ({
+      const end = (name: string, sound: boolean) => ({
         name,
         importance: AndroidImportance.MAX,
         sound: sound ? SOUND : null,
         // An alarm, not a notification sound: Android mutes those in Vibrate and Silent mode (D47).
         audioAttributes: { usage: AndroidAudioUsage.ALARM, contentType: AndroidAudioContentType.SONIFICATION },
-        enableVibrate: vibrate,
-        vibrationPattern: vibrate ? REST_END_VIBRATION : undefined,
+        enableVibrate: false,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       });
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.both, end(t.over, true, true));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.sound, end(t.channelSound, true, false));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.vibrate, end(t.channelVibrate, false, true));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.none, end(t.channelSilent, false, false));
+      await Notifications.setNotificationChannelAsync(END_CHANNELS.sound, end(t.over, true));
+      await Notifications.setNotificationChannelAsync(END_CHANNELS.none, end(t.channelSilent, false));
       await Notifications.setNotificationCategoryAsync(CATEGORY, [
         { identifier: 'add15', buttonTitle: t.add15, options: { opensAppToForeground: false } },
         { identifier: 'skip', buttonTitle: t.skip, options: { opensAppToForeground: false } },
@@ -86,10 +82,7 @@ function clock(ms: number): string {
 }
 
 function endChannel(s: RestSwitches): string {
-  if (s.sound && s.vibrate) return END_CHANNELS.both;
-  if (s.sound) return END_CHANNELS.sound;
-  if (s.vibrate) return END_CHANNELS.vibrate;
-  return END_CHANNELS.none;
+  return s.sound ? END_CHANNELS.sound : END_CHANNELS.none;
 }
 
 function kgReps(next: NextSet): string {
@@ -152,6 +145,8 @@ export const platformNotifier: RestNotifier = {
         title: to ? t.notifyOver(to.name, to.set) : t.over,
         body: next ? t.nextRested(kgReps(next), rested) : t.rested(rested),
         priority: 'max',
+        // Not the channel's vibration: the patched library starts this pattern itself.
+        ...(switches.vibrate ? { vibrate: REST_END_VIBRATION } : {}),
         data,
       },
       trigger: {

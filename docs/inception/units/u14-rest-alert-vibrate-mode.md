@@ -14,7 +14,7 @@ The end of a rest is noticed with the screen off, also when the phone's ringer i
 ## Findings
 - **Sound, explained by the code:** the U2 brief asks for "phone silent mode respected". The end channels set no audio usage, so Android treats the sound as an ordinary notification sound, which it mutes in Vibrate and Silent mode. The in-app beep is also muted there (`playsInSilentMode: false` in `alert.ts`).
 - **Vibration and the notification itself, not explained:** both should still come in Vibrate mode. A phone setting that turns off vibration for notifications would explain a missing vibration. Not confirmed on the phone.
-- **Ruled out:** a general delay while the phone sleeps. The owner confirmed that the alert works in normal sound mode. Phone model and Android version: **[TBD]**.
+- **Ruled out:** a general delay while the phone sleeps. The owner confirmed that the alert works in normal sound mode. Phone: OnePlus 15, Android 17.
 - **"Only one time":** the U8 pattern was six short pulses in three close pairs, but the owner feels one vibration. Either they blur together or the phone replaces the pattern with its own. Not confirmed.
 
 ## What to build
@@ -47,4 +47,11 @@ Decision: D47. Build record: D48. Next free after this: D49.
 - Built on the branch `claude/project-thread-uxktv0`, the one this session may push to.
 - `END_CHANNELS` are `rest_end_*_v3` with `AndroidAudioUsage.ALARM`; `OLD_END_CHANNELS` lists the U2 and `_v2` ids. Custom changes made to the old channels in the phone's settings are not carried over.
 - In the app the beep uses the media volume; on the locked screen it uses the alarm volume.
-- Not verified on a phone: sound and the five pulses in Vibrate mode. If the phone still vibrates once, it ignores the app's pattern and needs its own vibration code (a new unit).
+- Phone check NOT passed (owner, 26 Dec 2026, within minutes): "vibrate still once", then "now it is good", then "now again in vibrate mode it is no signal and no vibration". Phone: OnePlus 15, Android 17. When it failed, "Rest over" was on the lock screen, so the notification arrives and only its sound and vibration are missing.
+- Seen in the code: opening the app after the rest has ended removes the "Rest over" notification, which also ends its sound and vibration early.
+- **Fix (26 Dec 2026):** Android 16 and newer use the alarm sound of a channel only when the notification also has the alarm category; otherwise it is an ordinary notification, silent in Vibrate mode. This is reported for `expo-notifications` in https://github.com/expo/expo/pull/55844 (draft, not released). The library has no setting for it, so `app/patches/` adds the category for channels with the alarm usage (`patch-package`, run by `npm ci`), and `app/package.json` builds the library from source so that the patch gets into the APK. Remove both when a library release has the fix.
+- **Second report (26 Dec 2026, build 52):** app open: sound and vibration work. App in the background: popup, no sound, no vibration. App open with the screen off: one vibration, no sound. The missing alarm category explains the missing sound in both; it does not explain the vibration.
+- **Vibration:** the same patch starts the five pulses directly, marked as an alarm vibration, when the notification is shown and the app is not in front. The notification channels no longer vibrate themselves, so there are two channels (`_v4`, with and without sound) instead of four.
+- Not stopped early: if the app is opened during the 4.6 s, the pulses run to their end.
+- Owner's check of the new build: **[TBD]**.
+- `app/package.json`, `app/package-lock.json` and `app/patches/` were added to the files touched for this fix.
