@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 
+import { withLanguage } from '@/i18n';
 import { HomeView } from '@/workout/home-view';
 
-export default function HomeScreen() {
+function HomeScreen() {
   return (
     <HomeView
       onOpenWorkout={(id) => router.push({ pathname: '/workout', params: { id } })}
@@ -11,3 +12,5 @@ export default function HomeScreen() {
     />
   );
 }
+
+export default withLanguage(HomeScreen);

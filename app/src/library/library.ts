@@ -5,7 +5,8 @@
  * built-in exercises change only their rest time and are hidden instead of removed, so old visits
  * stay whole. No UI code here.
  */
-import { CARDIO_EQUIPMENT, CARDIO_EQUIPMENT_LABELS } from '@/cardio/cardio';
+import { CARDIO_EQUIPMENT } from '@/cardio/cardio';
+import { compareExercises, exerciseName, groupName, matchesExercise, tr } from '@/i18n';
 import type { Store } from '@/store/store';
 import { previousSets, type Exercise, type WorkoutSet } from '@/workout/workouts';
 
@@ -20,25 +21,8 @@ export type GroupFilter = (typeof GROUP_FILTERS)[number];
 export const EQUIPMENT = ['barbell', 'dumbbell', 'machine', 'cable', 'body_weight', 'other'] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
-const EQUIPMENT_LABELS: Record<string, string> = {
-  barbell: 'barbell',
-  dumbbell: 'dumbbell',
-  machine: 'machine',
-  cable: 'cable',
-  body_weight: 'body weight',
-  other: 'other',
-  ...CARDIO_EQUIPMENT_LABELS,
-};
-
 export const KINDS = ['weight_reps', 'reps', 'time', 'cardio'] as const;
 export type ExerciseKind = (typeof KINDS)[number];
-
-const KIND_LABELS: Record<ExerciseKind, string> = {
-  weight_reps: 'Weight × reps',
-  reps: 'Reps only',
-  time: 'Time',
-  cardio: 'Cardio',
-};
 
 /** The equipment the form offers: the cardio list for cardio exercises (U9), else the strength list. */
 export function equipmentOptions(kind: ExerciseKind): readonly string[] {
@@ -46,11 +30,13 @@ export function equipmentOptions(kind: ExerciseKind): readonly string[] {
 }
 
 export function equipmentLabel(value: string | null | undefined): string | null {
-  return value && value in EQUIPMENT_LABELS ? EQUIPMENT_LABELS[value] : (value ?? null);
+  if (!value) return null;
+  const labels: Record<string, string> = tr().equipment;
+  return labels[value] ?? value;
 }
 
 export function kindLabel(kind: string): string {
-  return KIND_LABELS[kind as ExerciseKind] ?? KIND_LABELS.weight_reps;
+  return tr().kinds[kind as ExerciseKind] ?? tr().kinds.weight_reps;
 }
 
 /** The kind as the set rows use it; anything unknown counts as weight and reps. */
@@ -66,10 +52,6 @@ export class ExerciseNameError extends Error {}
 
 const LIVE = 'deleted_at IS NULL';
 
-function likePattern(text: string): string {
-  return `%${text.trim().replace(/[\\%_]/g, (c) => '\\' + c)}%`;
-}
-
 export interface LibraryQuery {
   text?: string;
   group?: GroupFilter;
@@ -77,24 +59,21 @@ export interface LibraryQuery {
   includeHidden?: boolean;
 }
 
-/** Exercises A to Z (case ignored) matching the search text and the group chip. */
-export function listExercises(store: Store, query: LibraryQuery = {}): Promise<LibraryExercise[]> {
+/**
+ * Exercises A to Z by the shown name, matching the search text (shown or English name, case and
+ * accents ignored) and the group chip. Text is compared here: SQLite knows only English letters.
+ */
+export async function listExercises(store: Store, query: LibraryQuery = {}): Promise<LibraryExercise[]> {
   const where = [LIVE];
   const params: string[] = [];
-  if (query.text?.trim()) {
-    where.push(`name LIKE ? ESCAPE '\\'`);
-    params.push(likePattern(query.text));
-  }
   if (query.group === 'Mine') where.push('is_custom = 1');
   else if (query.group && query.group !== 'All') {
     where.push('muscle_group = ?');
     params.push(query.group);
   }
   if (!query.includeHidden) where.push('hidden_at IS NULL');
-  return store.select<LibraryExercise>(
-    `SELECT * FROM exercise WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE, id`,
-    params,
-  );
+  const rows = await store.select<LibraryExercise>(`SELECT * FROM exercise WHERE ${where.join(' AND ')}`, params);
+  return rows.filter((e) => matchesExercise(e, query.text ?? '')).sort(compareExercises);
 }
 
 /**
@@ -124,12 +103,11 @@ export function getExercise(store: Store, id: string): Promise<LibraryExercise |
 /** Throws ExerciseNameError when the name is empty or another exercise already has it. */
 export async function checkName(store: Store, name: string, exceptId?: string): Promise<string> {
   const clean = name.trim().replace(/\s+/g, ' ');
-  if (!clean) throw new ExerciseNameError('An exercise needs a name.');
-  const other = await store.selectOne<{ name: string }>(
-    `SELECT name FROM exercise WHERE ${LIVE} AND lower(name) = lower(?) AND id <> ?`,
-    [clean, exceptId ?? ''],
-  );
-  if (other) throw new ExerciseNameError(`“${other.name}” already exists. Choose another name.`);
+  if (!clean) throw new ExerciseNameError(tr().library.needsName);
+  const rows = await store.select<{ id: string; name: string }>(`SELECT id, name FROM exercise WHERE ${LIVE} AND id <> ?`, [exceptId ?? '']);
+  const wanted = clean.toLowerCase();
+  const other = rows.find((e) => e.name.toLowerCase() === wanted || exerciseName(e).toLowerCase() === wanted);
+  if (other) throw new ExerciseNameError(tr().library.nameTaken(exerciseName(other)));
   return clean;
 }
 
@@ -230,7 +208,7 @@ export async function addInOrder(ids: readonly string[], add: (exerciseId: strin
 
 /** "BS" for "Back squat", "P" for "Plank": the badge in the picker. */
 export function initials(name: string): string {
-  const words = name.split(/[\s-]+/).filter(Boolean);
+  const words = name.split(/[\s()-]+/).filter(Boolean);
   return words
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
@@ -239,14 +217,16 @@ export function initials(name: string): string {
 
 /** "Back · barbell · rest 3:00", or with "time" / "reps only" for those kinds. */
 export function exerciseMeta(e: Pick<LibraryExercise, 'muscle_group' | 'equipment' | 'kind' | 'is_custom'>): string {
+  const t = tr().library;
   const parts: string[] = [];
-  if (e.muscle_group) parts.push(e.muscle_group);
+  const group = groupName(e.muscle_group);
+  if (group) parts.push(group);
   const eq = equipmentLabel(e.equipment);
   if (eq) parts.push(eq);
   const kind = kindOf(e);
-  if (kind === 'time') parts.push('time');
-  if (kind === 'reps') parts.push('reps only');
-  if (kind === 'cardio' && e.muscle_group !== 'Cardio') parts.push('cardio');
-  if (!parts.length && e.is_custom) parts.push('own exercise');
+  if (kind === 'time') parts.push(t.metaTime);
+  if (kind === 'reps') parts.push(t.metaReps);
+  if (kind === 'cardio' && e.muscle_group !== 'Cardio') parts.push(t.metaCardio);
+  if (!parts.length && e.is_custom) parts.push(t.metaOwn);
   return parts.join(' · ');
 }

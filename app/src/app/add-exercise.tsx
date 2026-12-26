@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { withLanguage } from '@/i18n';
 import { PickerView } from '@/library/picker-view';
 import { addPlanExercise, Weekday } from '@/plan/plan';
 import { useStore } from '@/store/context';
 import { addExercise } from '@/workout/workouts';
 
 /** Adds to a workout (`workoutId`) or to a day of the plan (`weekday`, 1 = Monday). */
-export default function AddExerciseScreen() {
+function AddExerciseScreen() {
   const store = useStore();
   const { workoutId, weekday } = useLocalSearchParams<{ workoutId?: string; weekday?: string }>();
   const day = Number(weekday) as Weekday;
@@ -26,3 +27,5 @@ export default function AddExerciseScreen() {
     />
   );
 }
+
+export default withLanguage(AddExerciseScreen);

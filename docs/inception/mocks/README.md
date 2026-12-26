@@ -31,3 +31,4 @@ Rest timer (owner, 3 Dec 2026, D26):
 | `v2/Library.html` | Exercises tab, exercise form (owner "looks good", 3 Dec 2026) | D32 |
 | `v2/Cardio.html` | Cardio: library chip, cardio set row, exercise form, progress page (owner "looks good", 4 Dec 2026) | D37 |
 | `v2/HomeTemplates.html` | Home with weekly goal and body weight, weekly goal sheet, Body weight screen, log weight, Plan Templates tab, template editor and Save as template (owner "ok", 4 Dec 2026) | D39, D40, D41 |
+| `v2/Languages.html` | English, Polish and Russian: Settings with Language, Language sheet, Home, workout with rest timer, Exercises, exercise names (owner "looks good", 26 Dec 2026) | D45 |

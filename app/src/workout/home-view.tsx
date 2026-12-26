@@ -5,14 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirm } from '@/components/confirm';
 import { ChevronRightIcon, GearIcon, PlayIcon } from '@/components/icons';
+import { useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { openTodaysWorkout, planDoneToday, weekPlan } from '@/plan/plan';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 
 import { GoalSheet } from './goal-sheet';
-import { formatClock, formatDay, formatDuration, formatShortDate, formatVolume } from './format';
+import { formatClock, formatDay, formatDuration, formatLongDay, formatShortDate, formatVolume } from './format';
 import {
-  DEFAULT_WORKOUT_NAME,
   activeWorkout,
   deleteWorkout,
   lastFinishedWorkout,
@@ -20,13 +20,8 @@ import {
   repeatLastWorkout,
   startWorkout,
   weekSummary,
+  workoutName,
 } from './workouts';
-
-function homeDate(d: Date): string {
-  const weekday = d.toLocaleDateString('en-GB', { weekday: 'long' });
-  const dayMonth = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-  return `${weekday}, ${dayMonth}`;
-}
 
 function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());
@@ -49,6 +44,7 @@ export function HomeView({
   onOpenAccount?: () => void;
 }) {
   const store = useStore();
+  const t = useT();
   const data = useStoreQuery(async (s) => ({
     active: await activeWorkout(s),
     last: await lastFinishedWorkout(s),
@@ -77,8 +73,8 @@ export function HomeView({
     notifyChange();
     onOpenWorkout(w.id);
   };
-  const remove = async (id: string, label: string) => {
-    if (!(await confirm('Delete visit?', `${label} will be removed from your history.`, 'Delete', true))) return;
+  const remove = async (id: string, name: string, date: string) => {
+    if (!(await confirm(t.visit.deleteTitle, t.visit.deleteText(name, date), t.delete, true))) return;
     await deleteWorkout(store, id);
     notifyChange();
   };
@@ -92,13 +88,13 @@ export function HomeView({
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
           <View style={styles.header}>
-            <Text style={Type.caption}>{homeDate(new Date(now))}</Text>
+            <Text style={Type.caption}>{formatLongDay(new Date(now))}</Text>
             <Text style={Type.title} accessibilityRole="header">
-              Gym
+              {t.home.title}
             </Text>
           </View>
           {onOpenAccount ? (
-            <Pressable onPress={onOpenAccount} style={styles.gear} accessibilityRole="button" accessibilityLabel="Account and sync">
+            <Pressable onPress={onOpenAccount} style={styles.gear} accessibilityRole="button" accessibilityLabel={t.home.settings}>
               <GearIcon color={Colors.textMuted} />
             </Pressable>
           ) : null}
@@ -109,43 +105,42 @@ export function HomeView({
             <PlayIcon color={Colors.onAccent} />
             <Text style={styles.primaryText} numberOfLines={1}>
               {active.status === 'ready'
-                ? `Open ${active.name || DEFAULT_WORKOUT_NAME} · not started`
-                : `Resume ${active.name || DEFAULT_WORKOUT_NAME} · ${formatClock(now - Date.parse(active.started_at))}`}
+                ? t.home.open(workoutName(active.name))
+                : t.home.resume(workoutName(active.name), formatClock(now - Date.parse(active.started_at)))}
             </Text>
           </Pressable>
         ) : todayPlan ? (
           <>
             <View style={styles.planCard}>
-              <Text style={Type.caption}>Today&apos;s plan</Text>
+              <Text style={Type.caption}>{t.home.todaysPlan}</Text>
               <Text style={styles.planName}>{todayPlan.name}</Text>
               <Text style={styles.planExercises} numberOfLines={2}>
                 {todayPlan.exerciseNames.join(', ')}
               </Text>
               <Text style={styles.planMeta}>
-                {todayPlan.exerciseNames.length} {todayPlan.exerciseNames.length === 1 ? 'exercise' : 'exercises'} · {todayPlan.sets}{' '}
-                {todayPlan.sets === 1 ? 'set' : 'sets'}
+                {t.nExercises(todayPlan.exerciseNames.length)} · {t.nSets(todayPlan.sets)}
               </Text>
             </View>
             <Pressable style={styles.primary} onPress={openPlanned} accessibilityRole="button">
               <PlayIcon color={Colors.onAccent} />
-              <Text style={styles.primaryText}>Open today&apos;s workout</Text>
+              <Text style={styles.primaryText}>{t.home.openToday}</Text>
             </Pressable>
             <Pressable style={styles.secondary} onPress={start} accessibilityRole="button">
-              <Text style={styles.secondaryText}>Start an empty workout</Text>
+              <Text style={styles.secondaryText}>{t.home.startEmpty}</Text>
               <ChevronRightIcon color={Colors.text} />
             </Pressable>
           </>
         ) : (
           <Pressable style={styles.primary} onPress={start} accessibilityRole="button">
             <PlayIcon color={Colors.onAccent} />
-            <Text style={styles.primaryText}>Start workout</Text>
+            <Text style={styles.primaryText}>{t.home.start}</Text>
           </Pressable>
         )}
 
         {!active && !todayPlan && data?.last ? (
           <Pressable style={styles.secondary} onPress={repeat} accessibilityRole="button">
             <Text style={styles.secondaryText} numberOfLines={1}>
-              Repeat last: {data.last.name || DEFAULT_WORKOUT_NAME} · {formatShortDate(data.last.started_at)}
+              {t.home.repeatLast(workoutName(data.last.name), formatShortDate(data.last.started_at))}
             </Text>
             <ChevronRightIcon color={Colors.text} />
           </Pressable>
@@ -153,25 +148,25 @@ export function HomeView({
 
         {data ? (
           <View style={styles.section}>
-            <Text style={Type.section}>This week</Text>
+            <Text style={Type.section}>{t.home.thisWeek}</Text>
             <View style={styles.stats}>
               <Pressable
                 onPress={() => setGoalSheet(true)}
                 style={styles.stat}
                 accessibilityRole="button"
-                accessibilityLabel={`${data.week.visits} of ${data.week.goal} visits this week. Change the weekly goal`}>
+                accessibilityLabel={t.home.goalLabel(data.week.visits, data.week.goal)}>
                 <Text style={styles.statValue}>
                   {data.week.visits} / {data.week.goal}
                 </Text>
-                <Text style={styles.statLabel}>{data.week.goal === 1 ? 'visit' : 'visits'} ›</Text>
+                <Text style={styles.statLabel}>{t.visitsWord(data.week.goal)} ›</Text>
                 <View style={styles.goalBar}>
                   {Array.from({ length: data.week.goal }, (_, i) => (
                     <View key={i} style={[styles.goalPart, i < data.week.visits && styles.goalPartOn]} />
                   ))}
                 </View>
               </Pressable>
-              <Stat value={formatDuration(data.week.timeMs)} label="in the gym" />
-              <Stat value={String(data.week.sets)} label="sets" />
+              <Stat value={formatDuration(data.week.timeMs)} label={t.home.inTheGym} />
+              <Stat value={String(data.week.sets)} label={t.setsWord(data.week.sets)} />
             </View>
             <View style={styles.days}>
               {data.week.days.map((d, i) => (
@@ -191,17 +186,17 @@ export function HomeView({
 
         {data ? (
           <View style={styles.section}>
-            <Text style={Type.section}>Recent visits</Text>
+            <Text style={Type.section}>{t.home.recentVisits}</Text>
             {data.recent.length === 0 ? (
-              <Text style={styles.empty}>No visits yet. Start a workout to log your first one.</Text>
+              <Text style={styles.empty}>{t.home.empty}</Text>
             ) : (
               data.recent.map((v) => (
                 <Pressable
                   key={v.id}
                   style={styles.visit}
                   onPress={onOpenVisit ? () => onOpenVisit(v.id) : undefined}
-                  onLongPress={() => remove(v.id, `${v.name} on ${formatDay(v.started_at)}`)}
-                  accessibilityHint="Long press to delete">
+                  onLongPress={() => remove(v.id, v.name, formatDay(v.started_at))}
+                  accessibilityHint={t.hintLongPressDelete}>
                   <View style={styles.visitTop}>
                     <Text style={styles.visitName}>{v.name}</Text>
                     <Text style={Type.caption}>{formatDay(v.started_at)}</Text>
@@ -212,7 +207,7 @@ export function HomeView({
                     </Text>
                   ) : null}
                   <Text style={styles.visitMeta}>
-                    {formatDuration(v.durationMs)} · {v.sets} {v.sets === 1 ? 'set' : 'sets'} · {formatVolume(v.volumeKg)}
+                    {formatDuration(v.durationMs)} · {t.nSets(v.sets)} · {formatVolume(v.volumeKg)}
                   </Text>
                 </Pressable>
               ))

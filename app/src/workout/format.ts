@@ -1,10 +1,12 @@
-/** Text formats for the workout screens. Weights are kg only in U1 (D6). */
+/** Text formats for the workout screens, in the app's language (U13). Weights are kg only in U1 (D6). */
+import { decimal, tr } from '@/i18n';
+
 import type { PreviousValue } from './workouts';
 
 /** "72.5", "-20", "BW" for an empty weight (body weight, D22). */
 export function formatWeight(kg: number | null): string {
-  if (kg === null || kg === undefined) return 'BW';
-  return String(Math.round(kg * 100) / 100);
+  if (kg === null || kg === undefined) return tr().bw;
+  return decimal(String(Math.round(kg * 100) / 100));
 }
 
 /**
@@ -53,26 +55,51 @@ export function formatClock(ms: number): string {
 /** Duration of a visit: "58 min", "1h 02". */
 export function formatDuration(ms: number): string {
   const minutes = Math.round(Math.max(0, ms) / 60000);
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}`;
+  if (minutes < 60) return tr().minutes(minutes);
+  return `${Math.floor(minutes / 60)}${tr().hourMark} ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** "5,840"; "5 840" in Russian. */
+export function formatWhole(n: number): string {
+  return Math.round(n).toLocaleString(tr().locale);
 }
 
 /** "5,840 kg". */
 export function formatVolume(kg: number): string {
-  return `${Math.round(kg).toLocaleString('en-GB')} kg`;
+  return `${formatWhole(kg)} ${tr().unit.kg}`;
 }
 
 /** "Mon 30 Nov". */
 export function formatDay(iso: string): string {
   const d = new Date(iso);
-  const weekday = d.toLocaleDateString('en-GB', { weekday: 'short' });
-  const dayMonth = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return `${weekday} ${dayMonth}`;
+  const weekday = d.toLocaleDateString(tr().locale, { weekday: 'short' });
+  return `${weekday}${tr().dayJoin}${formatShortDate(iso)}`;
 }
 
 /** "28 Nov". */
 export function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return new Date(iso).toLocaleDateString(tr().locale, { day: 'numeric', month: 'short' });
+}
+
+/** "18:05", 24 hours in every language. */
+export function formatClockTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(tr().locale, { hour: '2-digit', minute: '2-digit' });
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Monday, 30 November" on Home. */
+export function formatLongDay(d: Date): string {
+  const weekday = d.toLocaleDateString(tr().locale, { weekday: 'long' });
+  return capital(`${weekday}, ${d.toLocaleDateString(tr().locale, { day: 'numeric', month: 'long' })}`);
+}
+
+/** "December 2026"; the Russian "г." after the year is left out. */
+export function formatMonth(year: number, month: number): string {
+  const text = new Date(year, month, 1).toLocaleDateString(tr().locale, { month: 'long', year: 'numeric' });
+  return capital(text.replace(/\s*г\.$/, ''));
 }
 
 /**
@@ -81,7 +108,7 @@ export function formatShortDate(iso: string): string {
  */
 export function parseWeight(text: string): number | null | undefined {
   const t = text.trim().replace(',', '.');
-  if (t === '' || t.toUpperCase() === 'BW') return null;
+  if (t === '' || t.toUpperCase() === 'BW' || t.toUpperCase() === tr().bw) return null;
   if (!/^-?\d+(\.\d+)?$/.test(t)) return undefined;
   return Number(t);
 }

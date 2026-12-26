@@ -10,17 +10,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCardioSet } from '@/cardio/cardio';
 import { confirm } from '@/components/confirm';
 import { ChevronLeftIcon, MoreIcon } from '@/components/icons';
+import { exerciseName, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
-import { formatDay, formatDuration } from '@/workout/format';
-import { DEFAULT_WORKOUT_NAME, deleteWorkout, loadWorkout, renameWorkout, repeatWorkout, summarize } from '@/workout/workouts';
+import { formatClockTime, formatDay, formatDuration, formatWhole } from '@/workout/format';
+import { deleteWorkout, loadWorkout, renameWorkout, repeatWorkout, summarize, workoutName } from '@/workout/workouts';
 
 import { newBestMap } from './history';
 import { formatSet, isWorkingSet } from './stats';
-
-function clockTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-}
 
 interface Props {
   workoutId: string;
@@ -31,6 +28,7 @@ interface Props {
 
 export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
   const store = useStore();
+  const t = useT();
   const data = useStoreQuery(async (s) => {
     const tree = await loadWorkout(s, workoutId);
     if (!tree || tree.workout.deleted_at) return null;
@@ -44,19 +42,19 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <BackButton onBack={onBack} label="History" />
+          <BackButton onBack={onBack} label={t.history.title} />
         </View>
-        <Text style={[styles.empty, styles.pad]}>This visit is not in your history any more.</Text>
+        <Text style={[styles.empty, styles.pad]}>{t.visit.gone}</Text>
       </SafeAreaView>
     );
   }
 
   const { tree, summary, bests } = data;
-  const name = tree.workout.name || DEFAULT_WORKOUT_NAME;
+  const name = workoutName(tree.workout.name);
 
   const remove = async () => {
     setMenu(false);
-    if (!(await confirm('Delete visit?', `${name} on ${formatDay(tree.workout.started_at)} will be removed from your history.`, 'Delete', true))) return;
+    if (!(await confirm(t.visit.deleteTitle, t.visit.deleteText(name, formatDay(tree.workout.started_at)), t.delete, true))) return;
     await deleteWorkout(store, workoutId);
     notifyChange();
     onBack();
@@ -71,7 +69,7 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <BackButton onBack={onBack} label={`History · ${formatDay(tree.workout.started_at)}`} />
+        <BackButton onBack={onBack} label={`${t.history.title} · ${formatDay(tree.workout.started_at)}`} />
         <View style={styles.titleRow}>
           {renaming ? (
             <RenameInput
@@ -89,7 +87,7 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
               {name}
             </Text>
           )}
-          <Pressable onPress={() => setMenu((m) => !m)} style={styles.more} accessibilityRole="button" accessibilityLabel="Visit options">
+          <Pressable onPress={() => setMenu((m) => !m)} style={styles.more} accessibilityRole="button" accessibilityLabel={t.visit.options}>
             <MoreIcon color={Colors.textMuted} />
           </Pressable>
         </View>
@@ -102,10 +100,10 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
               }}
               style={styles.menuItem}
               accessibilityRole="button">
-              <Text style={styles.menuText}>Rename</Text>
+              <Text style={styles.menuText}>{t.visit.rename}</Text>
             </Pressable>
             <Pressable onPress={remove} style={styles.menuItem} accessibilityRole="button">
-              <Text style={[styles.menuText, styles.danger]}>Delete visit</Text>
+              <Text style={[styles.menuText, styles.danger]}>{t.visit.delete}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -116,16 +114,16 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
           <View>
             <Text style={styles.statValue}>{formatDuration(summary.durationMs)}</Text>
             <Text style={styles.statLabel}>
-              {clockTime(summary.started_at)} to {clockTime(summary.ended_at)}
+              {t.visit.fromTo(formatClockTime(summary.started_at), formatClockTime(summary.ended_at))}
             </Text>
           </View>
           <View>
             <Text style={styles.statValue}>{summary.sets}</Text>
-            <Text style={styles.statLabel}>{summary.sets === 1 ? 'set' : 'sets'}</Text>
+            <Text style={styles.statLabel}>{t.setsWord(summary.sets)}</Text>
           </View>
           <View>
-            <Text style={styles.statValue}>{Math.round(summary.volumeKg).toLocaleString('en-GB')}</Text>
-            <Text style={styles.statLabel}>kg volume</Text>
+            <Text style={styles.statValue}>{formatWhole(summary.volumeKg)}</Text>
+            <Text style={styles.statLabel}>{t.visit.kgVolume}</Text>
           </View>
         </View>
 
@@ -137,15 +135,15 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
           return (
             <View key={block.item.id} style={styles.card}>
               <View style={styles.cardTop}>
-                <Text style={styles.exercise}>{block.exercise.name}</Text>
-                {bests.has(block.exercise.id) ? <Text style={styles.best}>New best 1RM</Text> : null}
+                <Text style={styles.exercise}>{exerciseName(block.exercise)}</Text>
+                {bests.has(block.exercise.id) ? <Text style={styles.best}>{t.visit.newBest1Rm}</Text> : null}
               </View>
-              {done.length === 0 ? <Text style={styles.noSets}>No sets done</Text> : null}
+              {done.length === 0 ? <Text style={styles.noSets}>{t.visit.noSets}</Text> : null}
               {done.map((s) => (
                 <View key={s.id} style={styles.setRow}>
-                  <Text style={styles.setLabel}>{isWorkingSet(s) ? String(++working) : 'W'}</Text>
+                  <Text style={styles.setLabel}>{isWorkingSet(s) ? String(++working) : t.warmUpMark}</Text>
                   <Text style={styles.setValue}>
-                    {block.exercise.kind === 'cardio' ? formatCardioSet(s, block.exercise.equipment) : formatSetKg(s)}
+                    {block.exercise.kind === 'cardio' ? formatCardioSet(s, block.exercise.equipment) : formatSetKg(s, t.unit.kg)}
                   </Text>
                 </View>
               ))}
@@ -155,7 +153,7 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
         })}
 
         <Pressable onPress={repeat} style={styles.repeat} accessibilityRole="button">
-          <Text style={styles.repeatText}>Repeat this workout</Text>
+          <Text style={styles.repeatText}>{t.visit.repeat}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -163,14 +161,15 @@ export function VisitView({ workoutId, onBack, onOpenWorkout }: Props) {
 }
 
 /** "100 kg × 8", "BW × 10", "-20 kg × 8". */
-function formatSetKg(s: Parameters<typeof formatSet>[0]): string {
+function formatSetKg(s: Parameters<typeof formatSet>[0], kg: string): string {
   const text = formatSet(s);
-  return s.weight_kg === null || s.weight_kg === undefined || !text.includes(' × ') ? text : text.replace(' × ', ' kg × ');
+  return s.weight_kg === null || s.weight_kg === undefined || !text.includes(' × ') ? text : text.replace(' × ', ` ${kg} × `);
 }
 
 function BackButton({ onBack, label }: { onBack: () => void; label: string }) {
+  const t = useT();
   return (
-    <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to history">
+    <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={t.visit.backToHistory}>
       <ChevronLeftIcon color={Colors.textMuted} size={16} />
       <Text style={Type.caption}>{label}</Text>
     </Pressable>
@@ -178,6 +177,7 @@ function BackButton({ onBack, label }: { onBack: () => void; label: string }) {
 }
 
 function RenameInput({ value, onDone }: { value: string; onDone: (text: string) => void }) {
+  const t = useT();
   const [text, setText] = useState(value);
   return (
     <TextInput
@@ -187,10 +187,10 @@ function RenameInput({ value, onDone }: { value: string; onDone: (text: string) 
       selectTextOnFocus
       onSubmitEditing={() => onDone(text)}
       onBlur={() => onDone(text)}
-      placeholder={DEFAULT_WORKOUT_NAME}
+      placeholder={t.workoutName}
       placeholderTextColor={Colors.textFaint}
       style={[styles.title, styles.input]}
-      accessibilityLabel="Visit name"
+      accessibilityLabel={t.visit.nameLabel}
       returnKeyType="done"
     />
   );

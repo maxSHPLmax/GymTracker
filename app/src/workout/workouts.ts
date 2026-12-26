@@ -4,6 +4,7 @@
  * Rules (D22): empty weight means body weight; negative weight is a counterweight; warm-up sets
  * and negative or empty weights add nothing to volume.
  */
+import { exerciseName, tr } from '@/i18n';
 import type { Store, SyncedRow } from '@/store/store';
 
 export type SetType = 'normal' | 'warm_up';
@@ -78,7 +79,10 @@ export interface WorkoutTree {
   exercises: ExerciseBlock[];
 }
 
-export const DEFAULT_WORKOUT_NAME = 'Workout';
+/** Shown for a workout without a name; never stored, so it follows the language (U13). */
+export function workoutName(name: string | null | undefined): string {
+  return name || tr().workoutName;
+}
 /** U10 (D39): visits a week, a synced setting from 1 to 7; 3 until it is set (D22). */
 export const DEFAULT_WEEKLY_GOAL = 3;
 export const MIN_WEEKLY_GOAL = 1;
@@ -244,7 +248,7 @@ export async function addExercise(store: Store, workoutId: string, exerciseId: s
 
 export async function createExercise(store: Store, name: string): Promise<Exercise> {
   const clean = name.trim();
-  if (!clean) throw new Error('An exercise needs a name.');
+  if (!clean) throw new Error(tr().library.needsName);
   return store.insert<Exercise>('exercise', { name: clean, is_custom: 1 });
 }
 
@@ -396,11 +400,11 @@ export async function summarize(store: Store, workout: Workout): Promise<VisitSu
   const end = workout.ended_at ?? store.now().toISOString();
   return {
     id: workout.id,
-    name: workout.name || DEFAULT_WORKOUT_NAME,
+    name: workoutName(workout.name),
     started_at: workout.started_at,
     ended_at: end,
     durationMs: Math.max(0, Date.parse(end) - Date.parse(workout.started_at)),
-    exerciseNames: tree?.exercises.map((b) => b.exercise.name) ?? [],
+    exerciseNames: tree?.exercises.map((b) => exerciseName(b.exercise)) ?? [],
     sets: all.filter(countsAsSet).length,
     volumeKg: all.reduce((sum, s) => sum + setVolume(s), 0),
   };
@@ -452,12 +456,11 @@ export async function weekSummary(store: Store): Promise<WeekSummary> {
     visited.add((new Date(w.started_at).getDay() + 6) % 7);
   }
   const todayIndex = (now.getDay() + 6) % 7;
-  const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return {
     visits: rows.length,
     goal: await getWeeklyGoal(store),
     timeMs,
     sets,
-    days: labels.map((label, i) => ({ label, visited: visited.has(i), today: i === todayIndex })),
+    days: tr().weekdayLetters.map((label, i) => ({ label, visited: visited.has(i), today: i === todayIndex })),
   };
 }

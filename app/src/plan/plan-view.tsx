@@ -3,19 +3,20 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChevronRightIcon } from '@/components/icons';
+import { useT, type Dict } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { useStoreQuery } from '@/store/context';
 import { getWeeklyGoal } from '@/workout/workouts';
 
-import { PlanDaySummary, WEEKDAY_SHORT, Weekday, weekPlan } from './plan';
+import { PlanDaySummary, Weekday, weekPlan } from './plan';
 
-function dayMeta(d: PlanDaySummary): string {
-  const n = d.exerciseNames.length;
-  const parts = [`${n} ${n === 1 ? 'exercise' : 'exercises'}`, `${d.sets} ${d.sets === 1 ? 'set' : 'sets'}`];
-  return (d.today ? 'Today · ' : '') + parts.join(' · ');
+function dayMeta(t: Dict, d: PlanDaySummary): string {
+  const parts = [t.nExercises(d.exerciseNames.length), t.nSets(d.sets)];
+  return (d.today ? [t.plan.today, ...parts] : parts).join(' · ');
 }
 
 export function PlanView({ onOpenDay }: { onOpenDay: (weekday: Weekday) => void }) {
+  const t = useT();
   const week = useStoreQuery((s) => weekPlan(s));
   const goal = useStoreQuery((s) => getWeeklyGoal(s));
   const planned = week?.filter((d) => d.planned).length ?? 0;
@@ -24,12 +25,12 @@ export function PlanView({ onOpenDay }: { onOpenDay: (weekday: Weekday) => void 
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={Type.caption}>Repeats every week</Text>
+          <Text style={Type.caption}>{t.plan.repeats}</Text>
           <Text style={Type.title} accessibilityRole="header">
-            Plan
+            {t.plan.title}
           </Text>
         </View>
-        <Text style={Type.section}>This week{goal ? ` · goal ${goal}` : ''}</Text>
+        <Text style={Type.section}>{goal ? `${t.plan.thisWeek} · ${t.plan.goal(goal)}` : t.plan.thisWeek}</Text>
         {week?.map((d) => {
           const rest = !d.planned;
           return (
@@ -38,15 +39,15 @@ export function PlanView({ onOpenDay }: { onOpenDay: (weekday: Weekday) => void 
               onPress={() => onOpenDay(d.weekday)}
               style={[styles.day, d.today && styles.today]}
               accessibilityRole="button"
-              accessibilityLabel={`${WEEKDAY_SHORT[d.weekday - 1]}: ${rest ? 'Rest' : d.name}`}>
-              <Text style={[styles.dayLabel, d.today && styles.todayLabel]}>{WEEKDAY_SHORT[d.weekday - 1]}</Text>
+              accessibilityLabel={`${t.weekdaysShort[d.weekday - 1]}: ${rest ? t.plan.rest : d.name}`}>
+              <Text style={[styles.dayLabel, d.today && styles.todayLabel]}>{t.weekdaysShort[d.weekday - 1]}</Text>
               <View style={styles.dayBody}>
                 {rest ? (
-                  <Text style={styles.rest}>{d.isRest ? 'Rest' : `${d.name} · no exercises yet`}</Text>
+                  <Text style={styles.rest}>{d.isRest ? t.plan.rest : t.plan.noExercises(d.name)}</Text>
                 ) : (
                   <>
                     <Text style={styles.name}>{d.name}</Text>
-                    <Text style={styles.meta}>{dayMeta(d)}</Text>
+                    <Text style={styles.meta}>{dayMeta(t, d)}</Text>
                   </>
                 )}
               </View>
@@ -55,9 +56,7 @@ export function PlanView({ onOpenDay }: { onOpenDay: (weekday: Weekday) => void 
           );
         })}
         {week ? (
-          <Text style={styles.note}>
-            {planned} {planned === 1 ? 'workout' : 'workouts'} planned · tap a day to edit
-          </Text>
+          <Text style={styles.note}>{t.plan.footer(planned)}</Text>
         ) : null}
       </ScrollView>
     </SafeAreaView>

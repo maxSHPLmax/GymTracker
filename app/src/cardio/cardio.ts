@@ -4,6 +4,8 @@
  * a calculated value is shown, never saved. Distances are stored in metres, typed and shown in km.
  */
 
+import { decimal, tr } from '@/i18n';
+
 export const CARDIO_EQUIPMENT = [
   'treadmill',
   'stair_stepper',
@@ -14,15 +16,6 @@ export const CARDIO_EQUIPMENT = [
   'other',
 ] as const;
 export type CardioEquipment = (typeof CARDIO_EQUIPMENT)[number];
-
-export const CARDIO_EQUIPMENT_LABELS: Record<Exclude<CardioEquipment, 'other'>, string> = {
-  treadmill: 'treadmill',
-  stair_stepper: 'stair stepper',
-  exercise_bike: 'exercise bike',
-  rowing_machine: 'rowing machine',
-  elliptical: 'elliptical',
-  outdoors: 'outdoors',
-};
 
 /** "Incline" (shown in %) for a treadmill, "Level" for stepper, bike and elliptical, else none. */
 export function levelKind(equipment: string | null | undefined): 'incline' | 'level' | null {
@@ -127,12 +120,12 @@ export function formatCardioTime(seconds: number): string {
 
 /** Metres → "5.2" (km, at most two decimals). */
 export function formatKm(metres: number): string {
-  return String(round(metres / 1000, 2));
+  return decimal(String(round(metres / 1000, 2)));
 }
 
 /** "10.4". */
 export function formatSpeed(kmh: number): string {
-  return round(kmh, 1).toFixed(1);
+  return decimal(round(kmh, 1).toFixed(1));
 }
 
 /** "5:46" (per km). */
@@ -142,7 +135,8 @@ export function formatPace(secondsPerKm: number): string {
 }
 
 export function formatLevel(level: number, equipment: string | null | undefined): string {
-  return levelKind(equipment) === 'incline' ? `${round(level, 1)}%` : String(round(level, 1));
+  const text = decimal(String(round(level, 1)));
+  return levelKind(equipment) === 'incline' ? `${text}%` : text;
 }
 
 export interface CardioSetLike extends CardioValues {
@@ -151,13 +145,15 @@ export interface CardioSetLike extends CardioValues {
 
 /** A logged set as typed: "30:00 · 5.2 km · level 8", "15:00 · incline 2%". "—" when empty. */
 export function formatCardioSet(s: CardioSetLike, equipment: string | null | undefined): string {
+  const t = tr();
   const parts: string[] = [];
   if (s.duration_s) parts.push(formatCardioTime(s.duration_s));
-  if (s.distance_m) parts.push(`${formatKm(s.distance_m)} km`);
-  if (s.speed_kmh) parts.push(`${formatSpeed(s.speed_kmh)} km/h`);
+  if (s.distance_m) parts.push(`${formatKm(s.distance_m)} ${t.unit.km}`);
+  if (s.speed_kmh) parts.push(`${formatSpeed(s.speed_kmh)} ${t.unit.kmh}`);
   if (s.level !== null && s.level !== undefined) {
     const kind = levelKind(equipment);
-    parts.push(kind === 'incline' ? `incline ${formatLevel(s.level, equipment)}` : `level ${formatLevel(s.level, equipment)}`);
+    const level = formatLevel(s.level, equipment);
+    parts.push(kind === 'incline' ? t.cardio.incline(level) : t.cardio.level(level));
   }
   return parts.length ? parts.join(' · ') : '—';
 }

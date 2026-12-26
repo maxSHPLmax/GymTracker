@@ -3,6 +3,7 @@
  * workout copied from it in status 'ready', Start, and saving today's changes back to the plan.
  * Kg follows D22: empty is body weight, negative is a counterweight. No UI code here.
  */
+import { exerciseName, tr } from '@/i18n';
 import type { Store, SyncedRow } from '@/store/store';
 import {
   Exercise,
@@ -16,9 +17,6 @@ import {
 
 /** 1 = Monday ... 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-
-export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-export const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export interface PlanDay extends SyncedRow {
   weekday: number;
@@ -70,7 +68,6 @@ export interface PlanDaySummary {
   today: boolean;
 }
 
-export const DEFAULT_PLAN_NAME = 'Workout';
 const LIVE = 'deleted_at IS NULL';
 
 /** The values a planned set and a logged set share (types and targets, not the done mark). */
@@ -87,7 +84,7 @@ export function weekdayOf(d: Date): Weekday {
 }
 
 export function planName(day: PlanDay | null): string {
-  return day?.name?.trim() || DEFAULT_PLAN_NAME;
+  return day?.name?.trim() || tr().workoutName;
 }
 
 // ---------- reads ----------
@@ -135,7 +132,7 @@ export async function summarizeDay(store: Store, weekday: Weekday): Promise<Plan
     planned: !isRest && tree.exercises.length > 0,
     isRest,
     name: planName(tree.day),
-    exerciseNames: tree.exercises.map((b) => b.exercise.name),
+    exerciseNames: tree.exercises.map((b) => exerciseName(b.exercise)),
     sets: tree.exercises.reduce((n, b) => n + b.sets.length, 0),
     today: weekday === weekdayOf(store.now()),
   };

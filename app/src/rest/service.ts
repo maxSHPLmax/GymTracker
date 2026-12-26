@@ -19,7 +19,7 @@ import {
   restSecondsFor,
   getWarmUpRest,
   saveRestState,
-  setLabelIn,
+  setPlaceIn,
   skipRest,
   startRest,
   type RestSwitches,
@@ -75,7 +75,7 @@ export async function beginRest(store: Store, workoutId: string, setId: string):
   if (!tree) return null;
   const block = tree.exercises.find((b) => b.sets.some((s) => s.id === setId));
   const set = block?.sets.find((s) => s.id === setId);
-  const where = setLabelIn(tree, setId);
+  const where = setPlaceIn(tree, setId);
   if (!block || !set || !where) return null;
   const exercise = (await store.get<Exercise>('exercise', block.exercise.id, true)) ?? block.exercise;
   // U9 (D37): no rest timer after a cardio set; a rest that is running keeps running.
@@ -83,8 +83,7 @@ export async function beginRest(store: Store, workoutId: string, setId: string):
   const state = startRest(Date.now(), {
     workoutId,
     setId,
-    exerciseName: where.exerciseName,
-    setLabel: where.label,
+    ...where,
     seconds: restSecondsFor(exercise, set.set_type, await getWarmUpRest(store)),
   });
   try {
@@ -126,6 +125,12 @@ export async function clearRest(store: Store, workoutId?: string): Promise<void>
   const state = await loadRestState(store);
   if (state && (!workoutId || state.workoutId === workoutId)) await publish(store, null);
   else if (!state) await notifier.clear().catch(() => {});
+}
+
+/** The language changed (U13): a running rest gets its notifications again in the new language. */
+export async function relabelRest(store: Store): Promise<void> {
+  const state = await loadRestState(store);
+  if (state && !state.dismissed && !isOver(state, Date.now())) await publish(store, state);
 }
 
 /** On app start and return to the foreground: drop notifications of a rest that has ended meanwhile. */

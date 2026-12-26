@@ -8,9 +8,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
+import { useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { useStoreQuery } from '@/store/context';
-import { formatDay, formatDuration, formatVolume } from '@/workout/format';
+import { formatDay, formatDuration, formatMonth, formatVolume } from '@/workout/format';
 
 import { monthHistory, type MonthVisit } from './history';
 
@@ -22,9 +23,8 @@ export function monthGrid(year: number, month: number): (number | null)[] {
   return [...Array<null>(blanks).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
 }
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
 export function HistoryView({ onOpenVisit, now = () => new Date() }: { onOpenVisit: (workoutId: string) => void; now?: () => Date }) {
+  const t = useT();
   const [shown, setShown] = useState(() => {
     const d = now();
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -41,7 +41,7 @@ export function HistoryView({ onOpenVisit, now = () => new Date() }: { onOpenVis
     offsets.current.clear();
     setShown({ year: d.getFullYear(), month: d.getMonth() });
   };
-  const title = new Date(shown.year, shown.month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const title = formatMonth(shown.year, shown.month);
   const ready = data && data.year === shown.year && data.month === shown.month ? data : null;
   const count = ready?.visits.length ?? 0;
 
@@ -57,27 +57,27 @@ export function HistoryView({ onOpenVisit, now = () => new Date() }: { onOpenVis
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         <Text style={[Type.title, styles.title]} accessibilityRole="header">
-          History
+          {t.history.title}
         </Text>
         <View style={styles.monthRow}>
-          <Pressable onPress={() => move(-1)} style={styles.monthButton} accessibilityRole="button" accessibilityLabel="Previous month">
+          <Pressable onPress={() => move(-1)} style={styles.monthButton} accessibilityRole="button" accessibilityLabel={t.history.previousMonth}>
             <ChevronLeftIcon color={Colors.textSoft} size={18} />
           </Pressable>
           <Text style={styles.monthTitle}>
-            {title} · {count} {count === 1 ? 'visit' : 'visits'}
+            {title} · {t.nVisits(count)}
           </Text>
           <Pressable
             onPress={() => move(1)}
             disabled={isCurrent}
             style={[styles.monthButton, isCurrent && styles.disabled]}
             accessibilityRole="button"
-            accessibilityLabel="Next month"
+            accessibilityLabel={t.history.nextMonth}
             accessibilityState={{ disabled: isCurrent }}>
             <ChevronRightIcon color={Colors.textSoft} size={18} />
           </Pressable>
         </View>
         <View style={styles.grid}>
-          {WEEKDAYS.map((d, i) => (
+          {t.weekdayLetters.map((d, i) => (
             <View key={`h${i}`} style={styles.cellBox}>
               <Text style={styles.weekday}>{d}</Text>
             </View>
@@ -93,7 +93,7 @@ export function HistoryView({ onOpenVisit, now = () => new Date() }: { onOpenVis
                   disabled={!trained}
                   style={[styles.cell, trained ? styles.cellOn : styles.cellOff, isToday && !trained && styles.cellToday]}
                   accessibilityRole={trained ? 'button' : undefined}
-                  accessibilityLabel={trained ? `${day} ${title}, trained` : undefined}>
+                  accessibilityLabel={trained ? t.history.trained(day, title) : undefined}>
                   <Text style={[styles.cellText, trained && styles.cellTextOn]}>{day}</Text>
                 </Pressable>
               </View>
@@ -103,7 +103,7 @@ export function HistoryView({ onOpenVisit, now = () => new Date() }: { onOpenVis
 
         <View style={styles.list} onLayout={(e) => (listTop.current = e.nativeEvent.layout.y)}>
           {ready && ready.visits.length === 0 ? (
-            <Text style={styles.empty}>{isCurrent ? 'No visits this month yet.' : 'No visits in this month.'}</Text>
+            <Text style={styles.empty}>{isCurrent ? t.history.emptyThisMonth : t.history.emptyMonth}</Text>
           ) : null}
           {ready?.visits.map((v) => (
             <View key={v.id} onLayout={(e) => offsets.current.set(v.id, e.nativeEvent.layout.y)}>
@@ -117,6 +117,7 @@ export function HistoryView({ onOpenVisit, now = () => new Date() }: { onOpenVis
 }
 
 export function VisitCard({ visit: v, onPress }: { visit: MonthVisit; onPress: () => void }) {
+  const t = useT();
   return (
     <Pressable style={styles.visit} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${v.name}, ${formatDay(v.started_at)}`}>
       <View style={styles.visitTop}>
@@ -130,11 +131,9 @@ export function VisitCard({ visit: v, onPress }: { visit: MonthVisit; onPress: (
       ) : null}
       <View style={styles.visitMeta}>
         <Text style={styles.meta}>{formatDuration(v.durationMs)}</Text>
-        <Text style={styles.meta}>
-          {v.sets} {v.sets === 1 ? 'set' : 'sets'}
-        </Text>
+        <Text style={styles.meta}>{t.nSets(v.sets)}</Text>
         <Text style={styles.meta}>{formatVolume(v.volumeKg)}</Text>
-        {v.newBest ? <Text style={styles.best}>New best</Text> : null}
+        {v.newBest ? <Text style={styles.best}>{t.visit.newBest}</Text> : null}
       </View>
     </Pressable>
   );

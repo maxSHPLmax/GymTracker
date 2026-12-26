@@ -7,11 +7,12 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import type { Dict } from '@/i18n';
 import { notifyChange, onChange } from '@/store/context';
 import type { Store } from '@/store/store';
 
 import { AuthExpiredError, OfflineError, pendingCount, resetSyncState, syncOnce, SYNC_KEYS, type SyncApi } from './engine';
-import { httpApi, normalizeServer, signInRequest, signOutRequest } from './http';
+import { ServerAnswerError, SignInError, httpApi, normalizeServer, signInRequest, signOutRequest } from './http';
 import { readToken, writeToken } from './token-store';
 
 const KEYS = { server: 'sync_server', user: 'sync_user', expired: 'sync_expired' } as const;
@@ -21,13 +22,41 @@ const RETRY_MS = [30000, 60000, 120000, 300000];
 
 export type SyncState = 'signedOut' | 'idle' | 'syncing' | 'offline' | 'expired' | 'error';
 
+/** What the Settings screen says about the last sync; the text comes from the language (U13). */
+export type SyncMessage = { kind: 'refused'; count: number } | { kind: 'expired' } | { kind: 'offline' } | { kind: 'failed'; error: unknown };
+
 export interface SyncStatus {
   state: SyncState;
   server: string | null;
   username: string | null;
   lastSyncAt: string | null;
   pending: number;
-  message: string | null;
+  message: SyncMessage | null;
+}
+
+export class MissingServerError extends Error {}
+
+/** A sign-in or sync error in the given language; an unknown error keeps its own (technical) text. */
+export function errorText(t: Dict, e: unknown): string {
+  if (e instanceof SignInError) return t.account.wrongSignIn;
+  if (e instanceof MissingServerError) return t.account.needsServer;
+  if (e instanceof AuthExpiredError) return t.account.expired;
+  if (e instanceof OfflineError) return t.account.unreachable;
+  if (e instanceof ServerAnswerError) return e.status === null ? t.account.noSession : t.account.answered(e.status);
+  return e instanceof Error ? e.message : String(e);
+}
+
+export function messageText(t: Dict, m: SyncMessage): string {
+  switch (m.kind) {
+    case 'refused':
+      return t.account.refused(m.count);
+    case 'expired':
+      return t.account.expired;
+    case 'offline':
+      return t.account.offline;
+    case 'failed':
+      return t.account.failed(errorText(t, m.error));
+  }
 }
 
 export interface Transport {
@@ -126,7 +155,7 @@ async function runOnce(store: Store): Promise<void> {
   try {
     const report = await syncOnce(store, transport.api(server, token));
     failures = 0;
-    setStatus({ state: 'idle', message: report.rejected ? `${report.rejected} changes were refused by the server.` : null });
+    setStatus({ state: 'idle', message: report.rejected ? { kind: 'refused', count: report.rejected } : null });
     if (report.pulled || report.planDaysMerged) {
       applying = true;
       try {
@@ -139,14 +168,12 @@ async function runOnce(store: Store): Promise<void> {
     if (e instanceof AuthExpiredError) {
       await transport.writeToken(null);
       await store.setSetting(KEYS.expired, '1');
-      setStatus({ state: 'expired', message: 'Your session has expired. Sign in again; nothing on this device is lost.' });
+      setStatus({ state: 'expired', message: { kind: 'expired' } });
     } else {
       const offline = e instanceof OfflineError;
       setStatus({
         state: offline ? 'offline' : 'error',
-        message: offline
-          ? 'Cannot reach the server. Tailscale may be off or the server is down. Your data is safe on this device and will be sent when the connection returns.'
-          : `Sync failed: ${e instanceof Error ? e.message : String(e)}`,
+        message: offline ? { kind: 'offline' } : { kind: 'failed', error: e },
       });
       schedule(store, RETRY_MS[Math.min(failures, RETRY_MS.length - 1)]);
       failures++;
@@ -178,7 +205,7 @@ export function startSync(store: Store): () => void {
 /** Signs in, then merges: everything is pulled and everything local is sent once (nothing is deleted). */
 export async function signIn(store: Store, address: string, username: string, password: string): Promise<void> {
   const server = normalizeServer(address);
-  if (!server) throw new Error('Enter the server address.');
+  if (!server) throw new MissingServerError('Enter the server address.');
   const token = await transport.signIn(server, username.trim(), password);
   await transport.writeToken(token);
   await store.setSetting(KEYS.server, server);

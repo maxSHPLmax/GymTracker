@@ -7,9 +7,11 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { AppState } from 'react-native';
 
+import { getLang, tr, type Lang } from '@/i18n';
 import type { Store } from '@/store/store';
 
-import { REST_END_VIBRATION, formatRestChip, type NextSet, type RestState, type RestSwitches } from './rest';
+import { REST_END_VIBRATION, formatRestChip, restNames, type NextSet, type RestState, type RestSwitches } from './rest';
+import { formatWeight } from '@/workout/format';
 import { adjustCurrentRest, skipCurrentRest, type RestNotifier } from './service';
 
 const RESTING_CHANNEL = 'rest_running';
@@ -31,13 +33,20 @@ const END_ID = 'rest_end';
 const SOUND = 'rest_end.wav';
 
 let setUp: Promise<void> | null = null;
+let setUpLang: Lang | null = null;
 
+/**
+ * Once per language (U13): Android takes a new name for an existing channel and keeps its sound and
+ * vibration, and the action buttons are replaced.
+ */
 function setUpOnce(): Promise<void> {
-  if (!setUp) {
+  if (!setUp || setUpLang !== getLang()) {
+    setUpLang = getLang();
+    const t = tr().rest;
     setUp = (async () => {
       for (const id of OLD_END_CHANNELS) await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
       await Notifications.setNotificationChannelAsync(RESTING_CHANNEL, {
-        name: 'Resting',
+        name: t.channelResting,
         importance: AndroidImportance.LOW,
         sound: null,
         enableVibrate: false,
@@ -51,13 +60,13 @@ function setUpOnce(): Promise<void> {
         vibrationPattern: vibrate ? REST_END_VIBRATION : undefined,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       });
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.both, end('Rest over', true, true));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.sound, end('Rest over (sound only)', true, false));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.vibrate, end('Rest over (vibration only)', false, true));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.none, end('Rest over (silent)', false, false));
+      await Notifications.setNotificationChannelAsync(END_CHANNELS.both, end(t.over, true, true));
+      await Notifications.setNotificationChannelAsync(END_CHANNELS.sound, end(t.channelSound, true, false));
+      await Notifications.setNotificationChannelAsync(END_CHANNELS.vibrate, end(t.channelVibrate, false, true));
+      await Notifications.setNotificationChannelAsync(END_CHANNELS.none, end(t.channelSilent, false, false));
       await Notifications.setNotificationCategoryAsync(CATEGORY, [
-        { identifier: 'add15', buttonTitle: '+15 s', options: { opensAppToForeground: false } },
-        { identifier: 'skip', buttonTitle: 'Skip', options: { opensAppToForeground: false } },
+        { identifier: 'add15', buttonTitle: t.add15, options: { opensAppToForeground: false } },
+        { identifier: 'skip', buttonTitle: t.skip, options: { opensAppToForeground: false } },
       ]);
     })().catch((e) => {
       setUp = null;
@@ -80,7 +89,7 @@ function endChannel(s: RestSwitches): string {
 }
 
 function kgReps(next: NextSet): string {
-  const kg = next.weight_kg === null ? 'BW' : `${next.weight_kg} kg`;
+  const kg = next.weight_kg === null ? tr().bw : `${formatWeight(next.weight_kg)} ${tr().unit.kg}`;
   return next.reps === null ? kg : `${kg} × ${next.reps}`;
 }
 
@@ -116,12 +125,15 @@ export const platformNotifier: RestNotifier = {
   async show(state: RestState, next: NextSet | null, switches: RestSwitches) {
     await setUpOnce();
     await clear();
+    const t = tr().rest;
+    const at = restNames(state);
+    const to = next ? restNames(next) : null;
     const data = { kind: 'rest', workoutId: state.workoutId };
     await Notifications.scheduleNotificationAsync({
       identifier: RESTING_ID,
       content: {
-        title: `Resting · back at ${clock(state.endAt)}`,
-        body: `${state.exerciseName} ${state.setLabel} done`,
+        title: t.notifyTitle(clock(state.endAt)),
+        body: t.notifyBody(at.name, at.set),
         categoryIdentifier: CATEGORY,
         sticky: true,
         autoDismiss: false,
@@ -133,8 +145,8 @@ export const platformNotifier: RestNotifier = {
     await Notifications.scheduleNotificationAsync({
       identifier: END_ID,
       content: {
-        title: next ? `Rest over: ${next.exerciseName} ${next.label}` : 'Rest over',
-        body: next ? `${kgReps(next)} · rested ${rested}` : `Rested ${rested}`,
+        title: to ? t.notifyOver(to.name, to.set) : t.over,
+        body: next ? t.nextRested(kgReps(next), rested) : t.rested(rested),
         priority: 'max',
         data,
       },

@@ -3,6 +3,7 @@
  * exercises and the sessions of one exercise. Only finished visits that are not deleted count;
  * deleted sets and exercises are left out everywhere.
  */
+import { compareExercises, matchesExercise } from '@/i18n';
 import type { Store } from '@/store/store';
 import { summarize, type Exercise, type VisitSummary, type Workout, type WorkoutSet } from '@/workout/workouts';
 
@@ -99,16 +100,15 @@ export interface TrainedExercise {
 /** Exercises with at least one done working set in a finished visit, newest trained first. */
 export async function trainedExercises(store: Store, search = ''): Promise<TrainedExercise[]> {
   const grouped = sessionsByExercise(await finishedSets(store));
-  const text = search.trim().toLowerCase();
   const out: TrainedExercise[] = [];
   for (const [exerciseId, sessions] of grouped) {
     const exercise = await store.get<Exercise>('exercise', exerciseId, true);
-    if (!exercise || (text && !exercise.name.toLowerCase().includes(text))) continue;
+    if (!exercise || !matchesExercise(exercise, search)) continue;
     const summary = exerciseSummary(sessions, exercise.kind);
     if (summary.sessions === 0) continue;
     out.push({ exercise, summary });
   }
-  return out.sort((a, b) => (b.summary.lastAt ?? '').localeCompare(a.summary.lastAt ?? '') || a.exercise.name.localeCompare(b.exercise.name));
+  return out.sort((a, b) => (b.summary.lastAt ?? '').localeCompare(a.summary.lastAt ?? '') || compareExercises(a.exercise, b.exercise));
 }
 
 export interface ExerciseHistory {

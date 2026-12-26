@@ -5,6 +5,7 @@
  */
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { exerciseName, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { notifyChange, useStore, useStoreQuery } from '@/store/context';
 import type { Exercise } from '@/workout/workouts';
@@ -23,8 +24,8 @@ import {
   setWarmUpRest,
 } from './rest';
 
-function Stepper(p: { seconds: number; onChange: (s: number) => void; label: string; valueLabel: string }) {
-  const { seconds, onChange, label } = p;
+function Stepper(p: { seconds: number; onChange: (s: number) => void; shorter: string; longer: string; valueLabel: string }) {
+  const { seconds, onChange } = p;
   return (
     <View style={styles.stepper}>
       <Pressable
@@ -32,7 +33,7 @@ function Stepper(p: { seconds: number; onChange: (s: number) => void; label: str
         disabled={seconds <= MIN_REST_S}
         style={[styles.step, seconds <= MIN_REST_S && styles.disabled]}
         accessibilityRole="button"
-        accessibilityLabel={`${label} 15 seconds shorter`}>
+        accessibilityLabel={p.shorter}>
         <Text style={styles.stepText}>−15</Text>
       </Pressable>
       <Text style={styles.value} accessibilityLabel={p.valueLabel}>
@@ -43,7 +44,7 @@ function Stepper(p: { seconds: number; onChange: (s: number) => void; label: str
         disabled={seconds >= MAX_REST_S}
         style={[styles.step, seconds >= MAX_REST_S && styles.disabled]}
         accessibilityRole="button"
-        accessibilityLabel={`${label} 15 seconds longer`}>
+        accessibilityLabel={p.longer}>
         <Text style={styles.stepText}>+15</Text>
       </Pressable>
     </View>
@@ -52,6 +53,8 @@ function Stepper(p: { seconds: number; onChange: (s: number) => void; label: str
 
 export function RestSheet({ exercise, onClose }: { exercise: Pick<Exercise, 'id' | 'name' | 'rest_s'>; onClose: () => void }) {
   const store = useStore();
+  const t = useT();
+  const name = exerciseName(exercise);
   const current = useStoreQuery((s) => s.get<Exercise>('exercise', exercise.id, true), exercise.id);
   const switches = useStoreQuery((s) => getRestSwitches(s));
   const warmUp = useStoreQuery((s) => getWarmUpRest(s));
@@ -72,11 +75,11 @@ export function RestSheet({ exercise, onClose }: { exercise: Pick<Exercise, 'id'
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.shade} onPress={onClose} accessibilityLabel="Close rest time" />
+      <Pressable style={styles.shade} onPress={onClose} accessibilityLabel={t.rest.closeSheet} />
       <View style={styles.sheet}>
         <View style={styles.grab} />
         <Text style={styles.title} accessibilityRole="header">
-          Rest time · {exercise.name}
+          {t.rest.sheetTitle(name)}
         </Text>
         <View style={styles.presets}>
           {REST_PRESETS_S.map((p) => (
@@ -90,35 +93,37 @@ export function RestSheet({ exercise, onClose }: { exercise: Pick<Exercise, 'id'
             </Pressable>
           ))}
         </View>
-        <Stepper seconds={seconds} onChange={setSeconds} label="Rest" valueLabel="Rest time" />
+        <Stepper seconds={seconds} onChange={setSeconds} shorter={t.rest.shorter} longer={t.rest.longer} valueLabel={t.rest.value} />
         <Text style={styles.note}>
-          Used for {exercise.name} in every workout and in the plan. Other exercises keep their own time.
+          {t.rest.note(name)}
         </Text>
         <Text style={styles.subtitle} accessibilityRole="header">
-          Warm-up sets
+          {t.rest.warmUpTitle}
         </Text>
-        {warmUp !== undefined && <Stepper seconds={warmUp} onChange={setWarmUp} label="Warm-up rest" valueLabel="Warm-up rest time" />}
-        <Text style={styles.note}>Used after every warm-up set, for all exercises.</Text>
+        {warmUp !== undefined && (
+          <Stepper seconds={warmUp} onChange={setWarmUp} shorter={t.rest.warmUpShorter} longer={t.rest.warmUpLonger} valueLabel={t.rest.warmUpValue} />
+        )}
+        <Text style={styles.note}>{t.rest.warmUpNote}</Text>
         <View style={styles.switchRow}>
-          <Text style={styles.switchText}>Sound at the end</Text>
+          <Text style={styles.switchText}>{t.rest.sound}</Text>
           <Switch
             value={switches?.sound ?? true}
             onValueChange={(v) => toggle('sound', v)}
             trackColor={{ true: Colors.accent, false: Colors.borderStrong }}
-            accessibilityLabel="Sound at the end"
+            accessibilityLabel={t.rest.sound}
           />
         </View>
         <View style={styles.switchRow}>
-          <Text style={styles.switchText}>Vibrate at the end</Text>
+          <Text style={styles.switchText}>{t.rest.vibration}</Text>
           <Switch
             value={switches?.vibrate ?? true}
             onValueChange={(v) => toggle('vibrate', v)}
             trackColor={{ true: Colors.accent, false: Colors.borderStrong }}
-            accessibilityLabel="Vibrate at the end"
+            accessibilityLabel={t.rest.vibration}
           />
         </View>
         <Pressable onPress={onClose} style={styles.done} accessibilityRole="button">
-          <Text style={styles.doneText}>Done</Text>
+          <Text style={styles.doneText}>{t.done}</Text>
         </Pressable>
       </View>
     </Modal>

@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 
+import { withLanguage } from '@/i18n';
 import { LibraryView } from '@/library/library-view';
 
-export default function ExercisesScreen() {
+function ExercisesScreen() {
   return (
     <LibraryView
       onOpen={(id) => router.push({ pathname: '/exercise', params: { id } })}
@@ -10,3 +11,5 @@ export default function ExercisesScreen() {
     />
   );
 }
+
+export default withLanguage(ExercisesScreen);

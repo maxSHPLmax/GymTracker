@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CARDIO_EQUIPMENT, formatCardioSet } from '@/cardio/cardio';
 import { confirm } from '@/components/confirm';
 import { ChevronDownIcon, ChevronLeftIcon } from '@/components/icons';
+import { exerciseName, tr, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { DEFAULT_REST_S, formatRestChip } from '@/rest/rest';
 import { RestSheet } from '@/rest/rest-sheet';
@@ -54,18 +55,19 @@ export function formatResultSet(
     return formatCardioSet({ duration_s: s.duration_s, distance_m: s.distance_m ?? null, speed_kmh: s.speed_kmh ?? null, level: s.level }, equipment);
   if (kind === 'time') return s.duration_s ? formatMinSec(s.duration_s) : '—';
   if (kind === 'reps') return s.reps === null ? '—' : String(s.reps);
-  const kg = s.weight_kg === null ? 'BW' : `${formatWeight(s.weight_kg)} kg`;
+  const kg = s.weight_kg === null ? tr().bw : `${formatWeight(s.weight_kg)} ${tr().unit.kg}`;
   return `${kg} × ${s.reps ?? '—'}`;
 }
 
 export function ExerciseView({ exerciseId, onBack, onCreated }: ExerciseViewProps) {
+  const t = useT();
   const exercise = useStoreQuery((s) => (exerciseId ? getExercise(s, exerciseId) : Promise.resolve(null)), exerciseId ?? 'new');
   if (exerciseId && exercise === undefined) return <SafeAreaView style={styles.screen} />;
   if (exerciseId && !exercise) {
     return (
       <SafeAreaView style={styles.screen}>
-        <Header title="Exercise" onBack={onBack} />
-        <Text style={styles.empty}>This exercise was not found.</Text>
+        <Header title={t.library.exercise} onBack={onBack} />
+        <Text style={styles.empty}>{t.library.notFound}</Text>
       </SafeAreaView>
     );
   }
@@ -73,12 +75,13 @@ export function ExerciseView({ exerciseId, onBack, onCreated }: ExerciseViewProp
 }
 
 function Header({ title, onBack, action }: { title: string; onBack: () => void; action?: { label: string; onPress: () => void } }) {
+  const t = useT();
   return (
     <View style={styles.header}>
-      <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={t.back}>
         <ChevronLeftIcon color={Colors.textSoft} />
       </Pressable>
-      <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+      <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
         {title}
       </Text>
       {action ? (
@@ -100,9 +103,10 @@ function ExerciseForm({
   onCreated: (id: string) => void;
 }) {
   const store = useStore();
+  const t = useT();
   const isNew = !exercise;
   const editable = isNew || !!exercise.is_custom;
-  const [name, setName] = useState(exercise?.name ?? '');
+  const [name, setName] = useState(exercise ? exerciseName(exercise) : '');
   const [group, setGroup] = useState<string | null>(exercise?.muscle_group ?? null);
   const [equipment, setEquipment] = useState<string | null>(exercise?.equipment ?? null);
   const [kind, setKindState] = useState<ExerciseKind>(exercise ? kindOf(exercise) : 'weight_reps');
@@ -140,9 +144,9 @@ function ExerciseForm({
   const remove = async () => {
     if (!exercise) return;
     const ok = await confirm(
-      `Remove ${exercise.name}?`,
-      'Old visits keep their sets. It leaves the library and the plan.',
-      'Remove',
+      t.library.removeTitle(exercise.name),
+      t.library.removeText,
+      t.remove,
       true,
     );
     if (!ok) return;
@@ -160,23 +164,23 @@ function ExerciseForm({
   return (
     <SafeAreaView style={styles.screen}>
       <Header
-        title={isNew ? 'New exercise' : exercise.name}
+        title={isNew ? t.newExercise : exerciseName(exercise)}
         onBack={onBack}
-        action={editable ? { label: 'Save', onPress: save } : undefined}
+        action={editable ? { label: t.save, onPress: save } : undefined}
       />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Field label="Name">
+        <Field label={t.library.name}>
           {editable ? (
             <TextInput
               value={name}
-              onChangeText={(t) => {
-                setName(t);
+              onChangeText={(typed) => {
+                setName(typed);
                 setError(null);
               }}
-              placeholder="For example: Cable face pull"
+              placeholder={t.library.namePlaceholder}
               placeholderTextColor={Colors.textFaint}
               style={styles.input}
-              accessibilityLabel="Name"
+              accessibilityLabel={t.library.name}
               autoFocus={isNew}
               returnKeyType="done"
             />
@@ -190,20 +194,20 @@ function ExerciseForm({
           ) : null}
         </Field>
         <Choice
-          label="Muscle group"
+          label={t.library.group}
           value={group}
-          options={MUSCLE_GROUPS.map((g) => ({ value: g, label: g }))}
+          options={MUSCLE_GROUPS.map((g) => ({ value: g, label: t.groups[g] }))}
           onChange={setGroup}
           editable={editable}
         />
         <Choice
-          label="Equipment"
+          label={t.library.equipment}
           value={equipment}
           options={equipmentOptions(kind).map((e) => ({ value: e, label: capitalize(equipmentLabel(e) ?? e) }))}
           onChange={setEquipment}
           editable={editable}
         />
-        <Field label="Type">
+        <Field label={t.library.type}>
           <View style={styles.segment} accessibilityRole="radiogroup">
             {KINDS.map((k) => {
               const on = k === kind;
@@ -226,43 +230,43 @@ function ExerciseForm({
         {kind === 'cardio' ? (
           <View style={styles.card}>
             <Text style={styles.cardText}>
-              Cardio sets have time, and optionally distance, speed and level. There is no rest timer after a cardio set.
+              {t.library.cardioNote}
             </Text>
           </View>
         ) : exercise ? (
-          <Field label="Rest time">
-            <Pressable onPress={() => setRestSheet(true)} style={[styles.input, styles.inputRow]} accessibilityRole="button" accessibilityLabel="Change rest time">
+          <Field label={t.library.restTime}>
+            <Pressable onPress={() => setRestSheet(true)} style={[styles.input, styles.inputRow]} accessibilityRole="button" accessibilityLabel={t.library.changeRest}>
               <Text style={styles.inputText}>{formatRestChip(exercise.rest_s ?? DEFAULT_REST_S)}</Text>
-              <Text style={styles.link}>Change</Text>
+              <Text style={styles.link}>{t.library.change}</Text>
             </Pressable>
           </Field>
         ) : (
-          <Text style={styles.note}>Rest time starts at {formatRestChip(DEFAULT_REST_S)}; change it after saving.</Text>
+          <Text style={styles.note}>{t.library.restNote(formatRestChip(DEFAULT_REST_S))}</Text>
         )}
         {exercise ? (
           <View style={styles.card}>
             <Text style={styles.cardText}>
               {last
-                ? `Last: ${last.sets.map((s) => formatResultSet(s, kindOf(exercise), exercise.equipment)).join(', ')} on ${formatDay(last.date)}`
-                : 'Not done yet.'}
+                ? t.library.last(last.sets.map((s) => formatResultSet(s, kindOf(exercise), exercise.equipment)).join(', '), formatDay(last.date))
+                : t.library.notDone}
             </Text>
           </View>
         ) : null}
         {exercise && exercise.is_custom ? (
           <Pressable onPress={remove} style={[styles.ghost, styles.danger]} accessibilityRole="button">
-            <Text style={styles.dangerText}>Remove exercise</Text>
+            <Text style={styles.dangerText}>{t.library.removeExercise}</Text>
           </Pressable>
         ) : null}
         {exercise && !exercise.is_custom ? (
           <Pressable onPress={toggleHidden} style={styles.ghost} accessibilityRole="button">
-            <Text style={styles.ghostText}>{exercise.hidden_at ? 'Show in the picker again' : 'Hide exercise'}</Text>
+            <Text style={styles.ghostText}>{exercise.hidden_at ? t.library.show : t.library.hide}</Text>
           </Pressable>
         ) : null}
         {exercise ? (
           <Text style={styles.warn}>
             {exercise.is_custom
-              ? 'Old visits keep their sets.'
-              : 'Built-in exercises can only change the rest time and be hidden instead of removed. Old visits keep their sets.'}
+              ? t.library.ownNote
+              : t.library.builtInNote}
           </Text>
         ) : null}
       </ScrollView>
@@ -298,8 +302,9 @@ function Choice({
   onChange: (v: string | null) => void;
   editable: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
-  const current = options.find((o) => o.value === value)?.label ?? value ?? 'None';
+  const current = options.find((o) => o.value === value)?.label ?? value ?? t.none;
   return (
     <Field label={label}>
       <Pressable
@@ -314,7 +319,7 @@ function Choice({
       </Pressable>
       {open ? (
         <View style={styles.options}>
-          {[{ value: '', label: 'None' }, ...options].map((o) => {
+          {[{ value: '', label: t.none }, ...options].map((o) => {
             const on = (value ?? '') === o.value;
             return (
               <Pressable

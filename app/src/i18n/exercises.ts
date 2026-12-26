@@ -1,0 +1,48 @@
+/**
+ * Names of the 40 built-in exercises by their fixed id (migrations 3, 6 and 7; U13, D45). The
+ * database keeps the English name, so there is no migration and old app versions still sync.
+ */
+import type { Lang } from './index';
+
+export const BUILT_IN_NAMES: Record<string, Record<Lang, string>> = {
+  'd2439900-8cd4-48d5-ac54-58d8386221d6': { en: 'Bench press', pl: 'Wyciskanie sztangi na ławce', ru: 'Жим штанги лёжа' },
+  'd3ef50ae-9ff4-45fe-9aad-c1182d2bd883': { en: 'Incline bench press', pl: 'Wyciskanie sztangi na ławce skośnej', ru: 'Жим штанги на наклонной скамье' },
+  '6c22e33b-ae93-4b50-a312-d75e7ef3ee3e': { en: 'Dumbbell bench press', pl: 'Wyciskanie hantli na ławce', ru: 'Жим гантелей лёжа' },
+  'c3c08420-9298-4bf4-bc9d-7d59e4972233': { en: 'Chest fly', pl: 'Rozpiętki z hantlami', ru: 'Разведение гантелей лёжа' },
+  '0f8cf0d0-e938-43ea-b2d7-2e79c7d0b419': { en: 'Dips', pl: 'Pompki na poręczach', ru: 'Отжимания на брусьях' },
+  'dfa6760f-5d0f-4c89-99e8-9de66cdff5b2': { en: 'Push-up', pl: 'Pompki', ru: 'Отжимания' },
+  '70a8f3b9-7670-4891-a5a0-f60af64e6bbb': { en: 'Pull-up', pl: 'Podciąganie nachwytem', ru: 'Подтягивания прямым хватом' },
+  '9bce24e3-af89-46e9-b876-735f6cc9e28c': { en: 'Chin-up', pl: 'Podciąganie podchwytem', ru: 'Подтягивания обратным хватом' },
+  '1ffa721c-b490-46de-8f99-a1fcdfff8066': { en: 'Lat pulldown', pl: 'Ściąganie drążka wyciągu górnego', ru: 'Тяга верхнего блока' },
+  '528df241-e3d1-4e0e-9a8e-0f4bfd242972': { en: 'Barbell row', pl: 'Wiosłowanie sztangą', ru: 'Тяга штанги в наклоне' },
+  'c298c046-d60b-45cb-b40f-1392fa6f7956': { en: 'Dumbbell row', pl: 'Wiosłowanie hantlem', ru: 'Тяга гантели в наклоне' },
+  '876916a6-6aa4-4af3-99d5-4748967a9ceb': { en: 'Seated cable row', pl: 'Przyciąganie linki siedząc', ru: 'Тяга нижнего блока сидя' },
+  '684f588e-5d70-4886-a517-fc0af41d72ee': { en: 'Deadlift', pl: 'Martwy ciąg', ru: 'Становая тяга' },
+  '3cec901b-c35a-438e-a0b5-78d993826fff': { en: 'Overhead press', pl: 'Wyciskanie sztangi nad głowę', ru: 'Жим штанги стоя' },
+  '9d34611d-7792-4677-8662-f6c2c79c1cb6': { en: 'Dumbbell shoulder press', pl: 'Wyciskanie hantli nad głowę', ru: 'Жим гантелей над головой' },
+  '15618099-fc9e-46b6-8f70-f668656d594c': { en: 'Lateral raise', pl: 'Unoszenie hantli bokiem', ru: 'Махи гантелями в стороны' },
+  '58a84371-77cc-4595-bdcf-ccd7fb4bb0bd': { en: 'Face pull', pl: 'Przyciąganie linki do twarzy', ru: 'Тяга к лицу' },
+  'f69e49b3-c8d1-41bc-a418-d105ba88a7c5': { en: 'Barbell curl', pl: 'Uginanie ramion ze sztangą', ru: 'Сгибание рук со штангой' },
+  '9f0725d0-5b2e-4b4e-948b-5b6a832a323c': { en: 'Dumbbell curl', pl: 'Uginanie ramion z hantlami', ru: 'Сгибание рук с гантелями' },
+  '59e5e7d6-d717-4b89-9ba7-96b94ce24e67': { en: 'Hammer curl', pl: 'Uginanie młotkowe', ru: 'Молотковые сгибания' },
+  'af60cca1-1a50-4da9-bd7e-5708bbb174d5': { en: 'Triceps pushdown', pl: 'Prostowanie ramion na wyciągu', ru: 'Разгибание рук на блоке' },
+  'ce09a259-42be-4cdc-81b2-88179cfeb62d': { en: 'Skull crusher', pl: 'Wyciskanie francuskie', ru: 'Французский жим' },
+  '653e6cb0-5533-4ccf-8403-6875699b9893': { en: 'Squat', pl: 'Przysiad ze sztangą', ru: 'Приседания со штангой' },
+  '41f2af9e-41f0-49dc-a074-2320f239de33': { en: 'Front squat', pl: 'Przysiad ze sztangą z przodu', ru: 'Фронтальные приседания' },
+  '17804450-cfe1-40c7-a9c8-28a080754e76': { en: 'Leg press', pl: 'Wypychanie nóg na suwnicy', ru: 'Жим ногами' },
+  '30fc3a37-b665-4256-9846-423e3f93e669': { en: 'Romanian deadlift', pl: 'Rumuński martwy ciąg', ru: 'Румынская тяга' },
+  '80a7f973-973f-494f-be99-9ea204ce47a8': { en: 'Leg curl', pl: 'Uginanie nóg na maszynie', ru: 'Сгибание ног в тренажёре' },
+  '3d82fc1c-70e6-447b-9da1-17dcc383cbcc': { en: 'Leg extension', pl: 'Prostowanie nóg na maszynie', ru: 'Разгибание ног в тренажёре' },
+  'd613b0d1-39ae-48a2-8b29-42230f60d357': { en: 'Calf raise', pl: 'Wspięcia na palce', ru: 'Подъёмы на носки' },
+  'baba558c-e418-49c2-8fc1-8abefe18d973': { en: 'Hanging leg raise', pl: 'Unoszenie nóg w zwisie', ru: 'Подъём ног в висе' },
+  '05837910-cad9-4556-903b-e65bf122bdaf': { en: 'Plank', pl: 'Deska (plank)', ru: 'Планка' },
+  'bc57da64-0c01-4d1a-bd8d-a6db0080fd99': { en: 'Running (treadmill)', pl: 'Bieg na bieżni', ru: 'Бег на дорожке' },
+  'f4afbf90-c310-4d5e-879e-10ef384785b6': { en: 'Running (outdoors)', pl: 'Bieg na zewnątrz', ru: 'Бег на улице' },
+  'a17675bc-abc9-400a-9bf8-2623975dd296': { en: 'Walking (incline)', pl: 'Marsz pod górę', ru: 'Ходьба в горку' },
+  '254fdecf-7bd0-45f6-b60d-2f631de1e8cd': { en: 'Stair stepper', pl: 'Stepper', ru: 'Степпер' },
+  '29ec7194-63b2-4087-8dfd-3edcd896774c': { en: 'Exercise bike', pl: 'Rower stacjonarny', ru: 'Велотренажёр' },
+  'e4a4640d-5236-47df-93d7-66277060b622': { en: 'Rowing machine', pl: 'Ergometr wioślarski', ru: 'Гребной тренажёр' },
+  'ea84930b-751f-4ae5-8129-fb4f6e19ca69': { en: 'Elliptical', pl: 'Orbitrek', ru: 'Эллиптический тренажёр' },
+  '1ca47388-cf57-4c05-8e71-a2fcae79a92a': { en: 'Jump rope', pl: 'Skakanka', ru: 'Скакалка' },
+  '42836751-81eb-4a7c-b57c-08a1c7b65a45': { en: 'Swimming', pl: 'Pływanie', ru: 'Плавание' },
+};

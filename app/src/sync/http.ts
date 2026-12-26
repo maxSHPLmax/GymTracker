@@ -26,6 +26,14 @@ export class SignInError extends Error {
   }
 }
 
+/** The server answered, but not with what was asked for: an HTTP status, or no session. */
+export class ServerAnswerError extends Error {
+  constructor(readonly status: number | null) {
+    super(status === null ? 'The server sent no session.' : `The server answered ${status}.`);
+    this.name = 'ServerAnswerError';
+  }
+}
+
 async function call<T>(server: string, path: string, body: unknown, token?: string): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -43,13 +51,13 @@ async function call<T>(server: string, path: string, body: unknown, token?: stri
     clearTimeout(timer);
   }
   if (res.status === 401) throw path === '/api/signin' ? new SignInError() : new AuthExpiredError();
-  if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+  if (!res.ok) throw new ServerAnswerError(res.status);
   return (await res.json()) as T;
 }
 
 export async function signInRequest(server: string, username: string, password: string): Promise<string> {
   const r = await call<{ token: string }>(server, '/api/signin', { username, password });
-  if (!r.token) throw new Error('The server sent no session.');
+  if (!r.token) throw new ServerAnswerError(null);
   return r.token;
 }
 

@@ -7,6 +7,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatCardioTime, formatKm } from '@/cardio/cardio';
+import { exerciseName, groupName, tr, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { useStoreQuery } from '@/store/context';
 
@@ -15,40 +16,42 @@ import { formatKg, formatOneRm, formatSeconds, type ExerciseSummary } from './st
 
 /** The number on the right of a list row and its caption. */
 export function headline(s: ExerciseSummary): { value: string; caption: string } {
+  const t = tr().progress;
   if (s.mode === 'cardio') {
-    if (s.bestDistance !== null) return { value: formatKm(s.bestDistance), caption: 'Best km' };
-    if (s.longestTime !== null) return { value: formatCardioTime(s.longestTime), caption: 'Longest' };
+    if (s.bestDistance !== null) return { value: formatKm(s.bestDistance), caption: t.bestKm };
+    if (s.longestTime !== null) return { value: formatCardioTime(s.longestTime), caption: t.longest };
     return { value: '—', caption: '' };
   }
-  if (s.mode === 'time' && s.bestDuration !== null) return { value: formatSeconds(s.bestDuration), caption: 'Best time' };
-  if (s.mode === 'weight' && s.oneRm !== null) return { value: formatOneRm(s.oneRm), caption: 'Est. 1RM kg' };
-  if (s.mode === 'assisted' && s.bestWeight !== null) return { value: formatKg(s.bestWeight), caption: 'Best kg (assist)' };
-  if (s.bestReps !== null) return { value: String(s.bestReps), caption: 'Best reps (BW)' };
+  if (s.mode === 'time' && s.bestDuration !== null) return { value: formatSeconds(s.bestDuration), caption: t.bestTime };
+  if (s.mode === 'weight' && s.oneRm !== null) return { value: formatOneRm(s.oneRm), caption: t.est1RmKg };
+  if (s.mode === 'assisted' && s.bestWeight !== null) return { value: formatKg(s.bestWeight), caption: t.bestKgAssist };
+  if (s.bestReps !== null) return { value: String(s.bestReps), caption: t.bestRepsBw };
   return { value: '—', caption: '' };
 }
 
 export function sessionsText(n: number): string {
-  return `${n} ${n === 1 ? 'session' : 'sessions'}`;
+  return tr().nSessions(n);
 }
 
 export function ProgressView({ onOpenExercise }: { onOpenExercise: (exerciseId: string) => void }) {
+  const t = useT();
   const [search, setSearch] = useState('');
   const list = useStoreQuery((s) => trainedExercises(s, search), search);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Text style={Type.caption}>Exercises you have trained</Text>
+        <Text style={Type.caption}>{t.progress.caption}</Text>
         <Text style={Type.title} accessibilityRole="header">
-          Progress
+          {t.progress.title}
         </Text>
         <TextInput
           value={search}
           onChangeText={setSearch}
-          placeholder="Search exercises"
+          placeholder={t.searchExercises}
           placeholderTextColor={Colors.textFaint}
           style={styles.search}
-          accessibilityLabel="Search exercises"
+          accessibilityLabel={t.searchExercises}
           autoCorrect={false}
         />
       </View>
@@ -60,7 +63,7 @@ export function ProgressView({ onOpenExercise }: { onOpenExercise: (exerciseId: 
         ListEmptyComponent={
           list ? (
             <Text style={styles.empty}>
-              {search.trim() ? 'No trained exercise matches.' : 'No exercises yet. Finish a workout to see your progress here.'}
+              {search.trim() ? t.progress.noMatch : t.progress.empty}
             </Text>
           ) : undefined
         }
@@ -69,9 +72,9 @@ export function ProgressView({ onOpenExercise }: { onOpenExercise: (exerciseId: 
           return (
             <Pressable style={styles.row} onPress={() => onOpenExercise(item.exercise.id)} accessibilityRole="button">
               <View style={styles.rowText}>
-                <Text style={styles.name}>{item.exercise.name}</Text>
+                <Text style={styles.name}>{exerciseName(item.exercise)}</Text>
                 <Text style={styles.sub}>
-                  {[item.exercise.muscle_group, sessionsText(item.summary.sessions)].filter(Boolean).join(' · ')}
+                  {[groupName(item.exercise.muscle_group), sessionsText(item.summary.sessions)].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <View style={styles.value}>

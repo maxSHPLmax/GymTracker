@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatCardioTime, formatKm, formatPace, formatSpeed, paceFromSpeed } from '@/cardio/cardio';
 import { ChevronLeftIcon } from '@/components/icons';
+import { decimal, exerciseName, groupName, tr, useT } from '@/i18n';
 import { Colors, Fonts, Radius, Spacing, Type } from '@/constants/theme';
 import { equipmentLabel } from '@/library/library';
 import { useStoreQuery } from '@/store/context';
@@ -19,7 +20,6 @@ import { Chart } from './chart';
 import { exerciseHistory } from './history';
 import { sessionsText } from './progress-view';
 import {
-  METRIC_LABELS,
   RANGES,
   formatKg,
   formatMetric,
@@ -41,38 +41,40 @@ import {
 const RECENT = 10;
 
 function tiles(s: ExerciseSummary): { label: string; value: string }[] {
+  const t = tr().progress;
+  const { metrics, unit } = tr();
   const dash = '—';
   const last = s.lastAt ? formatDay(s.lastAt) : dash;
   switch (s.mode) {
     case 'weight':
       return [
-        { label: 'Best set', value: s.bestSet ? formatSet(s.bestSet) : dash },
-        { label: 'Est. 1RM', value: s.oneRm !== null ? `${formatOneRm(s.oneRm)} kg` : dash },
-        { label: 'Heaviest', value: s.bestWeight !== null ? `${formatKg(s.bestWeight)} kg` : dash },
+        { label: t.bestSet, value: s.bestSet ? formatSet(s.bestSet) : dash },
+        { label: metrics.oneRm, value: s.oneRm !== null ? `${formatOneRm(s.oneRm)} ${unit.kg}` : dash },
+        { label: t.heaviest, value: s.bestWeight !== null ? `${formatKg(s.bestWeight)} ${unit.kg}` : dash },
       ];
     case 'assisted':
       return [
-        { label: 'Best weight', value: s.bestWeight !== null ? `${formatKg(s.bestWeight)} kg` : dash },
-        { label: 'Best reps', value: s.bestReps !== null ? String(s.bestReps) : dash },
-        { label: 'Sessions', value: String(s.sessions) },
+        { label: metrics.bestWeight, value: s.bestWeight !== null ? `${formatKg(s.bestWeight)} ${unit.kg}` : dash },
+        { label: metrics.bestReps, value: s.bestReps !== null ? String(s.bestReps) : dash },
+        { label: t.sessions, value: String(s.sessions) },
       ];
     case 'bodyweight':
       return [
-        { label: 'Best reps', value: s.bestReps !== null ? String(s.bestReps) : dash },
-        { label: 'Sessions', value: String(s.sessions) },
-        { label: 'Last', value: last },
+        { label: metrics.bestReps, value: s.bestReps !== null ? String(s.bestReps) : dash },
+        { label: t.sessions, value: String(s.sessions) },
+        { label: t.last, value: last },
       ];
     case 'time':
       return [
-        { label: 'Best time', value: s.bestDuration !== null ? formatSeconds(s.bestDuration) : dash },
-        { label: 'Sessions', value: String(s.sessions) },
-        { label: 'Last', value: last },
+        { label: t.bestTime, value: s.bestDuration !== null ? formatSeconds(s.bestDuration) : dash },
+        { label: t.sessions, value: String(s.sessions) },
+        { label: t.last, value: last },
       ];
     case 'cardio':
       return [
-        { label: 'Best distance', value: s.bestDistance !== null ? `${formatKm(s.bestDistance)} km` : dash },
-        { label: 'Best km/h', value: s.bestSpeed !== null ? formatSpeed(s.bestSpeed) : dash },
-        { label: 'Longest', value: s.longestTime !== null ? formatCardioTime(s.longestTime) : dash },
+        { label: t.bestDistance, value: s.bestDistance !== null ? `${formatKm(s.bestDistance)} ${unit.km}` : dash },
+        { label: t.bestKmh, value: s.bestSpeed !== null ? formatSpeed(s.bestSpeed) : dash },
+        { label: t.longest, value: s.longestTime !== null ? formatCardioTime(s.longestTime) : dash },
       ];
   }
 }
@@ -81,19 +83,20 @@ function tiles(s: ExerciseSummary): { label: string; value: string }[] {
 export function cardioSessionText(st: SessionStats): string {
   const parts: string[] = [];
   if (st.totalTime !== null) parts.push(formatCardioTime(st.totalTime));
-  if (st.distance !== null) parts.push(`${formatKm(st.distance)} km`);
-  if (st.bestSpeed !== null) parts.push(`${formatSpeed(st.bestSpeed)} km/h`);
+  if (st.distance !== null) parts.push(`${formatKm(st.distance)} ${tr().unit.km}`);
+  if (st.bestSpeed !== null) parts.push(`${formatSpeed(st.bestSpeed)} ${tr().unit.kmh}`);
   const pace = paceFromSpeed(st.bestSpeed);
-  if (pace !== null && st.distance !== null) parts.push(`pace ${formatPace(pace)}`);
+  if (pace !== null && st.distance !== null) parts.push(tr().cardio.pace(formatPace(pace)));
   return parts.join(' · ') || '—';
 }
 
 function sessionValue(mode: ExerciseMode, st: SessionStats): string {
-  if (mode === 'weight') return st.oneRm !== null ? `1RM ${formatOneRm(st.oneRm)}` : '';
-  if (mode === 'assisted') return st.bestWeight !== null ? `Best ${formatKg(st.bestWeight)} kg` : '';
-  if (mode === 'time') return st.bestDuration !== null ? `Best ${formatSeconds(st.bestDuration)}` : '';
+  const t = tr();
+  if (mode === 'weight') return st.oneRm !== null ? t.progress.oneRm(formatOneRm(st.oneRm)) : '';
+  if (mode === 'assisted') return st.bestWeight !== null ? t.progress.best(`${formatKg(st.bestWeight)} ${t.unit.kg}`) : '';
+  if (mode === 'time') return st.bestDuration !== null ? t.progress.best(formatSeconds(st.bestDuration)) : '';
   if (mode === 'cardio') return '';
-  return st.bestReps !== null ? `Best ${st.bestReps} reps` : '';
+  return st.bestReps !== null ? t.progress.best(t.nReps(st.bestReps)) : '';
 }
 
 interface Props {
@@ -103,6 +106,7 @@ interface Props {
 }
 
 export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date() }: Props) {
+  const t = useT();
   const data = useStoreQuery((s) => exerciseHistory(s, exerciseId), exerciseId);
   const [picked, setPicked] = useState<Metric | null>(null);
   const [range, setRange] = useState<Range>('3m');
@@ -110,11 +114,11 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
 
   const header = (title: string, sub?: string) => (
     <View style={styles.header}>
-      <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={t.back}>
         <ChevronLeftIcon color={Colors.textSoft} />
       </Pressable>
       <View style={styles.headerText}>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
           {title}
         </Text>
         {sub ? <Text style={Type.caption}>{sub}</Text> : null}
@@ -126,8 +130,8 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
   if (data === null) {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
-        {header('Exercise')}
-        <Text style={styles.empty}>This exercise is not available.</Text>
+        {header(t.library.exercise)}
+        <Text style={styles.empty}>{t.progress.notAvailable}</Text>
       </SafeAreaView>
     );
   }
@@ -137,25 +141,25 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
   const metrics = metricsFor(mode);
   const metric = picked && metrics.includes(picked) ? picked : metrics[0];
   const points = inRange(seriesOf(sessions, metric, mode), range, now());
-  const rangeLabel = RANGES.find((r) => r.key === range)!.label;
-  const sub = [exercise.muscle_group, equipmentLabel(exercise.equipment), sessionsText(summary.sessions)].filter(Boolean).join(' · ');
+  const rangeLabel = t.ranges[range];
+  const sub = [groupName(exercise.muscle_group), equipmentLabel(exercise.equipment), sessionsText(summary.sessions)].filter(Boolean).join(' · ');
   const describe = points.length
     ? points.length === 1
-      ? `${METRIC_LABELS[metric]} ${formatMetric(metric, points[0].v)} in one session`
-      : `${METRIC_LABELS[metric]} went from ${formatMetric(metric, points[0].v)} to ${formatMetric(metric, points[points.length - 1].v)} over ${points.length} sessions`
-    : 'No sessions in this range';
+      ? t.progress.oneSession(t.metrics[metric], formatMetric(metric, points[0].v))
+      : t.progress.wentFrom(t.metrics[metric], formatMetric(metric, points[0].v), formatMetric(metric, points[points.length - 1].v), points.length)
+    : t.progress.noneInRange;
   const recent = [...sessions].reverse().slice(0, RECENT);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      {header(exercise.name, sub)}
+      {header(exerciseName(exercise), sub)}
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.tiles}>
-          {tiles(summary).map((t) => (
-            <View key={t.label} style={styles.tile}>
-              <Text style={styles.tileLabel}>{t.label}</Text>
+          {tiles(summary).map((x) => (
+            <View key={x.label} style={styles.tile}>
+              <Text style={styles.tileLabel}>{x.label}</Text>
               <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
-                {t.value}
+                {x.value}
               </Text>
             </View>
           ))}
@@ -169,14 +173,14 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
               style={[styles.chip, m === metric && styles.chipOn]}
               accessibilityRole="radio"
               accessibilityState={{ checked: m === metric }}>
-              <Text style={[styles.chipText, m === metric && styles.chipTextOn]}>{METRIC_LABELS[m]}</Text>
+              <Text style={[styles.chipText, m === metric && styles.chipTextOn]}>{t.metrics[m]}</Text>
             </Pressable>
           ))}
           <Pressable
             onPress={() => setRanges((r) => !r)}
             style={styles.range}
             accessibilityRole="button"
-            accessibilityLabel={`Range: ${rangeLabel}`}>
+            accessibilityLabel={t.progress.range(rangeLabel)}>
             <Text style={styles.rangeText}>{rangeLabel}</Text>
           </Pressable>
         </View>
@@ -184,15 +188,15 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
           <View style={styles.chips}>
             {RANGES.map((r) => (
               <Pressable
-                key={r.key}
+                key={r}
                 onPress={() => {
-                  setRange(r.key);
+                  setRange(r);
                   setRanges(false);
                 }}
-                style={[styles.chip, r.key === range && styles.chipOn]}
+                style={[styles.chip, r === range && styles.chipOn]}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: r.key === range }}>
-                <Text style={[styles.chipText, r.key === range && styles.chipTextOn]}>{r.label}</Text>
+                accessibilityState={{ checked: r === range }}>
+                <Text style={[styles.chipText, r === range && styles.chipTextOn]}>{t.ranges[r]}</Text>
               </Pressable>
             ))}
           </View>
@@ -202,11 +206,11 @@ export function ExerciseProgressView({ exerciseId, onBack, now = () => new Date(
           <Chart points={points} describe={describe} format={(v) => axisLabel(metric, v)} />
         ) : (
           <View style={styles.noChart}>
-            <Text style={styles.noChartText}>No sessions in the last {rangeLabel.toLowerCase()}.</Text>
+            <Text style={styles.noChartText}>{t.noSessions[range]}</Text>
           </View>
         )}
 
-        <Text style={[Type.section, styles.section]}>Recent sessions</Text>
+        <Text style={[Type.section, styles.section]}>{t.progress.recent}</Text>
         {recent.map((x) => {
           const st = sessionStats(x.sets, mode);
           return (
@@ -231,9 +235,9 @@ export function axisLabel(metric: Metric, v: number): string {
   if (metric === 'bestDuration') return formatSeconds(v);
   if (metric === 'totalTime') return formatCardioTime(v);
   if (metric === 'distance') return formatKm(v);
-  if (metric === 'volume' && Math.abs(v) >= 1000) return `${(Math.round(v / 100) / 10).toFixed(1)}k`;
+  if (metric === 'volume' && Math.abs(v) >= 1000) return `${decimal((Math.round(v / 100) / 10).toFixed(1))}${tr().progress.thousand}`;
   if (metric === 'bestReps') return String(Math.round(v));
-  return String(Math.round(v * 10) / 10);
+  return decimal(String(Math.round(v * 10) / 10));
 }
 
 const styles = StyleSheet.create({

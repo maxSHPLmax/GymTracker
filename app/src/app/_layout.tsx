@@ -5,11 +5,16 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors, Type } from '@/constants/theme';
+import { onLangChange, setLang, useT } from '@/i18n';
+import { applyLanguage, deviceLang } from '@/i18n/language';
 import { installRestNotifications, platformNotifier } from '@/rest/notifier';
-import { refreshRestNotifications, setRestNotifier } from '@/rest/service';
+import { refreshRestNotifications, relabelRest, setRestNotifier } from '@/rest/service';
 import { openStore, Store } from '@/store';
-import { StoreContext } from '@/store/context';
+import { StoreContext, onChange } from '@/store/context';
 import { startSync, syncNow } from '@/sync/service';
+
+// Until the store is open, and if it cannot be opened, the texts follow the device.
+setLang(deviceLang());
 
 const theme = {
   ...DarkTheme,
@@ -24,12 +29,17 @@ const theme = {
 };
 
 export default function RootLayout() {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [store, setStore] = useState<Store | null>(null);
 
   useEffect(() => {
     openStore().then(
-      (opened) => setStore(opened.store),
+      async (opened) => {
+        // U13: the chosen language is set before the first screen shows.
+        await applyLanguage(opened.store).catch((e) => console.warn('Language setting not read', e));
+        setStore(opened.store);
+      },
       (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
     );
   }, []);
@@ -40,16 +50,22 @@ export default function RootLayout() {
     if (platformNotifier) setRestNotifier(platformNotifier);
     const uninstall = installRestNotifications(store, (id) => router.push({ pathname: '/workout', params: { id } }));
     refreshRestNotifications(store);
+    // U13: the language may come with a sync; a running rest is announced in the new language.
+    const offChange = onChange(() => void applyLanguage(store));
+    const offLang = onLangChange(() => void relabelRest(store));
     // U5: sync in the background; the app never waits for it.
     const stopSync = startSync(store);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
+        void applyLanguage(store); // the device's language may have changed
         refreshRestNotifications(store);
         void syncNow(store);
       }
     });
     return () => {
       uninstall();
+      offChange();
+      offLang();
       stopSync();
       sub.remove();
     };
@@ -61,7 +77,7 @@ export default function RootLayout() {
         <StatusBar style="light" />
         {error ? (
           <View style={styles.error}>
-            <Text style={Type.body}>The local database could not be opened.</Text>
+            <Text style={Type.body}>{t.app.dbError}</Text>
             <Text style={Type.caption}>{error}</Text>
           </View>
         ) : store ? (
