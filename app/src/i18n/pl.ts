@@ -178,7 +178,6 @@ export const pl: Dict = {
     sound: 'Dźwięk na koniec',
     vibration: 'Wibracja na koniec',
     channelResting: 'Trwa przerwa',
-    channelSilent: 'Koniec przerwy (bez dźwięku)',
     add15: '+15 s',
     notifyTitle: (time) => `Przerwa · do ${time}`,
     notifyBody: (name, set) => `Wykonano: ${name}, ${set}`,

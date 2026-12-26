@@ -16,18 +16,17 @@ import { adjustCurrentRest, skipCurrentRest, type RestNotifier } from './service
 
 const RESTING_CHANNEL = 'rest_running';
 /**
- * Channel settings cannot change after creation, so sound on and off have their own channel, and a
- * change needs new ids; the old channels are deleted. _v2: U8 (D35, longer sound). _v3: U14 (D47,
- * alarm usage). _v4: the channels do not vibrate; the app starts the five vibrations itself, because
- * the phone replaced or dropped the channel's pattern (patches/expo-notifications).
+ * Channel settings cannot change after creation, so a change needs a new id; the old channels are
+ * deleted. _v2: U8 (D35, longer sound). _v3: U14 (D47, alarm usage). _v5: the channel neither rings
+ * nor vibrates; the patched library plays both itself, because the phone dropped the channel's own
+ * sound and vibration in Vibrate mode (patches/expo-notifications).
  */
-export const END_CHANNELS = {
-  sound: 'rest_end_sound_v4',
-  none: 'rest_end_silent_v4',
-} as const;
-export const OLD_END_CHANNELS = ['rest_end_sound_vibrate', 'rest_end_sound', 'rest_end_vibrate', 'rest_end_silent'].flatMap(
-  (id) => [id, `${id}_v2`, `${id}_v3`],
-);
+export const END_CHANNEL = 'rest_end_v5';
+export const OLD_END_CHANNELS = [
+  ...['rest_end_sound_vibrate', 'rest_end_sound', 'rest_end_vibrate', 'rest_end_silent'].flatMap((id) => [id, `${id}_v2`, `${id}_v3`]),
+  'rest_end_sound_v4',
+  'rest_end_silent_v4',
+];
 const CATEGORY = 'rest_actions';
 const RESTING_ID = 'rest_resting';
 const END_ID = 'rest_end';
@@ -53,17 +52,15 @@ function setUpOnce(): Promise<void> {
         enableVibrate: false,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       });
-      const end = (name: string, sound: boolean) => ({
-        name,
+      await Notifications.setNotificationChannelAsync(END_CHANNEL, {
+        name: t.over,
         importance: AndroidImportance.MAX,
-        sound: sound ? SOUND : null,
-        // An alarm, not a notification sound: Android mutes those in Vibrate and Silent mode (D47).
+        sound: null,
+        // The alarm usage tells the patched library to ring and vibrate as an alarm (D47).
         audioAttributes: { usage: AndroidAudioUsage.ALARM, contentType: AndroidAudioContentType.SONIFICATION },
         enableVibrate: false,
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       });
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.sound, end(t.over, true));
-      await Notifications.setNotificationChannelAsync(END_CHANNELS.none, end(t.channelSilent, false));
       await Notifications.setNotificationCategoryAsync(CATEGORY, [
         { identifier: 'add15', buttonTitle: t.add15, options: { opensAppToForeground: false } },
         { identifier: 'skip', buttonTitle: t.skip, options: { opensAppToForeground: false } },
@@ -79,10 +76,6 @@ function setUpOnce(): Promise<void> {
 function clock(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function endChannel(s: RestSwitches): string {
-  return s.sound ? END_CHANNELS.sound : END_CHANNELS.none;
 }
 
 function kgReps(next: NextSet): string {
@@ -145,14 +138,15 @@ export const platformNotifier: RestNotifier = {
         title: to ? t.notifyOver(to.name, to.set) : t.over,
         body: next ? t.nextRested(kgReps(next), rested) : t.rested(rested),
         priority: 'max',
-        // Not the channel's vibration: the patched library starts this pattern itself.
+        // Not the channel's: the patched library plays this sound and pattern itself.
+        sound: switches.sound ? SOUND : false,
         ...(switches.vibrate ? { vibrate: REST_END_VIBRATION } : {}),
         data,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(state.endAt),
-        channelId: endChannel(switches),
+        channelId: END_CHANNEL,
         // setAlarmClock(): delivered on time with the screen off; battery saving does not defer it
         // (a plain exact alarm can be deferred by minutes on some phones).
         delivery: 'alarmClock',

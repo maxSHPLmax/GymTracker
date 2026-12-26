@@ -1,3 +1,30 @@
+diff --git a/node_modules/expo-notifications/android/src/main/AndroidManifest.xml b/node_modules/expo-notifications/android/src/main/AndroidManifest.xml
+index 777403d..3019f78 100644
+--- a/node_modules/expo-notifications/android/src/main/AndroidManifest.xml
++++ b/node_modules/expo-notifications/android/src/main/AndroidManifest.xml
+@@ -1,6 +1,10 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
++  <!-- GymTracker patch (U14): AlarmSoundService. -->
++  <uses-permission android:name="android.permission.WAKE_LOCK" />
++  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
++  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+ 
+   <application>
+     <service
+@@ -11,6 +15,11 @@
+       </intent-filter>
+     </service>
+ 
++    <service
++      android:name=".service.AlarmSoundService"
++      android:exported="false"
++      android:foregroundServiceType="systemExempted" />
++
+     <receiver
+       android:name=".service.NotificationsService"
+       android:enabled="true"
 diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
 index 769b552..0ae3219 100644
 --- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
@@ -26,8 +53,147 @@ index 769b552..0ae3219 100644
      content.group?.let {
        builder.setGroup(it)
        builder.setDeleteIntent(NotificationsService.createGroupedNotificationDeletedIntent(context, notification))
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/AlarmSoundService.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/AlarmSoundService.kt
+new file mode 100644
+index 0000000..118522c
+--- /dev/null
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/AlarmSoundService.kt
+@@ -0,0 +1,133 @@
++package expo.modules.notifications.service
++
++import android.app.Service
++import android.content.Context
++import android.content.Intent
++import android.content.pm.ServiceInfo
++import android.media.AudioAttributes
++import android.media.AudioFocusRequest
++import android.media.AudioManager
++import android.media.MediaPlayer
++import android.net.Uri
++import android.os.Build
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import android.os.PowerManager
++import android.util.Log
++import androidx.annotation.RequiresApi
++import androidx.core.app.NotificationCompat
++import androidx.core.app.ServiceCompat
++import androidx.core.content.ContextCompat
++
++/**
++ * GymTracker patch (U14): plays a notification's sound once as an alarm, because some phones mute the
++ * channel's own sound in Vibrate mode. Android 17 silences sound from a background app unless a
++ * foreground service runs; an exact alarm may start one ("systemExempted" is the type for alarms).
++ */
++@RequiresApi(Build.VERSION_CODES.O)
++class AlarmSoundService : Service() {
++  private val handler = Handler(Looper.getMainLooper())
++  private var player: MediaPlayer? = null
++  private var focus: AudioFocusRequest? = null
++
++  override fun onBind(intent: Intent?): IBinder? = null
++
++  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
++    val sound = intent?.data
++    val channelId = intent?.getStringExtra(EXTRA_CHANNEL)
++    if (sound == null || channelId == null) {
++      stopSelf()
++      return START_NOT_STICKY
++    }
++    // Android shows this notification only after 10 s, when the sound is over; the alert itself is
++    // a notification of its own.
++    val placeholder = NotificationCompat.Builder(this, channelId)
++      .setSmallIcon(applicationInfo.icon)
++      .setContentTitle(intent.getStringExtra(EXTRA_TITLE))
++      .setSilent(true)
++      .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
++      .build()
++    try {
++      val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
++        ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
++      } else {
++        0
++      }
++      ServiceCompat.startForeground(this, NOTIFICATION_ID, placeholder, type)
++    } catch (e: Exception) {
++      // Still try to play: before Android 17 this works without a foreground service.
++      Log.e(TAG, "Alarm sound: could not start in the foreground.", e)
++    }
++    play(sound)
++    return START_NOT_STICKY
++  }
++
++  private fun play(sound: Uri) {
++    release()
++    val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
++    val attributes = AudioAttributes.Builder()
++      .setUsage(AudioAttributes.USAGE_ALARM)
++      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
++      .build()
++    val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
++      .setAudioAttributes(attributes)
++      .build()
++    try {
++      val granted = audio.requestAudioFocus(request)
++      focus = request
++      Log.i(
++        TAG,
++        "Alarm sound: ringer mode ${audio.ringerMode}, alarm volume " +
++          "${audio.getStreamVolume(AudioManager.STREAM_ALARM)}/${audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)}, focus $granted"
++      )
++      player = MediaPlayer().apply {
++        setAudioAttributes(attributes)
++        setWakeMode(this@AlarmSoundService, PowerManager.PARTIAL_WAKE_LOCK)
++        setDataSource(this@AlarmSoundService, sound)
++        setOnCompletionListener { stopSelf() }
++        setOnErrorListener { _, what, extra ->
++          Log.e(TAG, "Alarm sound: player error $what/$extra.")
++          stopSelf()
++          true
++        }
++        prepare()
++        start()
++      }
++      handler.postDelayed({ stopSelf() }, MAX_PLAY_MS)
++    } catch (e: Exception) {
++      Log.e(TAG, "Alarm sound: could not play.", e)
++      stopSelf()
++    }
++  }
++
++  private fun release() {
++    handler.removeCallbacksAndMessages(null)
++    player?.release()
++    player = null
++    focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
++    focus = null
++  }
++
++  override fun onDestroy() {
++    release()
++    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
++    super.onDestroy()
++  }
++
++  companion object {
++    private const val TAG = "expo-notifications"
++    private const val EXTRA_CHANNEL = "channel"
++    private const val EXTRA_TITLE = "title"
++    private const val NOTIFICATION_ID = 0x5e57
++    private const val MAX_PLAY_MS = 9_000L
++
++    fun start(context: Context, sound: Uri, channelId: String, title: String?) {
++      val intent = Intent(context, AlarmSoundService::class.java)
++        .setData(sound)
++        .putExtra(EXTRA_CHANNEL, channelId)
++        .putExtra(EXTRA_TITLE, title)
++      ContextCompat.startForegroundService(context, intent)
++    }
++  }
++}
 diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
-index e365e8a..f3f5126 100644
+index e365e8a..73abee3 100644
 --- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
 +++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
 @@ -1,11 +1,15 @@
@@ -46,32 +212,49 @@ index e365e8a..f3f5126 100644
  import android.provider.Settings
  import android.service.notification.StatusBarNotification
  import android.util.Log
-@@ -118,6 +122,34 @@ open class ExpoPresentationDelegate(
+@@ -20,6 +24,7 @@ import expo.modules.notifications.notifications.model.Notification
+ import expo.modules.notifications.notifications.model.NotificationContent
+ import expo.modules.notifications.notifications.model.NotificationRequest
+ import expo.modules.notifications.notifications.presentation.builders.ExpoNotificationBuilder
++import expo.modules.notifications.service.AlarmSoundService
+ import expo.modules.notifications.service.interfaces.PresentationDelegate
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -118,6 +123,43 @@ open class ExpoPresentationDelegate(
      }
      CoroutineScope(Dispatchers.IO).launch {
        presentNotificationInternal(notification, behavior)
 +      if (behavior?.shouldPlaySound != false) {
-+        runCatching { vibrateAsAlarm(notification) }
-+          .onFailure { Log.e("expo-notifications", "Failed to vibrate for the notification.", it) }
++        alertAsAlarm(notification)
 +      }
 +    }
 +  }
 +
 +  /**
-+   * GymTracker patch (U14): some phones replace or drop a channel's vibration pattern when the app is
-+   * in the background. When the content has a pattern and the channel uses USAGE_ALARM, vibrate
-+   * directly. The alarm usage lets a background app vibrate, also in Vibrate mode. The channel itself
-+   * must have no vibration, so that the two do not cut each other off.
++   * GymTracker patch (U14): some phones drop a channel's sound and vibration in Vibrate mode when the
++   * app is not on screen. For a channel with USAGE_ALARM, play the content's sound and vibration
++   * pattern directly, as an alarm. The channel itself must have neither, or both would play.
 +   */
-+  @Suppress("DEPRECATION")
-+  private fun vibrateAsAlarm(notification: Notification) {
++  private fun alertAsAlarm(notification: Notification) {
 +    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 +    val request = notification.notificationRequest
-+    val pattern = request.content.vibrationPattern ?: return
 +    val channel = request.trigger.getNotificationChannel()?.let { notificationManager.getNotificationChannel(it) } ?: return
 +    if (channel.audioAttributes?.usage != AudioAttributes.USAGE_ALARM) return
 +    if (channel.importance == android.app.NotificationManager.IMPORTANCE_NONE || !notificationManager.areNotificationsEnabled()) return
 +
++    request.content.vibrationPattern?.let { pattern ->
++      runCatching { vibrateAsAlarm(pattern) }
++        .onFailure { Log.e("expo-notifications", "Failed to vibrate for the notification.", it) }
++    }
++    request.content.soundName?.let { SoundResolver(context).resolve(it) }?.let { sound ->
++      runCatching { AlarmSoundService.start(context, sound, channel.id, request.content.title) }
++        .onFailure { Log.e("expo-notifications", "Failed to play the notification's alarm sound.", it) }
++    }
++  }
++
++  @Suppress("DEPRECATION")
++  private fun vibrateAsAlarm(pattern: LongArray) {
++    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 +    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
 +    val effect = VibrationEffect.createWaveform(pattern, -1)
 +    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

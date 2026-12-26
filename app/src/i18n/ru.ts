@@ -178,7 +178,6 @@ export const ru: Dict = {
     sound: 'Звук в конце',
     vibration: 'Вибрация в конце',
     channelResting: 'Идёт отдых',
-    channelSilent: 'Отдых окончен (без звука)',
     add15: '+15 с',
     notifyTitle: (time) => `Отдых · до ${time}`,
     notifyBody: (name, set) => `Выполнено: ${name}, ${set}`,
