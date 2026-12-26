@@ -47,4 +47,5 @@ Decision: D47. Build record: D48. Next free after this: D49.
 - Built on the branch `claude/project-thread-uxktv0`, the one this session may push to.
 - `END_CHANNELS` are `rest_end_*_v3` with `AndroidAudioUsage.ALARM`; `OLD_END_CHANNELS` lists the U2 and `_v2` ids. Custom changes made to the old channels in the phone's settings are not carried over.
 - In the app the beep uses the media volume; on the locked screen it uses the alarm volume.
-- Phone check passed (owner, 26 Dec 2026: "now it is good", after first reporting "vibrate still once"). Phone model, Android version and the reason for the first result were not given.
+- Phone check NOT passed (owner, 26 Dec 2026, within minutes): "vibrate still once", then "now it is good", then "now again in vibrate mode it is no signal and no vibration". The alert is intermittent; cause **[TBD]**. Phone model and Android version not given.
+- Seen in the code: opening the app after the rest has ended removes the "Rest over" notification, which also ends its sound and vibration early.
